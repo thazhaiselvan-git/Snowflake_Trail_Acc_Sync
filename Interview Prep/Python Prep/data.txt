@@ -1,0 +1,11 @@
+Hello, Python file handling!
+This is line 2.
+Line 3 has numbers: 10 20 30
+Line 4 has   extra   spaces   
+ERROR: something failed on line 5
+INFO: process started
+WARNING: disk usage at 85%
+Line 8: café, naïve, résumé (UTF-8 test)
+
+Line 10 after a blank line
+The last line has no newline
