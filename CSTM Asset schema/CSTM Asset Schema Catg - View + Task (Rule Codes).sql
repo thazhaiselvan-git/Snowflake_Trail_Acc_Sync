@@ -26,8 +26,8 @@
 
      View  WPA_CSTM_ASSET_SCHEMA_CATG_VW   all logic in ONE view (CTE per former DT)
      Table WPA_CSTM_ASSET_SCHEMA_CATG_TBL  physical result, read by consumers
-     Proc  WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP   MERGE + DELETE table FROM view
-     Task  WPA_CSTM_ASSET_SCHEMA_CATG_TSK       every 3 minutes -> proc
+     Proc  WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP   single MERGE (insert/update/delete) table FROM view
+     Task  WPA_CSTM_ASSET_SCHEMA_CATG_TSK       every 10 minutes -> proc
      Task  WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK  on rule table change (streams) -> proc
 
    Why this version
@@ -40,10 +40,11 @@
        not continuously by DT refreshes.
      - Load timing is fully controlled (schedule / after upstream load).
 
-   Load : delta MERGE on key (SCHEMA_ID, CUST_SK, INSTR_ID, ISS_TYPE): view staged once,
-          MERGE inserts new / updates changed rows only, DELETE removes keys the
-          view no longer returns; MERGE + DELETE in one transaction (readers see
-          old or new data). LOAD_TS = when that row last changed.
+   Load : ONE delta MERGE on key (SCHEMA_ID, CUST_SK, INSTR_ID, ISS_TYPE): source =
+          view FULL OUTER JOIN target (view read once, no temp stage); inserts new,
+          updates changed rows only, deletes keys the view no longer returns -
+          single atomic statement (readers see old or new data).
+          LOAD_TS = when that row last changed.
 
    CTE map (view)                        former DT / Oracle unit
      cust_scope   customers with a schema   (NPF_CUST_CSTM_SCHEMA)
@@ -284,7 +285,7 @@ CREATE TABLE IF NOT EXISTS UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TBL
     SCHEMA_DESC        VARCHAR,
     LOAD_TS            TIMESTAMP_LTZ
 )
-COMMENT = 'Loaded by task WPA_CSTM_ASSET_SCHEMA_CATG_TSK from view WPA_CSTM_ASSET_SCHEMA_CATG_VW (MERGE + DELETE on SCHEMA_ID, CUST_SK, INSTR_ID, ISS_TYPE).';
+COMMENT = 'Loaded by task WPA_CSTM_ASSET_SCHEMA_CATG_TSK from view WPA_CSTM_ASSET_SCHEMA_CATG_VW (single MERGE insert/update/delete on SCHEMA_ID, CUST_SK, INSTR_ID, ISS_TYPE).';
 -- If column types must match the existing table exactly, use instead:
 -- CREATE TABLE IF NOT EXISTS UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TBL AS
 --   SELECT *, CURRENT_TIMESTAMP()::TIMESTAMP_LTZ AS load_ts
@@ -294,13 +295,13 @@ COMMENT = 'Loaded by task WPA_CSTM_ASSET_SCHEMA_CATG_TSK from view WPA_CSTM_ASSE
 /* -----------------------------------------------------------------------------
    3. LOAD  -  view -> table  (procedure + 2 streams + 2 serverless tasks)
 
-   Requirement (review): normal refresh every 3 minutes; a change to the RULE
+   Requirement (review): normal refresh every 10 minutes; a change to the RULE / custom schema / customer schema
    tables (rare, done by users) should flow to the target IMMEDIATELY.
    A Snowflake task has EITHER a fixed schedule OR runs on a stream condition,
    so the two triggers are two tasks calling ONE procedure (logic in one place):
 
-     WPA_CSTM_ASSET_SCHEMA_CATG_TSK       SCHEDULE '3 MINUTES'            (regular)
-     WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK  triggered: WHEN rule stream(s)  (immediate)
+     WPA_CSTM_ASSET_SCHEMA_CATG_TSK       SCHEDULE '10 MINUTES'           (regular)
+     WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK  triggered: WHEN any of 4 config streams (immediate)
           │                                   has data - no schedule
           └──────────────┬────────────────────┘
                          ▼
@@ -308,8 +309,8 @@ COMMENT = 'Loaded by task WPA_CSTM_ASSET_SCHEMA_CATG_TSK from view WPA_CSTM_ASSE
 
    Both runs consume the rule streams first, so a rule change already picked up
    by a scheduled run does not trigger a second, redundant run.
-   The two tasks can't corrupt each other: each run stages its own snapshot in
-   a session temp table, and DML on the same target table is serialised by
+   The two tasks can't corrupt each other: each run's MERGE reads its own consistent
+   snapshot of the view, and DML on the same target table is serialised by
    Snowflake (the second MERGE waits for the first to commit).
    ----------------------------------------------------------------------------- */
 
@@ -322,32 +323,43 @@ CREATE STREAM IF NOT EXISTS UAT2_WPA_ASSET_DB.CORE.NPF_CSTM_RULE_MSTR_CATG_STRM
 CREATE STREAM IF NOT EXISTS UAT2_WPA_ASSET_DB.CORE.NPF_CSTM_RULE_COND_CATG_STRM
   ON TABLE UAT2_WPA_ASSET_DB.CORE.NPF_CSTM_RULE_COND
   COMMENT = 'Triggers WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK on rule condition changes';
+-- ALTER TABLE UAT2_WPA_ASSET_DB.CORE.NPF_CSTM_SCHEMA      SET CHANGE_TRACKING = TRUE;   -- if not already on
+-- ALTER TABLE UAT2_WPA_ASSET_DB.CORE.NPF_CUST_CSTM_SCHEMA SET CHANGE_TRACKING = TRUE;
+CREATE STREAM IF NOT EXISTS UAT2_WPA_ASSET_DB.CORE.NPF_CSTM_SCHEMA_CATG_STRM
+  ON TABLE UAT2_WPA_ASSET_DB.CORE.NPF_CSTM_SCHEMA
+  COMMENT = 'Triggers WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK on custom schema row changes';
+CREATE STREAM IF NOT EXISTS UAT2_WPA_ASSET_DB.CORE.NPF_CUST_CSTM_SCHEMA_CATG_STRM
+  ON TABLE UAT2_WPA_ASSET_DB.CORE.NPF_CUST_CSTM_SCHEMA
+  COMMENT = 'Triggers WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK on customer schema assignment changes';
 -- (IF NOT EXISTS: re-running the script must not reset the stream offsets.
 --  Add NPF_CSTM_SCHEMA / NPF_CUST_CSTM_SCHEMA streams the same way if custom-row or
 --  schema-assignment changes should also be immediate.)
 
 -- 3c. Load procedure (MERGE load, delta only):
 --   0) consume rule streams FIRST (own transaction): a rule change made while this
---      run is staging stays in the stream and triggers the next run, so no change
---      is missed. If a later step fails, the 3-minute task re-applies it anyway.
---   a) view evaluated ONCE into a temp stage (MERGE + DELETE both read it)
---   b) MERGE  : insert new keys, update only rows whose values changed
---               (LOAD_TS changes only for touched rows -> real "last changed" ts)
---   c) DELETE : keys no longer produced by the view (ended custom row, customer
---               left schema, ...). Snowflake MERGE has no "NOT MATCHED BY SOURCE".
---   b + c in one transaction -> readers never see a half-applied load.
+--      run is loading stays in the stream and triggers the next run, so no change
+--      is missed. If a later step fails, the 10-minute task re-applies it anyway.
+--   a) ONE MERGE, source = view (evaluated ONCE, no temp stage) FULL OUTER JOIN target:
+--        key in view + target -> UPDATE only if a value changed (NULL-safe IS DISTINCT FROM)
+--        key in view only     -> INSERT
+--        key in target only   -> is_delete -> DELETE (Snowflake MERGE has no
+--                                "WHEN NOT MATCHED BY SOURCE"; this is the standard workaround)
+--      LOAD_TS changes only for touched rows -> real "last changed" ts.
+--      Single statement = atomic -> readers never see a half-applied load.
+--   b) inserted / updated / deleted counts read from the MERGE result (RESULT_SCAN).
 -- Key = (SCHEMA_ID, CUST_SK, INSTR_ID, ISS_TYPE). If the view ever returned duplicate
 -- keys, MERGE fails (ERROR_ON_NONDETERMINISTIC_MERGE = TRUE, default) - intended safeguard.
 CREATE OR REPLACE PROCEDURE UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP()
   RETURNS VARCHAR
   LANGUAGE SQL
-  COMMENT = 'Delta load (MERGE + DELETE) of WPA_CSTM_ASSET_SCHEMA_CATG_TBL from WPA_CSTM_ASSET_SCHEMA_CATG_VW'
+  COMMENT = 'Delta load (single MERGE: insert / update / delete) of WPA_CSTM_ASSET_SCHEMA_CATG_TBL from WPA_CSTM_ASSET_SCHEMA_CATG_VW'
   EXECUTE AS CALLER                                         -- must come after COMMENT
 AS
 $$
 DECLARE
-    v_ins_upd NUMBER DEFAULT 0;
-    v_del     NUMBER DEFAULT 0;
+    v_ins NUMBER DEFAULT 0;
+    v_upd NUMBER DEFAULT 0;
+    v_del NUMBER DEFAULT 0;
 BEGIN
     -- 0) consume rule streams: a stream offset only moves when DML READS it in a
     --    committed transaction. Target = session temp table, never gets rows.
@@ -358,22 +370,43 @@ BEGIN
         SELECT rule_sk FROM UAT2_WPA_ASSET_DB.CORE.NPF_CSTM_RULE_MSTR_CATG_STRM WHERE 1 = 0;
     INSERT INTO UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_STRM_SINK (rule_sk)
         SELECT rule_sk FROM UAT2_WPA_ASSET_DB.CORE.NPF_CSTM_RULE_COND_CATG_STRM WHERE 1 = 0;
+    INSERT INTO UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_STRM_SINK (rule_sk)
+        SELECT schema_id FROM UAT2_WPA_ASSET_DB.CORE.NPF_CSTM_SCHEMA_CATG_STRM WHERE 1 = 0;
+    INSERT INTO UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_STRM_SINK (rule_sk)
+        SELECT schema_id FROM UAT2_WPA_ASSET_DB.CORE.NPF_CUST_CSTM_SCHEMA_CATG_STRM WHERE 1 = 0;
     COMMIT;
 
-    -- a) stage
-    CREATE OR REPLACE TEMPORARY TABLE UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_STG AS
-    SELECT * FROM UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_VW;
-
-    BEGIN TRANSACTION;
-
-    -- b) upsert
+    -- a) one MERGE: view (evaluated ONCE, no temp stage) FULL OUTER JOIN target on the
+    --    4 key columns -> every key appears once:
+    --      in view + in target   -> UPDATE if any value changed (NULL-safe IS DISTINCT FROM)
+    --      in view only          -> INSERT
+    --      in target only        -> is_delete = TRUE -> DELETE (replaces the separate DELETE;
+    --                               Snowflake MERGE has no WHEN NOT MATCHED BY SOURCE)
+    --    Single statement = atomic; no explicit transaction needed.
     MERGE INTO UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TBL t
-    USING UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_STG s
+    USING (
+        SELECT
+            IFF(v.schema_id IS NULL, x.schema_id, v.schema_id) AS schema_id,   -- key from view, or
+            IFF(v.schema_id IS NULL, x.cust_sk,   v.cust_sk)   AS cust_sk,     -- from target when the
+            IFF(v.schema_id IS NULL, x.instr_id,  v.instr_id)  AS instr_id,    -- row is to be deleted
+            IFF(v.schema_id IS NULL, x.iss_type,  v.iss_type)  AS iss_type,    -- (IFF: ISS_TYPE may be NULL)
+            v.rptg_type, v.supcatg_code, v.subcatg_code, v.supcatg_desc, v.subcatg_desc,
+            v.cstm_supcatg_code, v.cstm_subcatg_code, v.cstm_supcatg_desc, v.cstm_subcatg_desc,
+            v.schema_desc,
+            (v.schema_id IS NULL)                               AS is_delete   -- no view row on all 4 keys
+        FROM UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_VW v
+        FULL OUTER JOIN UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TBL x
+          ON  x.schema_id = v.schema_id
+          AND x.cust_sk   = v.cust_sk
+          AND x.instr_id  = v.instr_id
+          AND EQUAL_NULL(x.iss_type, v.iss_type)
+    ) s
        ON  t.schema_id = s.schema_id
        AND t.cust_sk   = s.cust_sk
        AND t.instr_id  = s.instr_id
        AND EQUAL_NULL(t.iss_type, s.iss_type)                -- ISS_TYPE is part of the key
-    WHEN MATCHED AND (   t.rptg_type         IS DISTINCT FROM s.rptg_type
+    WHEN MATCHED AND s.is_delete THEN DELETE
+    WHEN MATCHED AND (   t.rptg_type         IS DISTINCT FROM s.rptg_type      -- NULL-safe change check
                       OR t.supcatg_code      IS DISTINCT FROM s.supcatg_code
                       OR t.subcatg_code      IS DISTINCT FROM s.subcatg_code
                       OR t.supcatg_desc      IS DISTINCT FROM s.supcatg_desc
@@ -395,7 +428,7 @@ BEGIN
          cstm_subcatg_desc = s.cstm_subcatg_desc,
          schema_desc       = s.schema_desc,
          load_ts           = CURRENT_TIMESTAMP()
-    WHEN NOT MATCHED THEN INSERT
+    WHEN NOT MATCHED AND NOT s.is_delete THEN INSERT
         (schema_id, cust_sk, instr_id, rptg_type, iss_type,
          supcatg_code, subcatg_code, supcatg_desc, subcatg_desc,
          cstm_supcatg_code, cstm_subcatg_code, cstm_supcatg_desc, cstm_subcatg_desc,
@@ -405,36 +438,29 @@ BEGIN
          s.supcatg_code, s.subcatg_code, s.supcatg_desc, s.subcatg_desc,
          s.cstm_supcatg_code, s.cstm_subcatg_code, s.cstm_supcatg_desc, s.cstm_subcatg_desc,
          s.schema_desc, CURRENT_TIMESTAMP());
-    v_ins_upd := SQLROWCOUNT;
 
-    -- c) remove keys the view no longer produces
-    DELETE FROM UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TBL t
-    WHERE NOT EXISTS (
-        SELECT 1
-        FROM UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_STG s
-        WHERE s.schema_id = t.schema_id
-          AND s.cust_sk   = t.cust_sk
-          AND s.instr_id  = t.instr_id
-          AND EQUAL_NULL(s.iss_type, t.iss_type));
-    v_del := SQLROWCOUNT;
+    -- b) row counts from the MERGE result (one row: inserted / updated / deleted)
+    LET v_qid VARCHAR := LAST_QUERY_ID();
+    SELECT "number of rows inserted", "number of rows updated", "number of rows deleted"
+      INTO :v_ins, :v_upd, :v_del
+      FROM TABLE(RESULT_SCAN(:v_qid));
 
-    COMMIT;
-    RETURN 'merged (ins+upd): ' || v_ins_upd || ', deleted: ' || v_del;
+    RETURN 'inserted: ' || v_ins || ', updated: ' || v_upd || ', deleted: ' || v_del;
 EXCEPTION
     WHEN OTHER THEN
-        ROLLBACK;
+        ROLLBACK;                                -- no-op unless step 0 left a transaction open
         RAISE;                                   -- task run shows FAILED with the error
 END;
 $$;
 
--- 3d. Regular task: every 3 minutes, serverless
+-- 3d. Regular task: every 10 minutes (agreed latency), serverless
 CREATE OR REPLACE TASK UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TSK
-  SCHEDULE = '3 MINUTES'
+  SCHEDULE = '10 MINUTES'                                   -- agreed latency
   USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE = 'SMALL'
   TARGET_COMPLETION_INTERVAL = '10 MINUTES'                 -- Snowflake sizes compute to finish within this
   USER_TASK_TIMEOUT_MS = 21600000                           -- 6 hours
   SUSPEND_TASK_AFTER_NUM_FAILURES = 3
-  COMMENT = 'Every 3 min: WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP (view -> table delta load)'
+  COMMENT = 'Every 10 min: WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP (view -> table delta load)'
 AS
   CALL UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP();
 
@@ -444,9 +470,11 @@ CREATE OR REPLACE TASK UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TS
   TARGET_COMPLETION_INTERVAL = '10 MINUTES'                 -- Snowflake sizes compute to finish within this
   USER_TASK_TIMEOUT_MS = 21600000
   SUSPEND_TASK_AFTER_NUM_FAILURES = 3
-  COMMENT = 'On rule table change: WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP (immediate refresh)'
+  COMMENT = 'On config change (rules, custom schema, customer schema): WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP (immediate refresh)'
   WHEN SYSTEM$STREAM_HAS_DATA('UAT2_WPA_ASSET_DB.CORE.NPF_CSTM_RULE_MSTR_CATG_STRM')
     OR SYSTEM$STREAM_HAS_DATA('UAT2_WPA_ASSET_DB.CORE.NPF_CSTM_RULE_COND_CATG_STRM')
+    OR SYSTEM$STREAM_HAS_DATA('UAT2_WPA_ASSET_DB.CORE.NPF_CSTM_SCHEMA_CATG_STRM')
+    OR SYSTEM$STREAM_HAS_DATA('UAT2_WPA_ASSET_DB.CORE.NPF_CUST_CSTM_SCHEMA_CATG_STRM')
 AS
   CALL UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP();
 

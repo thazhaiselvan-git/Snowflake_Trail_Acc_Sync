@@ -1,9 +1,9 @@
 --liquibase formatted sql
 
--- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_VW-VIEW_APPROACH_V3 stripComments:false
--- comment: grain SCHEMA_ID x CUST_SK x INSTR_ID x ISS_TYPE (issue type from position / transaction)
+-- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_VW-VIEW_APPROACH_V4 stripComments:false
+-- comment: signed-off logic - rule custom codes (-C) on rule path; SUPCATG_DESC/SUBCATG_DESC always standard NPF desc
 CREATE OR REPLACE VIEW DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_VW
-  COMMENT = 'Oracle npf_asst_typ_mgr (11-arg) + RULE_EVALUATION per customer schema x customer instrument x issue type (issue type from position / transaction AST_ISS_TYPE). Loaded into WPA_CSTM_ASSET_SCHEMA_CATG_TBL by WPA_CSTM_ASSET_SCHEMA_CATG_TSK.'
+  COMMENT = 'Oracle npf_asst_typ_mgr (11-arg) + RULE_EVALUATION per customer schema x customer instrument x issue type (issue type from position / transaction AST_ISS_TYPE). RULE CODES variant: rule-matched rows carry the rule custom codes (-C); SUPCATG_DESC/SUBCATG_DESC always standard NPF desc, derived desc in CSTM_*_DESC. Loaded into WPA_CSTM_ASSET_SCHEMA_CATG_TBL by WPA_CSTM_ASSET_SCHEMA_CATG_TSK.'
 AS
 WITH
 -- customers that have a custom schema: limits the scan of the huge position/txn tables
@@ -76,6 +76,8 @@ rule_eval AS (
         r.rule_sk,
         NULLIF(r.rule_cstm_supcatg_desc, '') AS rule_sup_desc,
         NULLIF(r.rule_cstm_subcatg_desc, '') AS rule_sub_desc,
+        NULLIF(r.rule_cstm_supcatg_code, '') AS rule_sup_code,     -- RULE CODES
+        NULLIF(r.rule_cstm_subcatg_code, '') AS rule_sub_code,     -- RULE CODES
         MAX(IFF(c.logical_oper = 'OR', 1, 0)) AS has_or,          -- P5
         COUNT(c.rule_sk)                      AS cond_cnt,        -- P6: 0 when no conditions
         COUNT_IF(
@@ -96,7 +98,8 @@ rule_eval AS (
     WHERE r.rule_stat = 'A'
       AND r.schema_id IN (SELECT schema_id FROM DEV_WPA_ASSET_DB.CORE.NPF_CUST_CSTM_SCHEMA)
     GROUP BY r.schema_id, cb.sup_desc_key, cb.sub_desc_key, cb.cntry_desc_key,
-             r.rule_sk, r.rule_cstm_supcatg_desc, r.rule_cstm_subcatg_desc
+             r.rule_sk, r.rule_cstm_supcatg_desc, r.rule_cstm_subcatg_desc,
+             r.rule_cstm_supcatg_code, r.rule_cstm_subcatg_code      -- RULE CODES
 ),
 -- (DT2) keep matching rules; first (_1) and last (_2, only when >1 match)  - P7
 rule_pick AS (
@@ -105,7 +108,11 @@ rule_pick AS (
         MIN_BY(rule_sup_desc, rule_sk)                          AS r1_sup,
         MIN_BY(rule_sub_desc, rule_sk)                          AS r1_sub,
         IFF(COUNT(*) > 1, MAX_BY(rule_sup_desc, rule_sk), NULL) AS rn_sup,
-        IFF(COUNT(*) > 1, MAX_BY(rule_sub_desc, rule_sk), NULL) AS rn_sub
+        IFF(COUNT(*) > 1, MAX_BY(rule_sub_desc, rule_sk), NULL) AS rn_sub,
+        MIN_BY(rule_sup_code, rule_sk)                          AS r1_sup_code,   -- RULE CODES
+        MIN_BY(rule_sub_code, rule_sk)                          AS r1_sub_code,
+        IFF(COUNT(*) > 1, MAX_BY(rule_sup_code, rule_sk), NULL) AS rn_sup_code,
+        IFF(COUNT(*) > 1, MAX_BY(rule_sub_code, rule_sk), NULL) AS rn_sub_code
     FROM rule_eval
     WHERE (has_or = 1 AND match_cnt > 0)
        OR (has_or = 0 AND match_cnt = cond_cnt)
@@ -137,7 +144,8 @@ calls AS (
         cr.schema_id AS cstm_hit,                                 -- NOT NULL => Path 1
         cr.cstm_supcatg_code, cr.cstm_supcatg_desc, cr.npf_supcatg_code,
         cr.cstm_subcatg_code, cr.cstm_subcatg_desc, cr.npf_subcatg_code,
-        rp.r1_sup, rp.r1_sub, rp.rn_sup, rp.rn_sub
+        rp.r1_sup, rp.r1_sub, rp.rn_sup, rp.rn_sub,
+        rp.r1_sup_code, rp.r1_sub_code, rp.rn_sup_code, rp.rn_sub_code      -- RULE CODES
     FROM DEV_WPA_ASSET_DB.CORE.NPF_CUST_CSTM_SCHEMA s
     JOIN cust_instr ci ON ci.cust_sk  = s.cust_sk
     JOIN asset_std  a  ON a.instr_id  = ci.instr_id
@@ -154,6 +162,7 @@ calls AS (
 out AS (
     SELECT
         schema_id, cust_sk, instr_id, iss_type, schema_desc,
+        std_sup_desc, std_sub_desc,                              -- NPF DESC FIX: carry standard desc
         std_sup_code AS supcatg_code,
         std_sub_code AS subcatg_code,
         CASE WHEN cstm_hit IS NOT NULL THEN cstm_supcatg_desc                   -- P8
@@ -163,10 +172,15 @@ out AS (
         CASE WHEN cstm_hit IS NOT NULL THEN
                   IFF(cstm_supcatg_code IS NULL, NVL(npf_supcatg_code, '') || '-S',
                                                  cstm_supcatg_code        || '-C')
+             -- RULE CODES: code of the rule that supplied the desc (last, else first)
+             WHEN rn_sup IS NOT NULL AND rn_sup_code IS NOT NULL                    THEN rn_sup_code || '-C'
+             WHEN rn_sup IS NULL AND r1_sup IS NOT NULL AND r1_sup_code IS NOT NULL THEN r1_sup_code || '-C'
              ELSE NVL(std_sup_code, '') || '-S' END                    AS cstm_supcatg_code,   -- P3
         CASE WHEN cstm_hit IS NOT NULL THEN
                   IFF(cstm_subcatg_code IS NULL, NVL(npf_subcatg_code, '') || '-S',
                                                  cstm_subcatg_code        || '-C')
+             WHEN rn_sub IS NOT NULL AND rn_sub_code IS NOT NULL                    THEN rn_sub_code || '-C'
+             WHEN rn_sub IS NULL AND r1_sub IS NOT NULL AND r1_sub_code IS NOT NULL THEN r1_sub_code || '-C'
              ELSE NVL(std_sup_code, '') || '-' || NVL(std_sub_code, '') || '-S' END AS cstm_subcatg_code
     FROM calls
 )
@@ -178,12 +192,12 @@ SELECT
     iss_type,
     supcatg_code,
     subcatg_code,
-    supcatg_desc,
-    subcatg_desc,
+    std_sup_desc AS supcatg_desc,           -- NPF DESC FIX: always standard NPF desc
+    std_sub_desc AS subcatg_desc,           -- NPF DESC FIX
     cstm_supcatg_code,
     cstm_subcatg_code,
-    supcatg_desc AS cstm_supcatg_desc,
-    subcatg_desc AS cstm_subcatg_desc,
+    out.supcatg_desc AS cstm_supcatg_desc,  -- custom row -> rule -> standard (derived);
+    out.subcatg_desc AS cstm_subcatg_desc,  -- qualified: the output alias SUPCATG_DESC is the NPF desc
     schema_desc
 FROM out;
 
@@ -205,7 +219,7 @@ CREATE TABLE IF NOT EXISTS DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TBL 
     SCHEMA_DESC        VARCHAR,
     LOAD_TS            TIMESTAMP_LTZ
 )
-COMMENT = 'Loaded by task WPA_CSTM_ASSET_SCHEMA_CATG_TSK from view WPA_CSTM_ASSET_SCHEMA_CATG_VW (MERGE + DELETE on SCHEMA_ID, CUST_SK, INSTR_ID, ISS_TYPE).';
+COMMENT = 'Loaded by task WPA_CSTM_ASSET_SCHEMA_CATG_TSK from view WPA_CSTM_ASSET_SCHEMA_CATG_VW (single MERGE insert/update/delete on SCHEMA_ID, CUST_SK, INSTR_ID, ISS_TYPE).';
 
 -- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_TBL-TRUNCATE-VIEW_APPROACH_V3 stripComments:false
 -- comment: one-time - rows loaded on the old key (no ISS_TYPE); next task run reloads fully
@@ -223,18 +237,33 @@ CREATE STREAM IF NOT EXISTS DEV_WPA_ASSET_DB.CORE.NPF_CSTM_RULE_COND_CATG_STRM
   ON TABLE DEV_WPA_ASSET_DB.CORE.NPF_CSTM_RULE_COND
   COMMENT = 'Triggers WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK on rule condition changes';
 
+-- changeset root:NPF_CSTM_SCHEMA_CATG_STRM-VIEW_APPROACH_V4 stripComments:false
+-- comment: requires CHANGE_TRACKING = TRUE on NPF_CSTM_SCHEMA; custom-row changes -> immediate refresh
+CREATE STREAM IF NOT EXISTS DEV_WPA_ASSET_DB.CORE.NPF_CSTM_SCHEMA_CATG_STRM
+  ON TABLE DEV_WPA_ASSET_DB.CORE.NPF_CSTM_SCHEMA
+  COMMENT = 'Triggers WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK on custom schema row changes';
+
+-- changeset root:NPF_CUST_CSTM_SCHEMA_CATG_STRM-VIEW_APPROACH_V4 stripComments:false
+-- comment: requires CHANGE_TRACKING = TRUE on NPF_CUST_CSTM_SCHEMA; customer<->schema changes -> immediate refresh
+CREATE STREAM IF NOT EXISTS DEV_WPA_ASSET_DB.CORE.NPF_CUST_CSTM_SCHEMA_CATG_STRM
+  ON TABLE DEV_WPA_ASSET_DB.CORE.NPF_CUST_CSTM_SCHEMA
+  COMMENT = 'Triggers WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK on customer schema assignment changes';
+
 -- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP-VIEW_APPROACH_V3 stripComments:false splitStatements:false runOnChange:true
--- comment: MERGE + DELETE load; consumes the rule streams first
+-- comment: V4 - consumes all 4 trigger streams (rule mstr/cond, custom schema, customer schema)
+-- comment: V5 - single MERGE (view FULL OUTER JOIN target): insert / update / delete in one statement; no temp stage, no separate DELETE
+-- comment: single MERGE load (insert / update / delete); consumes the trigger streams first
 CREATE OR REPLACE PROCEDURE DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP()
   RETURNS VARCHAR
   LANGUAGE SQL
-  COMMENT = 'Delta load (MERGE + DELETE) of WPA_CSTM_ASSET_SCHEMA_CATG_TBL from WPA_CSTM_ASSET_SCHEMA_CATG_VW'
+  COMMENT = 'Delta load (single MERGE: insert / update / delete) of WPA_CSTM_ASSET_SCHEMA_CATG_TBL from WPA_CSTM_ASSET_SCHEMA_CATG_VW'
   EXECUTE AS CALLER                                         -- must come after COMMENT
 AS
 $$
 DECLARE
-    v_ins_upd NUMBER DEFAULT 0;
-    v_del     NUMBER DEFAULT 0;
+    v_ins NUMBER DEFAULT 0;
+    v_upd NUMBER DEFAULT 0;
+    v_del NUMBER DEFAULT 0;
 BEGIN
     -- 0) consume rule streams: a stream offset only moves when DML READS it in a
     --    committed transaction. Target = session temp table, never gets rows.
@@ -245,22 +274,43 @@ BEGIN
         SELECT rule_sk FROM DEV_WPA_ASSET_DB.CORE.NPF_CSTM_RULE_MSTR_CATG_STRM WHERE 1 = 0;
     INSERT INTO DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_STRM_SINK (rule_sk)
         SELECT rule_sk FROM DEV_WPA_ASSET_DB.CORE.NPF_CSTM_RULE_COND_CATG_STRM WHERE 1 = 0;
+    INSERT INTO DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_STRM_SINK (rule_sk)
+        SELECT schema_id FROM DEV_WPA_ASSET_DB.CORE.NPF_CSTM_SCHEMA_CATG_STRM WHERE 1 = 0;
+    INSERT INTO DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_STRM_SINK (rule_sk)
+        SELECT schema_id FROM DEV_WPA_ASSET_DB.CORE.NPF_CUST_CSTM_SCHEMA_CATG_STRM WHERE 1 = 0;
     COMMIT;
 
-    -- a) stage
-    CREATE OR REPLACE TEMPORARY TABLE DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_STG AS
-    SELECT * FROM DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_VW;
-
-    BEGIN TRANSACTION;
-
-    -- b) upsert
+    -- a) one MERGE: view (evaluated ONCE, no temp stage) FULL OUTER JOIN target on the
+    --    4 key columns -> every key appears once:
+    --      in view + in target   -> UPDATE if any value changed (NULL-safe IS DISTINCT FROM)
+    --      in view only          -> INSERT
+    --      in target only        -> is_delete = TRUE -> DELETE (replaces the separate DELETE;
+    --                               Snowflake MERGE has no WHEN NOT MATCHED BY SOURCE)
+    --    Single statement = atomic; no explicit transaction needed.
     MERGE INTO DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TBL t
-    USING DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_STG s
+    USING (
+        SELECT
+            IFF(v.schema_id IS NULL, x.schema_id, v.schema_id) AS schema_id,   -- key from view, or
+            IFF(v.schema_id IS NULL, x.cust_sk,   v.cust_sk)   AS cust_sk,     -- from target when the
+            IFF(v.schema_id IS NULL, x.instr_id,  v.instr_id)  AS instr_id,    -- row is to be deleted
+            IFF(v.schema_id IS NULL, x.iss_type,  v.iss_type)  AS iss_type,    -- (IFF: ISS_TYPE may be NULL)
+            v.rptg_type, v.supcatg_code, v.subcatg_code, v.supcatg_desc, v.subcatg_desc,
+            v.cstm_supcatg_code, v.cstm_subcatg_code, v.cstm_supcatg_desc, v.cstm_subcatg_desc,
+            v.schema_desc,
+            (v.schema_id IS NULL)                               AS is_delete   -- no view row on all 4 keys
+        FROM DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_VW v
+        FULL OUTER JOIN DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TBL x
+          ON  x.schema_id = v.schema_id
+          AND x.cust_sk   = v.cust_sk
+          AND x.instr_id  = v.instr_id
+          AND EQUAL_NULL(x.iss_type, v.iss_type)
+    ) s
        ON  t.schema_id = s.schema_id
        AND t.cust_sk   = s.cust_sk
        AND t.instr_id  = s.instr_id
        AND EQUAL_NULL(t.iss_type, s.iss_type)                -- ISS_TYPE is part of the key
-    WHEN MATCHED AND (   t.rptg_type         IS DISTINCT FROM s.rptg_type
+    WHEN MATCHED AND s.is_delete THEN DELETE
+    WHEN MATCHED AND (   t.rptg_type         IS DISTINCT FROM s.rptg_type      -- NULL-safe change check
                       OR t.supcatg_code      IS DISTINCT FROM s.supcatg_code
                       OR t.subcatg_code      IS DISTINCT FROM s.subcatg_code
                       OR t.supcatg_desc      IS DISTINCT FROM s.supcatg_desc
@@ -282,7 +332,7 @@ BEGIN
          cstm_subcatg_desc = s.cstm_subcatg_desc,
          schema_desc       = s.schema_desc,
          load_ts           = CURRENT_TIMESTAMP()
-    WHEN NOT MATCHED THEN INSERT
+    WHEN NOT MATCHED AND NOT s.is_delete THEN INSERT
         (schema_id, cust_sk, instr_id, rptg_type, iss_type,
          supcatg_code, subcatg_code, supcatg_desc, subcatg_desc,
          cstm_supcatg_code, cstm_subcatg_code, cstm_supcatg_desc, cstm_subcatg_desc,
@@ -292,59 +342,57 @@ BEGIN
          s.supcatg_code, s.subcatg_code, s.supcatg_desc, s.subcatg_desc,
          s.cstm_supcatg_code, s.cstm_subcatg_code, s.cstm_supcatg_desc, s.cstm_subcatg_desc,
          s.schema_desc, CURRENT_TIMESTAMP());
-    v_ins_upd := SQLROWCOUNT;
 
-    -- c) remove keys the view no longer produces
-    DELETE FROM DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TBL t
-    WHERE NOT EXISTS (
-        SELECT 1
-        FROM DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_STG s
-        WHERE s.schema_id = t.schema_id
-          AND s.cust_sk   = t.cust_sk
-          AND s.instr_id  = t.instr_id
-          AND EQUAL_NULL(s.iss_type, t.iss_type));
-    v_del := SQLROWCOUNT;
+    -- b) row counts from the MERGE result (one row: inserted / updated / deleted)
+    LET v_qid VARCHAR := LAST_QUERY_ID();
+    SELECT "number of rows inserted", "number of rows updated", "number of rows deleted"
+      INTO :v_ins, :v_upd, :v_del
+      FROM TABLE(RESULT_SCAN(:v_qid));
 
-    COMMIT;
-    RETURN 'merged (ins+upd): ' || v_ins_upd || ', deleted: ' || v_del;
+    RETURN 'inserted: ' || v_ins || ', updated: ' || v_upd || ', deleted: ' || v_del;
 EXCEPTION
     WHEN OTHER THEN
-        ROLLBACK;
+        ROLLBACK;                                -- no-op unless step 0 left a transaction open
         RAISE;                                   -- task run shows FAILED with the error
 END;
 $$;
 
--- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_TSK-SUSPEND-VIEW_APPROACH_V3 stripComments:false
--- comment: a running (started) task can't be replaced cleanly; suspend before CREATE OR REPLACE
+-- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_TSK-SUSPEND-VIEW_APPROACH_V4 stripComments:false
+-- comment: suspend before CREATE OR REPLACE
 ALTER TASK IF EXISTS DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TSK SUSPEND;
 
--- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_TSK-VIEW_APPROACH_V3 stripComments:false
--- comment: serverless, every 3 minutes -> LOAD_SP
+-- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK-SUSPEND-VIEW_APPROACH_V4 stripComments:false
+ALTER TASK IF EXISTS DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK SUSPEND;
+
+-- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_TSK-VIEW_APPROACH_V4 stripComments:false
+-- comment: serverless, every 10 minutes (agreed latency) -> LOAD_SP; picks up position/transaction/asset changes
 CREATE OR REPLACE TASK DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TSK
-  SCHEDULE = '3 MINUTES'
+  SCHEDULE = '10 MINUTES'
   USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE = 'SMALL'
   TARGET_COMPLETION_INTERVAL = '10 MINUTES'                  -- Snowflake sizes compute to finish within this
   USER_TASK_TIMEOUT_MS = 21600000                           -- 6 hours
   SUSPEND_TASK_AFTER_NUM_FAILURES = 3
-  COMMENT = 'Every 3 min: WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP (view -> table delta load)'
+  COMMENT = 'Every 10 min: WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP (view -> table delta load)'
 AS
   CALL DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP();
 
--- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK-VIEW_APPROACH_V3 stripComments:false
--- comment: serverless, triggered by the rule streams -> LOAD_SP
+-- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK-VIEW_APPROACH_V4 stripComments:false
+-- comment: serverless, triggered when ANY config table changes (rule mstr/cond, custom schema, customer schema) -> LOAD_SP
 CREATE OR REPLACE TASK DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK
   USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE = 'SMALL'
   TARGET_COMPLETION_INTERVAL = '10 MINUTES'                  -- Snowflake sizes compute to finish within this
   USER_TASK_TIMEOUT_MS = 21600000
   SUSPEND_TASK_AFTER_NUM_FAILURES = 3
-  COMMENT = 'On rule table change: WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP (immediate refresh)'
+  COMMENT = 'On config change (rules, custom schema, customer schema): WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP (immediate refresh)'
   WHEN SYSTEM$STREAM_HAS_DATA('DEV_WPA_ASSET_DB.CORE.NPF_CSTM_RULE_MSTR_CATG_STRM')
     OR SYSTEM$STREAM_HAS_DATA('DEV_WPA_ASSET_DB.CORE.NPF_CSTM_RULE_COND_CATG_STRM')
+    OR SYSTEM$STREAM_HAS_DATA('DEV_WPA_ASSET_DB.CORE.NPF_CSTM_SCHEMA_CATG_STRM')
+    OR SYSTEM$STREAM_HAS_DATA('DEV_WPA_ASSET_DB.CORE.NPF_CUST_CSTM_SCHEMA_CATG_STRM')
 AS
   CALL DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP();
 
--- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_TSK-RESUME-VIEW_APPROACH_V3 stripComments:false
+-- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_TSK-RESUME-VIEW_APPROACH_V4 stripComments:false
 ALTER TASK DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TSK RESUME;
 
--- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK-RESUME-VIEW_APPROACH_V3 stripComments:false
+-- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK-RESUME-VIEW_APPROACH_V4 stripComments:false
 ALTER TASK DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK RESUME;

@@ -7,10 +7,10 @@
 <title>WPA_CSTM_ASSET_SCHEMA_CATG - How each row and value is derived</title>
 <script type="application/json" id="snowflake-report-metadata">
 {
-  "generated": "2026-11-20",
-  "intent": "Visual explanation of the WPA_CSTM_ASSET_SCHEMA_CATG derivation logic (Oracle npf_asst_typ_mgr + RULE_EVALUATION as implemented in the Snowflake view + MERGE load).",
+  "generated": "2026-12-02",
+  "intent": "Visual explanation of the WPA_CSTM_ASSET_SCHEMA_CATG derivation logic (Oracle npf_asst_typ_mgr + RULE_EVALUATION as implemented in the Snowflake view + single-MERGE load, with the signed-off rule-code / NPF-description changes and the 10-min + change-triggered refresh).",
   "dataSources": [
-    { "type": "file", "path": "CSTM Asset schema/CSTM Asset Schema Catg - View + Task (Asset Issue Type).sql" },
+    { "type": "file", "path": "CSTM Asset schema/CSTM Asset Schema Catg - View + Task (Rule Codes).sql" },
     { "type": "file", "path": "CSTM Asset schema/Asset Type Manager - Oracle.sql" },
     { "type": "file", "path": "CSTM Asset schema/Rule Evaluation Oracle.sql" }
   ],
@@ -100,7 +100,7 @@
 <body>
 
 <h1>WPA_CSTM_ASSET_SCHEMA_CATG: how each row and value is derived</h1>
-<p class="sub">Oracle <code>npf_asst_typ_mgr</code> (6-arg + 11-arg) + <code>NPF_CUST_SCHEMA_RULE_EVALUATION_PKG.RULE_EVALUATION</code>, as implemented in the Snowflake view + MERGE load</p>
+<p class="sub">Oracle <code>npf_asst_typ_mgr</code> (6-arg + 11-arg) + <code>NPF_CUST_SCHEMA_RULE_EVALUATION_PKG.RULE_EVALUATION</code>, as implemented in the Snowflake view + single-MERGE load (signed-off version: rule codes + standard NPF description)</p>
 
 <div class="legend">
   <span class="chip" style="border-color:var(--s1);color:var(--s1)">1 · Rows</span>
@@ -160,7 +160,7 @@
     <section class="step cp1">
       <div class="hdr"><span class="yesno">YES</span><h2>Path 1: custom row wins</h2></div>
       <p style="margin:0 0 6px;font-size:.9rem">Rules are <b>not</b> evaluated.<br>
-        <code>SUPCATG_DESC</code> / <code>SUBCATG_DESC</code> = custom row <code>CSTM_SUPCATG_DESC</code> / <code>CSTM_SUBCATG_DESC</code> (as-is, even NULL)</p>
+        <code>CSTM_SUPCATG_DESC</code> / <code>CSTM_SUBCATG_DESC</code> = custom row <code>CSTM_SUPCATG_DESC</code> / <code>CSTM_SUBCATG_DESC</code> (as-is, even NULL)</p>
       <div class="table-wrap"><table>
         <thead><tr><th>Custom SUP / SUB code</th><th>CSTM_SUPCATG_CODE</th><th>CSTM_SUBCATG_CODE</th></tr></thead>
         <tbody>
@@ -190,10 +190,12 @@
         <div class="lane"><b>&gt;1 rules match</b>desc = <b>last</b> match (highest <code>RULE_SK</code>); per column: last → first → standard</div>
         <div class="lane"><b>No match</b>desc = standard descriptions</div>
       </div>
-      <div class="codes"><b style="color:var(--p2)">Codes (always, whatever the rule result)</b><br>
+      <div class="codes"><b style="color:var(--p2)">Codes (signed-off change)</b><br>
+        Rule supplied the desc and has a code → <span class="C">&lt;rule sup code&gt;-C</span> / <span class="C">&lt;rule sub code&gt;-C</span><br>
+        Otherwise (no match, or rule code NULL):<br>
         <code>CSTM_SUPCATG_CODE</code> = <span class="S">&lt;std sup&gt;-S</span><br>
         <code>CSTM_SUBCATG_CODE</code> = <span class="S">&lt;std sup&gt;-&lt;std sub&gt;-S</span>
-        <p class="note" style="margin:4px 0 0">Rule codes (e.g. 425) are <b>not</b> used; RULE_EVALUATION returns descriptions only.</p></div>
+        <p class="note" style="margin:4px 0 0">The code comes from the <b>same rule</b> that supplied the description (last match, else first), per column. Oracle did not output rule codes; added at the business's request and signed off.</p></div>
     </section>
   </div>
 </section>
@@ -208,9 +210,9 @@
       <tr><td><code>SCHEMA_ID, CUST_SK, INSTR_ID, ISS_TYPE</code></td><td colspan="2">Key (Step 1)</td></tr>
       <tr><td><code>RPTG_TYPE</code></td><td colspan="2"><code>'WLT'</code></td></tr>
       <tr><td><code>SUPCATG_CODE / SUBCATG_CODE</code></td><td colspan="2"><b>Always</b> standard codes (Step 2)</td></tr>
-      <tr><td><code>SUPCATG_DESC / SUBCATG_DESC</code></td><td>Custom desc</td><td>Rule desc or standard desc</td></tr>
-      <tr><td><code>CSTM_SUPCATG_CODE / CSTM_SUBCATG_CODE</code></td><td>Matrix (<span class="C">-C</span> / <span class="S">-S</span>)</td><td><span class="S">&lt;sup&gt;-S</span>, <span class="S">&lt;sup&gt;-&lt;sub&gt;-S</span></td></tr>
-      <tr><td><code>CSTM_SUPCATG_DESC / CSTM_SUBCATG_DESC</code></td><td colspan="2">= <code>SUPCATG_DESC</code> / <code>SUBCATG_DESC</code></td></tr>
+      <tr><td><code>SUPCATG_DESC / SUBCATG_DESC</code></td><td colspan="2"><b>Always</b> standard NPF description (Step 2) — signed-off change</td></tr>
+      <tr><td><code>CSTM_SUPCATG_CODE / CSTM_SUBCATG_CODE</code></td><td>Matrix (<span class="C">-C</span> / <span class="S">-S</span>)</td><td>Rule matched: <span class="C">&lt;rule code&gt;-C</span>; else <span class="S">&lt;sup&gt;-S</span>, <span class="S">&lt;sup&gt;-&lt;sub&gt;-S</span></td></tr>
+      <tr><td><code>CSTM_SUPCATG_DESC / CSTM_SUBCATG_DESC</code></td><td>Custom desc</td><td>Rule desc, else standard desc</td></tr>
       <tr><td><code>SCHEMA_DESC</code></td><td colspan="2"><code>NPF_CUST_CSTM_SCHEMA.SCHEMA_DESC</code></td></tr>
       <tr><td><code>LOAD_TS</code></td><td colspan="2">When the row was last inserted or changed</td></tr>
     </tbody></table></div>
@@ -219,15 +221,15 @@
 
 <!-- ======================= STEP 5 ======================= -->
 <section class="step c5" id="step5">
-  <div class="hdr"><span class="num">5</span><h2>Load</h2><span class="tag">every 3 min + immediately on a rule-table change</span></div>
+  <div class="hdr"><span class="num">5</span><h2>Load</h2><span class="tag">every 10 min + immediately on a rule / custom-schema change</span></div>
   <div class="row">
-    <div class="box"><h3>Recompute</h3><p>The view is recomputed from the base tables</p></div>
+    <div class="box"><h3>Trigger</h3><ul><li><code>..._CATG_TSK</code>: every 10 min (positions, transactions, assets)</li><li><code>..._CATG_RULE_TSK</code>: any of 4 streams has data (RULE_MSTR, RULE_COND, NPF_CSTM_SCHEMA, NPF_CUST_CSTM_SCHEMA)</li></ul></div>
     <div class="op">→</div>
-    <div class="box"><h3>MERGE on key</h3><p>Insert new rows · update <b>only changed</b> rows</p></div>
+    <div class="box"><h3>Consume streams</h3><p><code>INSERT … WHERE 1=0</code> into a temp sink, committed first. Streams are triggers only; the view always reads the base tables.</p></div>
     <div class="op">→</div>
-    <div class="box"><h3>DELETE</h3><p>Rows no longer produced (custom row ended, customer left the schema, …)</p></div>
+    <div class="box"><h3>One MERGE</h3><p>View <code>FULL OUTER JOIN</code> table on all 4 keys:<br>only in table → <b>DELETE</b> · changed (<code>IS DISTINCT FROM</code>) → <b>UPDATE</b> · only in view → <b>INSERT</b></p></div>
   </div>
-  <p class="note">MERGE + DELETE run in one transaction, so readers see the old or the new data, never a partial load.</p>
+  <p class="note">A single MERGE is atomic: readers see the old or the new data, never a partial load. If both tasks fire together, the second MERGE waits for the first. Returns inserted / updated / deleted counts.</p>
 </section>
 
 <!-- ======================= EXAMPLES ======================= -->
@@ -236,14 +238,14 @@
 <div class="table-wrap"><table>
   <thead><tr><th>Instrument</th><th>Path</th><th>Why</th><th>Result</th></tr></thead>
   <tbody>
-    <tr><td>29148790000</td><td style="color:var(--p1);font-weight:700">1</td><td>Custom row: sup code 01, sub code empty</td><td><span class="C">01-C</span>, <span class="S">25-05-S</span>, Clone / Partnerships</td></tr>
-    <tr><td>74289530000</td><td style="color:var(--p1);font-weight:700">1</td><td>Custom row: sup code empty (NPF 80), sub code empty</td><td><span class="S">80-S</span>, <span class="S">25-05-S</span>, All Other / Partnerships</td></tr>
+    <tr><td>29148790000</td><td style="color:var(--p1);font-weight:700">1</td><td>Custom row: sup code 01, sub code empty</td><td><span class="C">01-C</span>, <span class="S">25-05-S</span>, CSTM desc Clone / Partnerships</td></tr>
+    <tr><td>74289530000</td><td style="color:var(--p1);font-weight:700">1</td><td>Custom row: sup code empty (NPF 80), sub code empty</td><td><span class="S">80-S</span>, <span class="S">25-05-S</span>, CSTM desc All Other / Partnerships</td></tr>
     <tr><td>25292480001</td><td style="color:var(--p2);font-weight:700">2, no match</td><td>No custom row; rule 225 inactive</td><td><span class="S">90-S</span>, <span class="S">90-10-S</span>, standard descriptions</td></tr>
-    <tr><td>(rule 225 active and matched)</td><td style="color:var(--p2);font-weight:700">2, rule</td><td>No custom row</td><td>Desc = Clone / rule sub desc; codes still <span class="S">&lt;sup&gt;-S</span>, <span class="S">&lt;sup&gt;-&lt;sub&gt;-S</span></td></tr>
+    <tr><td>(rule 225 active and matched)</td><td style="color:var(--p2);font-weight:700">2, rule</td><td>No custom row</td><td>CSTM desc = rule desc; codes = <span class="C">&lt;rule code&gt;-C</span> (e.g. <span class="C">425-C</span>)</td></tr>
   </tbody></table></div>
 </div>
 
 <footer>Oracle source references: <code>Asset Type Manager - Oracle.sql</code> (lines 221–301 custom path, 341–350 rule path) ·
-<code>Rule Evaluation Oracle.sql</code> (lines 8–10 outputs, 70–76 rule descriptions, 96–97 COALESCE). Oracle '' = NULL and CONCAT(NULL,'x') = 'x' are reproduced in Snowflake.</footer>
+<code>Rule Evaluation Oracle.sql</code> (lines 8–10 outputs, 70–76 rule descriptions, 96–97 COALESCE). Oracle '' = NULL and CONCAT(NULL,'x') = 'x' are reproduced in Snowflake. <code>SUPCATG_DESC</code>/<code>SUBCATG_DESC</code> always hold the standard NPF description.</footer>
 </body>
 </html>
