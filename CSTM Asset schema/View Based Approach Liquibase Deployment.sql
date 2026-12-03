@@ -1,6 +1,7 @@
 --liquibase formatted sql
 
--- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_VW-VIEW_APPROACH_V4 stripComments:false
+-- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_VW-VIEW_APPROACH_V5 stripComments:false
+-- comment: V5 - CSTM_SUBCATG_CODE format '<cstm sup code>-<sub code>-C/S' (e.g. 10-624-C, 623-05-S)
 -- comment: signed-off logic - rule custom codes (-C) on rule path; SUPCATG_DESC/SUBCATG_DESC always standard NPF desc
 CREATE OR REPLACE VIEW DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_VW
   COMMENT = 'Oracle npf_asst_typ_mgr (11-arg) + RULE_EVALUATION per customer schema x customer instrument x issue type (issue type from position / transaction AST_ISS_TYPE). RULE CODES variant: rule-matched rows carry the rule custom codes (-C); SUPCATG_DESC/SUBCATG_DESC always standard NPF desc, derived desc in CSTM_*_DESC. Loaded into WPA_CSTM_ASSET_SCHEMA_CATG_TBL by WPA_CSTM_ASSET_SCHEMA_CATG_TSK.'
@@ -177,11 +178,13 @@ out AS (
              WHEN rn_sup IS NULL AND r1_sup IS NOT NULL AND r1_sup_code IS NOT NULL THEN r1_sup_code || '-C'
              ELSE NVL(std_sup_code, '') || '-S' END                    AS cstm_supcatg_code,   -- P3
         CASE WHEN cstm_hit IS NOT NULL THEN
-                  IFF(cstm_subcatg_code IS NULL, NVL(npf_subcatg_code, '') || '-S',
+                  -- V5 SUB CODE FORMAT: bare sub part + its own C/S; the sup prefix is added in the final SELECT.
+                  -- NPF_SUBCATG_CODE on the custom row holds '<sup>-<sub>' (e.g. 25-05) -> keep only the sub part.
+                  IFF(cstm_subcatg_code IS NULL, SPLIT_PART(NVL(npf_subcatg_code, ''), '-', -1) || '-S',
                                                  cstm_subcatg_code        || '-C')
              WHEN rn_sub IS NOT NULL AND rn_sub_code IS NOT NULL                    THEN rn_sub_code || '-C'
              WHEN rn_sub IS NULL AND r1_sub IS NOT NULL AND r1_sub_code IS NOT NULL THEN r1_sub_code || '-C'
-             ELSE NVL(std_sup_code, '') || '-' || NVL(std_sub_code, '') || '-S' END AS cstm_subcatg_code
+             ELSE NVL(std_sub_code, '') || '-S' END                    AS cstm_sub_part
     FROM calls
 )
 SELECT
@@ -195,7 +198,11 @@ SELECT
     std_sup_desc AS supcatg_desc,           -- NPF DESC FIX: always standard NPF desc
     std_sub_desc AS subcatg_desc,           -- NPF DESC FIX
     cstm_supcatg_code,
-    cstm_subcatg_code,
+    -- V5 SUB CODE FORMAT: <CSTM_SUPCATG_CODE without -C/-S>-<sub part>-<C/S of the sub part>
+    --   10-S + 624-C -> 10-624-C ;  623-C + 25-05-S -> 623-05-S ;  standard 10-S + 100-S -> 10-100-S
+    --   no sup code available -> '0' prefix (BA fallback)
+    NVL(NULLIF(REGEXP_REPLACE(cstm_supcatg_code, '-[CS]$', ''), ''), '0')
+        || '-' || cstm_sub_part                                AS cstm_subcatg_code,
     out.supcatg_desc AS cstm_supcatg_desc,  -- custom row -> rule -> standard (derived);
     out.subcatg_desc AS cstm_subcatg_desc,  -- qualified: the output alias SUPCATG_DESC is the NPF desc
     schema_desc
