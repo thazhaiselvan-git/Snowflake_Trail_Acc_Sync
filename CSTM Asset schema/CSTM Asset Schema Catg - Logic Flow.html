@@ -212,6 +212,7 @@
       <tr><td><code>SUPCATG_CODE / SUBCATG_CODE</code></td><td colspan="2"><b>Always</b> standard codes (Step 2)</td></tr>
       <tr><td><code>SUPCATG_DESC / SUBCATG_DESC</code></td><td colspan="2"><b>Always</b> standard NPF description (Step 2) — signed-off change</td></tr>
       <tr><td><code>CSTM_SUPCATG_CODE / CSTM_SUBCATG_CODE</code></td><td>Matrix (<span class="C">-C</span> / <span class="S">-S</span>)</td><td>Rule matched: <span class="C">&lt;rule code&gt;-C</span>; else <span class="S">&lt;sup&gt;-S</span>, <span class="S">&lt;sup&gt;-&lt;sub&gt;-S</span></td></tr>
+      <tr><td><code>CSTM_SUBCATG_CODE</code> <span class="tag">V5 format</span></td><td colspan="2">Always <code>&lt;CSTM_SUPCATG_CODE without -C/-S&gt;-&lt;sub code&gt;-C/S</code>; the suffix is the sub part's own. Examples: <span class="S">10-S</span> + <span class="C">624-C</span> → <span class="C">10-624-C</span> · <span class="C">623-C</span> + <span class="S">25-05-S</span> → <span class="S">623-05-S</span> · <span class="C">437-C</span> → <span class="C">437-438-C</span> · standard <span class="S">10-100-S</span> unchanged · no sup code → <span class="S">0-05-S</span></td></tr>
       <tr><td><code>CSTM_SUPCATG_DESC / CSTM_SUBCATG_DESC</code></td><td>Custom desc</td><td>Rule desc, else standard desc</td></tr>
       <tr><td><code>SCHEMA_DESC</code></td><td colspan="2"><code>NPF_CUST_CSTM_SCHEMA.SCHEMA_DESC</code></td></tr>
       <tr><td><code>LOAD_TS</code></td><td colspan="2">When the row was last inserted or changed</td></tr>

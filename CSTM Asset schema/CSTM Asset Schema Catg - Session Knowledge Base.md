@@ -85,7 +85,7 @@ First question per row: **is there an active custom row in `NPF_CSTM_SCHEMA` for
 | `SUPCATG_CODE` / `SUBCATG_CODE` | standard | standard | standard |
 | `SUPCATG_DESC` / `SUBCATG_DESC` | **standard NPF desc** | **standard NPF desc** | standard desc |
 | `CSTM_SUPCATG_CODE` | custom sup + `-C`, else NPF sup + `-S` | **rule sup code + `-C`**, else std sup + `-S` | std sup + `-S` |
-| `CSTM_SUBCATG_CODE` | custom sub + `-C`, else NPF sub + `-S` | **rule sub code + `-C`**, else std sup-sub + `-S` | std sup-sub + `-S` |
+| `CSTM_SUBCATG_CODE` (**V5 format** `<cstm sup>-<sub>-C/S`) | `<cstm sup>-` + custom sub + `-C`, else `<cstm sup>-` + NPF sub part + `-S` | `<cstm sup>-` + **rule sub code + `-C`**, else std sup-sub + `-S` | std sup-sub + `-S` |
 | `CSTM_SUPCATG_DESC` / `CSTM_SUBCATG_DESC` | custom desc (as-is, even NULL) | rule desc (last → first → standard) | standard desc |
 | `SCHEMA_DESC` | `NPF_CUST_CSTM_SCHEMA.SCHEMA_DESC` | same | same |
 | `LOAD_TS` | when the row was last inserted or changed | same | same |
@@ -109,6 +109,11 @@ The Path 1 code matrix comes from Oracle's 4-branch IF; each code is decided ind
      - `WHEN rn_sup IS NOT NULL AND rn_sup_code IS NOT NULL THEN rn_sup_code || '-C'`
      - `WHEN rn_sup IS NULL AND r1_sup IS NOT NULL AND r1_sup_code IS NOT NULL THEN r1_sup_code || '-C'`
      - otherwise standard `-S`.
+3. **V5 sub-code format (team request, confirmed by the business).** `CSTM_SUBCATG_CODE` is always `<CSTM_SUPCATG_CODE without -C/-S>-<bare sub code>-<C/S of the sub part>`. `CSTM_SUPCATG_CODE` is unchanged.
+   - Examples: `10-S` + `624-C` → `10-624-C`; `623-C` + `25-05-S` → `623-05-S`; `437-C` → `437-438-C`; standard `10-100-S` unchanged; no sup code → `0-05-S`.
+   - The suffix follows the sub part only (`623-05-S` stays `-S` although the sup is custom).
+   - SQL: the `out` CTE returns `cstm_sub_part`; custom-row NPF sub `25-05` → `SPLIT_PART(npf_subcatg_code,'-',-1)`; the final SELECT builds `NVL(NULLIF(REGEXP_REPLACE(cstm_supcatg_code,'-[CS]$',''),''),'0') || '-' || cstm_sub_part`.
+   - Liquibase: view changeset `WPA_CSTM_ASSET_SCHEMA_CATG_VW-VIEW_APPROACH_V5`. Check: `WHERE cstm_subcatg_code NOT RLIKE '^[^-]+-[^-]+-[CS]$'` returns 0 rows.
    - Oracle never returned rule codes (it overwrote descriptions only).
 2. **NPF description fix.** `SUPCATG_DESC` / `SUBCATG_DESC` always hold the **standard** NPF description (`std_sup_desc` / `std_sub_desc`). The custom or rule value goes only to `CSTM_*_DESC`.
    - The final SELECT uses `out.supcatg_desc AS cstm_supcatg_desc`, qualified because the output alias has the same name.
@@ -285,7 +290,9 @@ Snowflake docs:
 | 10391 / 59222950000 | Custom row (code 02, Testing) | `02-C`, `25-05-S`, CSTM desc Testing / Partnerships ✓ |
 | 10391 / 74289530000 | Custom row (no custom code, NPF 80) | `80-S`, `25-05-S`, CSTM desc All Other / Partnerships ✓ |
 | 10391 / 25292480001 | No custom row, rule 225 inactive | `90-S`, `90-10-S`, standard ✓ |
-| 6892 / CbpfBuNT90 EQUIETF | Rule matched | `284-C` / `285-C`, TRADITIONAL GROWTH / CANADIAN EQUITIES ✓ |
+| 6892 / CbpfBuNT90 EQUIETF | Rule matched | `284-C` / `284-285-C` (V5; was `285-C`), TRADITIONAL GROWTH / CANADIAN EQUITIES ✓ |
+| 9811 / 81251200000 PRAFIC | Custom row (custom sub 624) | `10-S` / `10-624-C` (V5) ✓ confirmed |
+| 9811 / 76599800000 MASTLTD | Custom row (custom sup 623) | `623-C` / `623-05-S` (V5) ✓ confirmed |
 | 6892 / CbpfBuNT90 FIXEDETF | No rule matched | `10-S` / `10-51-S`, standard ✓ |
 
 - **Rule 225 (code 425):** `RULE_STAT = 'I'`, so it was not applied (schema 10391 was later deleted). The instruments that had custom rows use Path 1 regardless.
