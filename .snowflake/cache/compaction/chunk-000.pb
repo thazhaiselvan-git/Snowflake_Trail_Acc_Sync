@@ -1,4 +1,5927 @@
 
+å
+'Interview Prep/Python Prep/events.jsonl{"event_id": 1, "emp_id": 101, "action": "login", "ts": "2026-11-01T09:00:00"}
+{"event_id": 2, "emp_id": 103, "action": "upload", "ts": "2026-11-01T09:15:00"}
+{"event_id": 3, "emp_id": 101, "action": "logout", "ts": "2026-11-01T17:30:00"}
+{"event_id": 4, "emp_id": 106, "action": "login", "ts": "2026-11-02T08:45:00"}
+{"event_id": 5, "emp_id": 105, "action": "error", "ts": "2026-11-02T10:05:00"}
+*
+Ç …Ù f9ea741037b5107149d8478bff35184d
+×P
+7Interview Prep/Python Prep/04_Python_Coding_Problems.pyïO"""
+Python Coding Round â€“ Common Interview Problems (Data Engineer / Snowflake roles)
+
+Every solution includes complexity notes. Run `python 04_Python_Coding_Problems.py`
+to execute the self-tests at the bottom.
+"""
+from collections import Counter, defaultdict, deque, OrderedDict
+import heapq
+import re
+
+
+# ---------------------------------------------------------------- Strings
+def reverse_string(s):                 # O(n)
+    return s[::-1]
+
+
+def is_palindrome(s):                  # ignore case & non-alphanumerics, O(n)
+    clean = re.sub(r"[^a-z0-9]", "", s.lower())
+    return clean == clean[::-1]
+
+
+def is_anagram(a, b):                  # O(n)
+    return Counter(a.replace(" ", "").lower()) == Counter(b.replace(" ", "").lower())
+
+
+def first_non_repeating_char(s):       # O(n)
+    counts = Counter(s)
+    return next((c for c in s if counts[c] == 1), None)
+
+
+def char_frequency(s):
+    return dict(Counter(s))
+
+
+def word_count(text):                  # classic "count words in a file"
+    return Counter(re.findall(r"\w+", text.lower()))
+
+
+def compress(s):                       # "aaabbc" -> "a3b2c1"
+    if not s:
+        return ""
+    out, prev, n = [], s[0], 1
+    for c in s[1:]:
+        if c == prev:
+            n += 1
+        else:
+            out.append(f"{prev}{n}"); prev, n = c, 1
+    out.append(f"{prev}{n}")
+    return "".join(out)
+
+
+def longest_unique_substring(s):       # sliding window, O(n)
+    seen, start, best = {}, 0, 0
+    for i, c in enumerate(s):
+        if c in seen and seen[c] >= start:
+            start = seen[c] + 1
+        seen[c] = i
+        best = max(best, i - start + 1)
+    return best
+
+
+def valid_parentheses(s):              # stack, O(n)
+    pairs, stack = {")": "(", "]": "[", "}": "{"}, []
+    for c in s:
+        if c in "([{":
+            stack.append(c)
+        elif c in pairs:
+            if not stack or stack.pop() != pairs[c]:
+                return False
+    return not stack
+
+
+# ---------------------------------------------------------------- Lists / arrays
+def two_sum(nums, target):             # hash map, O(n)
+    seen = {}
+    for i, n in enumerate(nums):
+        if target - n in seen:
+            return [seen[target - n], i]
+        seen[n] = i
+    return []
+
+
+def remove_duplicates_keep_order(items):
+    return list(dict.fromkeys(items))
+
+
+def find_duplicates(items):
+    return [k for k, v in Counter(items).items() if v > 1]
+
+
+def second_largest(nums):
+    uniq = sorted(set(nums), reverse=True)
+    return uniq[1] if len(uniq) > 1 else None
+
+
+def missing_number(nums):              # 0..n with one missing, O(n)
+    n = len(nums)
+    return n * (n + 1) // 2 - sum(nums)
+
+
+def flatten(nested):                   # arbitrary depth
+    for x in nested:
+        if isinstance(x, (list, tuple)):
+            yield from flatten(x)
+        else:
+            yield x
+
+
+def chunk(lst, size):                  # batching rows for API / inserts
+    return [lst[i:i + size] for i in range(0, len(lst), size)]
+
+
+def rotate(lst, k):
+    k %= len(lst) or 1
+    return lst[-k:] + lst[:-k]
+
+
+def max_subarray(nums):                # Kadane, O(n)
+    best = cur = nums[0]
+    for n in nums[1:]:
+        cur = max(n, cur + n)
+        best = max(best, cur)
+    return best
+
+
+def merge_sorted(a, b):                # O(n+m)
+    i = j = 0; out = []
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]:
+            out.append(a[i]); i += 1
+        else:
+            out.append(b[j]); j += 1
+    return out + a[i:] + b[j:]
+
+
+def top_k_frequent(nums, k):           # heap, O(n log k)
+    return [x for x, _ in Counter(nums).most_common(k)]
+
+
+def kth_largest(nums, k):
+    return heapq.nlargest(k, nums)[-1]
+
+
+def merge_intervals(intervals):        # e.g. overlapping sessions, O(n log n)
+    out = []
+    for s, e in sorted(intervals):
+        if out and s <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], e)
+        else:
+            out.append([s, e])
+    return out
+
+
+def binary_search(arr, target):        # O(log n)
+    lo, hi = 0, len(arr) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if arr[mid] == target:
+            return mid
+        lo, hi = (mid + 1, hi) if arr[mid] < target else (lo, mid - 1)
+    return -1
+
+
+# ---------------------------------------------------------------- Math classics
+def fibonacci(n):
+    a, b = 0, 1
+    for _ in range(n):
+        yield a
+        a, b = b, a + b
+
+
+def is_prime(n):
+    if n < 2:
+        return False
+    return all(n % i for i in range(2, int(n ** 0.5) + 1))
+
+
+def factorial(n):
+    return 1 if n <= 1 else n * factorial(n - 1)
+
+
+def fizzbuzz(n):
+    return ["FizzBuzz" if i % 15 == 0 else "Fizz" if i % 3 == 0 else
+            "Buzz" if i % 5 == 0 else str(i) for i in range(1, n + 1)]
+
+
+# ---------------------------------------------------------------- Dicts / data-engineering style
+def group_by_key(records, key):        # like SQL GROUP BY
+    out = defaultdict(list)
+    for r in records:
+        out[r[key]].append(r)
+    return dict(out)
+
+
+def sum_by(records, key, val):
+    out = defaultdict(float)
+    for r in records:
+        out[r[key]] += r[val]
+    return dict(out)
+
+
+def latest_per_key(records, key, ts):  # dedupe like ROW_NUMBER() = 1
+    best = {}
+    for r in records:
+        if r[key] not in best or r[ts] > best[r[key]][ts]:
+            best[r[key]] = r
+    return list(best.values())
+
+
+def flatten_dict(d, parent="", sep="_"):   # flatten nested JSON
+    items = {}
+    for k, v in d.items():
+        nk = f"{parent}{sep}{k}" if parent else k
+        if isinstance(v, dict):
+            items.update(flatten_dict(v, nk, sep))
+        else:
+            items[nk] = v
+    return items
+
+
+def merge_dicts(a, b):
+    return {**a, **b}
+
+
+def invert_dict(d):
+    return {v: k for k, v in d.items()}
+
+
+def left_join(left, right, key):       # join two lists of dicts
+    idx = {r[key]: r for r in right}
+    return [{**l, **idx.get(l[key], {})} for l in left]
+
+
+def schema_diff(src_cols, tgt_cols):   # schema drift detection
+    s, t = set(src_cols), set(tgt_cols)
+    return {"added": sorted(s - t), "removed": sorted(t - s)}
+
+
+def parse_log_errors(lines):           # count ERROR by service from log lines
+    pat = re.compile(r"^(\S+ \S+) (ERROR|WARN|INFO) \[(\w+)\]")
+    c = Counter()
+    for line in lines:
+        m = pat.match(line)
+        if m and m.group(2) == "ERROR":
+            c[m.group(3)] += 1
+    return dict(c)
+
+
+# ---------------------------------------------------------------- Design-ish
+class LRUCache:                        # O(1) get/put
+    def __init__(self, capacity):
+        self.cap, self.data = capacity, OrderedDict()
+
+    def get(self, k):
+        if k not in self.data:
+            return -1
+        self.data.move_to_end(k)
+        return self.data[k]
+
+    def put(self, k, v):
+        self.data[k] = v
+        self.data.move_to_end(k)
+        if len(self.data) > self.cap:
+            self.data.popitem(last=False)
+
+
+def topological_sort(deps):            # task DAG ordering (Airflow / Snowflake Task graph)
+    """deps: {task: [upstream tasks]} -> valid execution order, raises on cycle."""
+    indeg = {t: 0 for t in deps}
+    children = defaultdict(list)
+    for t, ups in deps.items():
+        for u in ups:
+            indeg.setdefault(u, 0)
+            children[u].append(t)
+            indeg[t] += 1
+    q = deque(sorted(t for t, d in indeg.items() if d == 0))
+    order = []
+    while q:
+        t = q.popleft(); order.append(t)
+        for c in children[t]:
+            indeg[c] -= 1
+            if indeg[c] == 0:
+                q.append(c)
+    if len(order) != len(indeg):
+        raise ValueError("cycle detected")
+    return order
+
+
+# ---------------------------------------------------------------- Self-tests
+if __name__ == "__main__":
+    assert reverse_string("abc") == "cba"
+    assert is_palindrome("A man, a plan, a canal: Panama")
+    assert is_anagram("Listen", "Silent")
+    assert first_non_repeating_char("swiss") == "w"
+    assert word_count("a b a")["a"] == 2
+    assert compress("aaabbc") == "a3b2c1"
+    assert longest_unique_substring("abcabcbb") == 3
+    assert valid_parentheses("{[()]}") and not valid_parentheses("(]")
+    assert two_sum([2, 7, 11, 15], 9) == [0, 1]
+    assert remove_duplicates_keep_order([3, 1, 3, 2, 1]) == [3, 1, 2]
+    assert sorted(find_duplicates([1, 2, 2, 3, 3])) == [2, 3]
+    assert second_largest([5, 5, 3, 9]) == 5
+    assert missing_number([0, 1, 3]) == 2
+    assert list(flatten([1, [2, [3, (4,)]]])) == [1, 2, 3, 4]
+    assert chunk([1, 2, 3, 4, 5], 2) == [[1, 2], [3, 4], [5]]
+    assert rotate([1, 2, 3, 4], 1) == [4, 1, 2, 3]
+    assert max_subarray([-2, 1, -3, 4, -1, 2, 1, -5, 4]) == 6
+    assert merge_sorted([1, 3], [2, 4]) == [1, 2, 3, 4]
+    assert top_k_frequent([1, 1, 1, 2, 2, 3], 2) == [1, 2]
+    assert kth_largest([3, 2, 1, 5, 6, 4], 2) == 5
+    assert merge_intervals([[1, 3], [2, 6], [8, 10]]) == [[1, 6], [8, 10]]
+    assert binary_search([1, 3, 5, 7], 5) == 2
+    assert list(fibonacci(6)) == [0, 1, 1, 2, 3, 5]
+    assert is_prime(29) and not is_prime(1)
+    assert factorial(5) == 120
+    assert fizzbuzz(15)[-1] == "FizzBuzz"
+
+    recs = [{"id": 1, "r": "US", "amt": 10, "ts": 1},
+            {"id": 1, "r": "US", "amt": 20, "ts": 2},
+            {"id": 2, "r": "EU", "amt": 5, "ts": 1}]
+    assert len(group_by_key(recs, "r")["US"]) == 2
+    assert sum_by(recs, "r", "amt") == {"US": 30, "EU": 5}
+    assert {r["amt"] for r in latest_per_key(recs, "id", "ts")} == {20, 5}
+    assert flatten_dict({"a": {"b": {"c": 1}}, "d": 2}) == {"a_b_c": 1, "d": 2}
+    assert left_join([{"k": 1}], [{"k": 1, "v": "x"}], "k") == [{"k": 1, "v": "x"}]
+    assert schema_diff(["a", "b", "c"], ["a", "d"]) == {"added": ["b", "c"], "removed": ["d"]}
+    logs = ["2026-11-23 10:00:01 ERROR [loader] timeout",
+            "2026-11-23 10:00:02 INFO [loader] ok",
+            "2026-11-23 10:00:03 ERROR [api] 500"]
+    assert parse_log_errors(logs) == {"loader": 1, "api": 1}
+
+    c = LRUCache(2); c.put(1, 1); c.put(2, 2); c.get(1); c.put(3, 3)
+    assert c.get(2) == -1 and c.get(1) == 1
+    assert topological_sort({"load": ["extract"], "transform": ["load"], "extract": []}) \
+        == ["extract", "load", "transform"]
+    print("All tests passed")
+*
+Ç …Ù 08450fd94242e22e76fb6c4b337eb463
+ò
+3Interview Prep/Snowflake Scenarios/stream_events.pyŽ"""
+Snowpipe Streaming lab: push rows straight into a Snowflake table (no files, no stage, no S3).
+
+Usage (from /root/work):
+  ./ssenv/bin/python stream_events.py                 # 10 rows on channel_1
+  ./ssenv/bin/python stream_events.py --rows 50 --channel channel_2
+  ./ssenv/bin/python stream_events.py --start-offset 1 --rows 5   # replay old offsets (dedup test)
+"""
+import argparse
+import json
+import random
+import time
+from datetime import datetime, timezone
+
+from snowflake.ingest.streaming import StreamingIngestClient
+
+ACCOUNT = "FBIAJMH-QH29041"
+USER = "THAZHAISELVAN"
+DATABASE = "SF_SCENARIO_BASED_LEARNING"
+SCHEMA = "SNOWPIPE"
+TABLE = "STREAM_EVENTS"
+PIPE = f"{TABLE}-STREAMING"  # default pipe, created automatically on first use
+KEY_PATH = "/home/cloudshell-user/keys/rsa_key.p8"
+PROFILE_PATH = "/home/cloudshell-user/keys/profile.json"
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--rows", type=int, default=10)
+parser.add_argument("--channel", default="channel_1")
+parser.add_argument("--start-offset", type=int, default=None,
+                    help="first offset to send; default = continue after last committed offset")
+parser.add_argument("--delay", type=float, default=0.2, help="seconds between rows")
+args = parser.parse_args()
+
+with open(KEY_PATH) as f:
+    profile = {
+        "account": ACCOUNT,
+        "user": USER,
+        "url": f"https://{ACCOUNT}.snowflakecomputing.com:443",
+        "private_key": f.read(),
+        "role": "ACCOUNTADMIN",
+    }
+with open(PROFILE_PATH, "w") as f:
+    json.dump(profile, f)
+
+client = StreamingIngestClient(
+    client_name="lab_client",
+    db_name=DATABASE,
+    schema_name=SCHEMA,
+    pipe_name=PIPE,
+    profile_json=PROFILE_PATH,
+)
+
+channel, status = client.open_channel(channel_name=args.channel)
+last = channel.get_latest_committed_offset_token()
+print(f"Opened channel {args.channel}; last committed offset = {last}")
+
+start = args.start_offset if args.start_offset is not None else (int(last) + 1 if last else 1)
+end = start + args.rows - 1
+
+for offset in range(start, end + 1):
+    row = {
+        "EVENT_ID": offset,
+        "DEVICE_ID": f"sensor-{random.randint(1, 3)}",
+        "EVENT_TYPE": random.choice(["READING", "READING", "ALERT"]),
+        "TEMPERATURE": round(random.uniform(18, 35), 2),
+        "PAYLOAD": {"battery": random.randint(20, 100), "fw": "1.0.3"},  # dict -> stored as OBJECT
+        "EVENT_TS": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S.%f"),
+        "CHANNEL_NAME": args.channel,
+        "STREAM_OFFSET": offset,
+    }
+    channel.append_row(row, offset_token=str(offset))
+    print(f"sent offset {offset}: {row['DEVICE_ID']} {row['EVENT_TYPE']} {row['TEMPERATURE']}")
+    time.sleep(args.delay)
+
+t0 = time.time()
+# Wait for the exact last offset sent. A ">=" check passes immediately when replaying
+# offsets lower than what the channel had already committed, and closing then loses rows.
+channel.wait_for_commit(
+    token_checker=lambda t: t == str(end),
+    timeout_seconds=60,
+)
+print(f"Committed through offset {end} in {time.time() - t0:.1f}s after last send")
+
+s = channel.get_channel_status()
+print(f"Channel status: code={s.status_code} row_errors={s.row_error_count} "
+      f"last_committed={s.last_committed_offset_token}")
+
+channel.wait_for_flush(timeout_seconds=30)
+channel.close()
+client.close()
+*
+¶ …Ù 09dfc4eac94af8fd1630f43faa372e4d
+À
+'Interview Prep/Python Prep/00_README.mdè# Python Prep â€“ Index & Study Plan
+
+| File | What's inside |
+|---|---|
+| `01_Python_Core_Interview_QA.md` | 40+ core Python questions: data types, mutability, comprehensions, generators, decorators, OOP, exceptions, context managers, GIL/concurrency, logging, quick-fire table |
+| `02_Python_for_Data_Engineering_QA.md` | pandas (joins, windows, dedupe, JSON flatten), file formats, REST APIs, boto3/S3, ETL/ELT patterns, incremental & idempotent loads, DQ checks, Airflow, pytest/mocking |
+| `03_Python_with_Snowflake_QA.md` | Python connector, `write_pandas`, PUT/COPY, async queries, Snowpark DataFrames, MERGE, UDF/UDTF/vectorized UDF/stored procs, external access, Streamlit, CI/CD, scenario questions |
+| `04_Python_Coding_Problems.py` | 45+ runnable coding-round solutions (strings, arrays, dicts, DE-style grouping/dedupe/joins, log parsing, LRU cache, DAG topological sort) with self-tests |
+
+## Suggested order
+1. **Day 1** â€“ File 01, sections 1â€“4. Practise writing decorators & generators from memory.
+2. **Day 2** â€“ File 01, sections 5â€“9 + run/rewrite 10 problems from file 04.
+3. **Day 3** â€“ File 02 (pandas + ETL patterns). Translate each pandas answer to Snowflake SQL.
+4. **Day 4** â€“ File 03 (Snowflake + Python). Create one UDF, one UDTF and one Python proc in your trial account.
+5. **Day 5** â€“ Remaining problems in file 04 without looking; mock-answer the scenario questions aloud.
+
+## Most-asked (if short on time)
+Mutable vs immutable Â· list vs tuple Â· `is` vs `==` Â· generators Â· decorators Â· `*args/**kwargs` Â· GIL Â·
+shallow vs deep copy Â· pandas dedupe/merge/groupby Â· Snowpark lazy evaluation Â· UDF vs stored proc Â·
+`write_pandas` Â· bind variables (SQL injection) Â· two-sum / anagram / word-count / flatten JSON.
+*
+Ç …Ù 92674f13b0386fc9aafe27bb75bc6131
+Ýb
+9Interview Prep/Python Prep/01_Python_Core_Interview_QA.mdóa# Python Core â€“ Interview Questions & Answers
+
+Focus: the fundamentals that come up in nearly every Data Engineer / Snowflake Developer interview.
+
+---
+
+## Section 1: Basics & Data Types
+
+### Q1. What are Python's built-in data types?
+| Category | Types |
+|---|---|
+| Numeric | `int`, `float`, `complex` |
+| Sequence | `str`, `list`, `tuple`, `range` |
+| Mapping | `dict` |
+| Set | `set`, `frozenset` |
+| Boolean | `bool` |
+| Binary | `bytes`, `bytearray`, `memoryview` |
+| None | `NoneType` |
+
+### Q2. Mutable vs immutable?
+- **Mutable** (can change in place): `list`, `dict`, `set`, `bytearray`
+- **Immutable**: `int`, `float`, `str`, `tuple`, `frozenset`, `bytes`
+
+```python
+s = "abc"
+# s[0] = "z"   -> TypeError
+l = [1, 2]
+l[0] = 9       # OK
+```
+Why it matters: only immutable (hashable) objects can be dict keys / set members.
+
+### Q3. List vs Tuple vs Set vs Dict
+| | List | Tuple | Set | Dict |
+|---|---|---|---|---|
+| Ordered | Yes | Yes | No | Yes (3.7+) |
+| Mutable | Yes | No | Yes | Yes |
+| Duplicates | Yes | Yes | No | Keys unique |
+| Syntax | `[1,2]` | `(1,2)` | `{1,2}` | `{"a":1}` |
+| Lookup | O(n) | O(n) | O(1) | O(1) by key |
+
+### Q4. `is` vs `==`?
+`==` compares **values**; `is` compares **identity** (same object in memory).
+```python
+a = [1, 2]; b = [1, 2]
+a == b   # True
+a is b   # False
+x = None
+x is None  # correct way to check None
+```
+
+### Q5. What is the difference between shallow copy and deep copy?
+```python
+import copy
+orig = [[1, 2], [3, 4]]
+sh = copy.copy(orig)      # new outer list, same inner lists
+dp = copy.deepcopy(orig)  # everything copied recursively
+orig[0][0] = 99
+sh[0][0]  # 99  (shared)
+dp[0][0]  # 1
+```
+
+### Q6. How does Python manage memory?
+- Private heap managed by the Python memory manager.
+- **Reference counting**: object freed when refcount hits 0.
+- **Garbage collector** (`gc` module) handles reference cycles.
+- Small ints (-5..256) and some strings are interned/cached.
+
+### Q7. What are `*args` and `**kwargs`?
+```python
+def f(a, *args, **kwargs):
+    print(a, args, kwargs)
+f(1, 2, 3, x=10)   # 1 (2, 3) {'x': 10}
+```
+`*args` â†’ extra positional args as tuple; `**kwargs` â†’ extra keyword args as dict.
+
+### Q8. Mutable default argument trap
+```python
+def add(item, lst=[]):     # BAD - list created once
+    lst.append(item); return lst
+add(1); add(2)             # [1, 2]  surprise!
+
+def add(item, lst=None):   # GOOD
+    if lst is None: lst = []
+    lst.append(item); return lst
+```
+
+### Q9. What is the difference between `append()` and `extend()`?
+```python
+a = [1]; a.append([2, 3])  # [1, [2, 3]]
+b = [1]; b.extend([2, 3])  # [1, 2, 3]
+```
+
+### Q10. `range` vs `list(range)`?
+`range` is lazy (constant memory); `list(range(n))` materializes all n items.
+
+---
+
+## Section 2: Strings
+
+### Q11. Common string operations
+```python
+s = "  Snowflake Data Cloud  "
+s.strip()            # trim
+s.lower(), s.upper()
+s.split()            # ['Snowflake', 'Data', 'Cloud']
+"-".join(["a","b"])  # 'a-b'
+s.replace("Data", "AI")
+s.find("Data")       # index or -1
+s.startswith("  Snow")
+f"{3.14159:.2f}"     # '3.14'
+s[::-1]              # reverse
+```
+
+### Q12. Why is `"".join(list)` preferred over `+=` in a loop?
+Strings are immutable, so `+=` creates a new string each time (O(nÂ²)). `join` builds once (O(n)).
+
+---
+
+## Section 3: Comprehensions, Iterators, Generators
+
+### Q13. List / dict / set comprehensions
+```python
+squares = [x*x for x in range(10) if x % 2 == 0]
+d = {k: v for k, v in zip("abc", [1, 2, 3])}
+uniq = {w.lower() for w in ["A", "a", "B"]}
+```
+
+### Q14. Iterator vs Iterable?
+- **Iterable**: has `__iter__()` (list, str, dict).
+- **Iterator**: has `__iter__()` and `__next__()`; remembers state; exhausted after one pass.
+```python
+it = iter([1, 2]); next(it); next(it); next(it)  # StopIteration
+```
+
+### Q15. What is a generator? Why use it?
+A function using `yield`; produces values lazily â†’ low memory. Ideal for reading huge files / streaming rows.
+```python
+def read_large(path):
+    with open(path) as f:
+        for line in f:
+            yield line.rstrip("\n")
+
+gen = (x*x for x in range(10**9))  # generator expression, no memory blow-up
+```
+
+### Q16. `yield` vs `return`?
+`return` ends the function and sends one value. `yield` pauses, keeps local state, and resumes on next `next()`.
+
+---
+
+## Section 4: Functions & Functional Tools
+
+### Q17. What is a lambda?
+Anonymous one-expression function.
+```python
+sorted(emps, key=lambda e: e["salary"], reverse=True)
+```
+
+### Q18. `map`, `filter`, `reduce`
+```python
+from functools import reduce
+list(map(str.upper, ["a", "b"]))           # ['A','B']
+list(filter(lambda x: x > 2, [1, 2, 3, 4]))  # [3,4]
+reduce(lambda a, b: a + b, [1, 2, 3])       # 6
+```
+
+### Q19. What is a closure?
+An inner function that remembers variables from the enclosing scope.
+```python
+def multiplier(n):
+    def inner(x): return x * n
+    return inner
+double = multiplier(2); double(5)  # 10
+```
+
+### Q20. What is a decorator? Write one.
+A function that wraps another to add behaviour (logging, timing, retry, auth).
+```python
+import time, functools
+
+def timer(func):
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        result = func(*args, **kwargs)
+        print(f"{func.__name__} took {time.perf_counter()-start:.3f}s")
+        return result
+    return wrapper
+
+@timer
+def load_data(): time.sleep(1)
+```
+
+### Q21. Write a retry decorator (very common for DE roles)
+```python
+def retry(times=3, delay=2, exceptions=(Exception,)):
+    def deco(func):
+        @functools.wraps(func)
+        def wrapper(*a, **kw):
+            for attempt in range(1, times + 1):
+                try:
+                    return func(*a, **kw)
+                except exceptions as e:
+                    if attempt == times: raise
+                    print(f"Attempt {attempt} failed: {e}; retrying")
+                    time.sleep(delay * attempt)   # backoff
+        return wrapper
+    return deco
+```
+
+### Q22. LEGB scope rule
+Name lookup order: **L**ocal â†’ **E**nclosing â†’ **G**lobal â†’ **B**uilt-in. Use `global` / `nonlocal` to rebind outer names.
+
+---
+
+## Section 5: OOP
+
+### Q23. Class basics, `__init__`, `self`
+```python
+class Warehouse:
+    count = 0                       # class attribute
+    def __init__(self, name, size):
+        self.name = name            # instance attribute
+        self.size = size
+        Warehouse.count += 1
+    def __repr__(self):
+        return f"Warehouse({self.name!r}, {self.size!r})"
+```
+
+### Q24. Four pillars of OOP in Python
+- **Encapsulation**: `_protected`, `__private` (name mangling).
+- **Inheritance**: `class Child(Parent)`, `super().__init__()`.
+- **Polymorphism**: same method name, different behaviour (duck typing).
+- **Abstraction**: `abc.ABC` + `@abstractmethod`.
+
+```python
+from abc import ABC, abstractmethod
+class Source(ABC):
+    @abstractmethod
+    def read(self): ...
+class S3Source(Source):
+    def read(self): return "reading S3"
+```
+
+### Q25. `@staticmethod` vs `@classmethod` vs instance method
+```python
+class Conn:
+    def __init__(self, acct): self.acct = acct
+    def info(self): return self.acct                 # needs instance
+    @classmethod
+    def from_env(cls): return cls(os.environ["ACCT"])  # alt constructor
+    @staticmethod
+    def validate(acct): return "." in acct            # utility, no self/cls
+```
+
+### Q26. What is MRO?
+Method Resolution Order â€“ order Python searches classes in multiple inheritance (C3 linearization). `ClassName.__mro__`.
+
+### Q27. Magic / dunder methods
+`__init__`, `__repr__`, `__str__`, `__len__`, `__eq__`, `__getitem__`, `__iter__`, `__enter__/__exit__` (context manager), `__call__`.
+
+### Q28. What is `@property`?
+```python
+class Table:
+    def __init__(self, rows): self._rows = rows
+    @property
+    def rows(self): return self._rows
+    @rows.setter
+    def rows(self, v):
+        if v < 0: raise ValueError("negative")
+        self._rows = v
+```
+
+### Q29. What are dataclasses?
+```python
+from dataclasses import dataclass, field
+@dataclass
+class Job:
+    name: str
+    retries: int = 3
+    tags: list = field(default_factory=list)
+```
+Auto-generates `__init__`, `__repr__`, `__eq__`.
+
+---
+
+## Section 6: Exceptions & Context Managers
+
+### Q30. try / except / else / finally
+```python
+try:
+    cur.execute(sql)
+except snowflake.connector.errors.ProgrammingError as e:
+    log.error("SQL failed: %s", e)
+    raise
+else:
+    log.info("success")          # runs only if no exception
+finally:
+    cur.close()                  # always runs
+```
+
+### Q31. Custom exception
+```python
+class DataQualityError(Exception):
+    def __init__(self, table, failed):
+        super().__init__(f"{table}: {failed} rows failed DQ")
+```
+
+### Q32. What is a context manager? Write one.
+Guarantees setup/teardown via `with`.
+```python
+from contextlib import contextmanager
+@contextmanager
+def sf_cursor(conn):
+    cur = conn.cursor()
+    try:
+        yield cur
+    finally:
+        cur.close()
+
+with sf_cursor(conn) as cur:
+    cur.execute("select current_version()")
+```
+
+---
+
+## Section 7: Concurrency & Performance
+
+### Q33. What is the GIL?
+Global Interpreter Lock: only one thread executes Python bytecode at a time in CPython.
+- **I/O-bound** (API calls, DB queries, S3 uploads) â†’ `threading` / `ThreadPoolExecutor` / `asyncio` works well.
+- **CPU-bound** â†’ `multiprocessing` / `ProcessPoolExecutor`.
+
+### Q34. Run multiple Snowflake queries in parallel
+```python
+from concurrent.futures import ThreadPoolExecutor, as_completed
+def run(sql):
+    with conn.cursor() as cur:
+        return cur.execute(sql).fetchall()
+with ThreadPoolExecutor(max_workers=4) as ex:
+    futures = {ex.submit(run, q): q for q in queries}
+    for f in as_completed(futures):
+        print(futures[f], f.result())
+```
+(Snowflake also supports async queries: `cur.execute_async(sql)` + `conn.get_query_status(qid)`.)
+
+### Q35. asyncio basics
+```python
+import asyncio
+async def fetch(i):
+    await asyncio.sleep(1); return i
+async def main():
+    return await asyncio.gather(*(fetch(i) for i in range(5)))
+asyncio.run(main())   # ~1s total, not 5s
+```
+
+### Q36. How do you optimize slow Python code?
+1. Profile first (`cProfile`, `time.perf_counter`).
+2. Use right data structure (set/dict for lookups).
+3. Vectorize with pandas/NumPy instead of loops.
+4. Use generators for big data.
+5. Push computation down to Snowflake (SQL / Snowpark) instead of pulling data to the client.
+6. Cache: `functools.lru_cache`.
+
+---
+
+## Section 8: Modules, Packaging, Environment
+
+### Q37. `if __name__ == "__main__":` â€“ why?
+Code under it runs only when the file is executed directly, not when imported.
+
+### Q38. Virtual environments
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+pip freeze > requirements.txt
+```
+Isolates dependencies per project. (Also: conda, poetry, uv.)
+
+### Q39. How do you manage secrets / config in Python?
+Never hardcode. Use env vars (`os.environ`), `.env` + `python-dotenv`, a secrets manager (AWS Secrets Manager / Azure Key Vault), or for Snowflake: key-pair auth + `connections.toml`, and Snowflake `SECRET` objects for UDFs/procs.
+
+### Q40. Logging vs print
+```python
+import logging
+logging.basicConfig(level=logging.INFO,
+                    format="%(asctime)s %(levelname)s %(name)s %(message)s")
+log = logging.getLogger(__name__)
+log.info("Loaded %d rows", n)
+```
+Levels, handlers, formatting, can route to files/CloudWatch â€“ `print` can't.
+
+---
+
+## Section 9: Quick-fire
+
+| Question | Answer |
+|---|---|
+| Python is compiled or interpreted? | Compiled to bytecode (`.pyc`), then interpreted by the PVM |
+| `pass` vs `continue` vs `break` | no-op / skip to next iteration / exit loop |
+| `del` vs `remove()` vs `pop()` | delete by index/name / by value / by index and return |
+| What is `__init__.py`? | Marks a directory as a package (optional since 3.3) |
+| Negative indexing | `l[-1]` last element |
+| Slicing | `l[start:stop:step]` |
+| `enumerate` | `for i, v in enumerate(l)` |
+| `zip` | pair iterables: `dict(zip(keys, vals))` |
+| `any` / `all` | any truthy / all truthy |
+| Type hints | `def f(x: int) -> str:` â€“ not enforced at runtime; checked with mypy |
+| `sorted()` vs `.sort()` | returns new list / in place, returns None |
+| PEP 8 | style guide (snake_case, 4 spaces, 79/99 chars) |
+| `collections` | `Counter`, `defaultdict`, `deque`, `namedtuple`, `OrderedDict` |
+| Walrus `:=` | assign in expression: `while (chunk := f.read(1024)):` |
+| `match` (3.10) | structural pattern matching |
+*
+Ç …Ù 99a1d9cc48568e75d7941e273477986a
+O
+?Interview Prep/Python Prep/02_Python_for_Data_Engineering_QA.md‘N# Python for Data Engineering â€“ Interview Q&A
+
+Focus: pandas, file formats, APIs, ETL patterns, testing â€“ what Data Engineer JDs mean by "strong Python".
+
+---
+
+## Section 1: pandas
+
+### Q1. Series vs DataFrame?
+Series = 1-D labeled array (one column). DataFrame = 2-D table of Series sharing an index.
+
+### Q2. Reading / writing common formats
+```python
+import pandas as pd
+df = pd.read_csv("orders.csv", dtype={"id": "int64"}, parse_dates=["order_date"])
+df = pd.read_json("events.json", lines=True)      # NDJSON
+df = pd.read_parquet("data.parquet")
+df.to_parquet("out.parquet", index=False)
+for chunk in pd.read_csv("big.csv", chunksize=100_000):   # large files
+    process(chunk)
+```
+
+### Q3. Inspect data
+```python
+df.head(); df.info(); df.describe(); df.shape; df.dtypes
+df.isna().sum(); df["status"].value_counts(); df.nunique()
+```
+
+### Q4. Selecting: `loc` vs `iloc`
+```python
+df.loc[df["amount"] > 100, ["id", "amount"]]   # label-based
+df.iloc[0:5, 0:2]                             # position-based
+df.query("amount > 100 and region == 'US'")
+```
+
+### Q5. Handling nulls
+```python
+df.dropna(subset=["email"])
+df["amount"] = df["amount"].fillna(0)
+df["city"] = df["city"].fillna("UNKNOWN")
+df.ffill()                       # forward fill
+```
+
+### Q6. Remove duplicates / keep latest record per key
+```python
+df.drop_duplicates()
+latest = (df.sort_values("updated_at")
+            .drop_duplicates(subset=["customer_id"], keep="last"))
+```
+SQL equivalent: `QUALIFY ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY updated_at DESC) = 1`.
+
+### Q7. GroupBy / aggregation
+```python
+df.groupby("region").agg(total=("amount", "sum"),
+                         orders=("id", "count"),
+                         avg_amt=("amount", "mean")).reset_index()
+```
+
+### Q8. Merge / join types
+```python
+pd.merge(orders, customers, on="customer_id", how="left")   # inner/left/right/outer
+pd.merge(a, b, left_on="cid", right_on="id", indicator=True)  # _merge col shows source
+pd.concat([df1, df2], ignore_index=True)                      # UNION ALL
+```
+
+### Q9. Window functions in pandas
+```python
+df["rank"] = df.groupby("dept")["salary"].rank(ascending=False, method="dense")
+df["running_total"] = df.sort_values("dt").groupby("cust")["amt"].cumsum()
+df["prev_amt"] = df.groupby("cust")["amt"].shift(1)          # LAG
+df["rolling_7d"] = df["amt"].rolling(7).mean()
+```
+
+### Q10. Pivot / unpivot
+```python
+df.pivot_table(index="region", columns="month", values="amount", aggfunc="sum", fill_value=0)
+df.melt(id_vars=["id"], var_name="metric", value_name="value")   # unpivot
+```
+
+### Q11. `apply` vs vectorization â€“ why is apply slow?
+`apply` runs a Python function row by row. Vectorized ops run in C on whole arrays.
+```python
+df["total"] = df["qty"] * df["price"]            # fast
+df["flag"] = np.where(df["amt"] > 100, "HIGH", "LOW")
+# avoid: df.apply(lambda r: r.qty * r.price, axis=1)
+```
+
+### Q12. Reduce pandas memory
+- `pd.read_csv(usecols=[...], dtype={...})`
+- Convert low-cardinality strings to `category`
+- Downcast: `pd.to_numeric(s, downcast="integer")`
+- Process in chunks, or use Polars / push work to Snowflake.
+
+### Q13. `SettingWithCopyWarning`?
+You modified a slice that may be a view. Fix: `df = df[cond].copy()` or use `df.loc[cond, "col"] = val`.
+
+### Q14. Flatten nested JSON
+```python
+data = [{"id": 1, "cust": {"name": "A", "addr": {"city": "NY"}}, "items": [{"sku": "x"}]}]
+pd.json_normalize(data, sep="_")                       # cust_name, cust_addr_city
+pd.json_normalize(data, record_path="items", meta=["id"])  # explode array
+```
+Snowflake equivalent: `VARIANT` + `LATERAL FLATTEN`.
+
+---
+
+## Section 2: File Formats
+
+### Q15. CSV vs JSON vs Parquet vs Avro vs ORC
+| Format | Type | Schema | Best for |
+|---|---|---|---|
+| CSV | Row, text | None | Simple exchange |
+| JSON | Row, semi-structured | Self-describing | APIs, events |
+| Parquet | **Columnar**, binary, compressed | Embedded | Analytics, data lakes, Snowflake/Iceberg |
+| Avro | Row, binary | Embedded, evolution | Kafka/streaming |
+| ORC | Columnar | Embedded | Hive ecosystem |
+
+Parquet is preferred for analytics: column pruning, predicate pushdown, great compression.
+
+### Q16. Read a huge file without loading into memory
+```python
+with open("huge.log") as f:
+    for line in f:              # file object is a lazy iterator
+        if "ERROR" in line: ...
+```
+pandas: `chunksize`; Parquet: `pyarrow.parquet.ParquetFile(path).iter_batches()`.
+
+### Q17. Read / write JSON safely
+```python
+import json
+with open("cfg.json") as f: cfg = json.load(f)
+json.dumps(obj, indent=2, default=str)   # default=str handles datetime/Decimal
+```
+
+---
+
+## Section 3: APIs & Cloud
+
+### Q18. Call a REST API with pagination and retries
+```python
+import requests, time
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+s = requests.Session()
+s.mount("https://", HTTPAdapter(max_retries=Retry(total=5, backoff_factor=1,
+                                 status_forcelist=[429, 500, 502, 503, 504])))
+
+def fetch_all(url, token):
+    rows, page = [], 1
+    while True:
+        r = s.get(url, params={"page": page, "per_page": 100},
+                  headers={"Authorization": f"Bearer {token}"}, timeout=30)
+        r.raise_for_status()
+        batch = r.json()["data"]
+        if not batch: break
+        rows.extend(batch); page += 1
+    return rows
+```
+
+### Q19. Upload to / list S3 with boto3
+```python
+import boto3
+s3 = boto3.client("s3")
+s3.upload_file("orders.parquet", "my-bucket", "raw/orders/2026/11/23/orders.parquet")
+for obj in s3.get_paginator("list_objects_v2").paginate(Bucket="my-bucket", Prefix="raw/"):
+    for o in obj.get("Contents", []): print(o["Key"])
+```
+Then Snowflake loads via an external stage + `COPY INTO` or Snowpipe auto-ingest.
+
+---
+
+## Section 4: ETL Design Patterns
+
+### Q20. How would you build an ETL pipeline in Python?
+1. **Extract** â€“ API/DB/files (with retries, pagination, incremental watermark).
+2. **Validate** â€“ schema, nulls, duplicates, row counts.
+3. **Transform** â€“ pandas/Snowpark, or land raw and transform in Snowflake (ELT, preferred).
+4. **Load** â€“ `write_pandas` / stage + `COPY INTO` / `MERGE` for upserts.
+5. **Orchestrate** â€“ Airflow / Snowflake Tasks / dbt.
+6. **Observe** â€“ logging, alerts, audit table (rows in/out, duration, status).
+
+### Q21. ETL vs ELT?
+ETL transforms before loading (on external compute). ELT loads raw first and transforms inside the warehouse â€“ standard with Snowflake because compute is elastic and SQL/Snowpark runs close to the data.
+
+### Q22. Incremental load (watermark) pattern
+```python
+last = cur.execute("select coalesce(max(updated_at),'1900-01-01') from tgt.orders").fetchone()[0]
+src = fetch_from_source(updated_after=last)
+write_pandas(conn, src, "ORDERS_STG", auto_create_table=True, overwrite=True)
+cur.execute("""
+MERGE INTO tgt.orders t USING orders_stg s ON t.id = s.id
+WHEN MATCHED THEN UPDATE SET t.amount = s.amount, t.updated_at = s.updated_at
+WHEN NOT MATCHED THEN INSERT (id, amount, updated_at) VALUES (s.id, s.amount, s.updated_at)
+""")
+```
+
+### Q23. How do you make a pipeline idempotent?
+Re-running gives the same result: use `MERGE` not blind `INSERT`, truncate-reload staging, deterministic keys, track processed files (Snowflake COPY's load metadata does this for 64 days), partition-overwrite by date.
+
+### Q24. SCD Type 2 logic in Python (concept)
+Compare incoming vs current active rows by hash of tracked columns â†’ for changed keys, close old row (`end_date = now, is_current = False`) and insert new row (`start_date = now, is_current = True`). In practice implement as a Snowflake `MERGE` or dbt snapshot.
+
+### Q25. How do you handle bad records?
+Quarantine (dead-letter table/file) with reason column, don't fail the whole batch unless above a threshold, alert, and reprocess after fix. Snowflake: `ON_ERROR = CONTINUE`, `VALIDATE()`, error tables.
+
+### Q26. Simple data-quality checks in Python
+```python
+def dq_checks(df, key):
+    errors = []
+    if df.empty: errors.append("empty dataset")
+    if df[key].isna().any(): errors.append(f"null {key}")
+    if df[key].duplicated().any(): errors.append(f"duplicate {key}")
+    if (df["amount"] < 0).any(): errors.append("negative amount")
+    if errors: raise ValueError("; ".join(errors))
+```
+
+---
+
+## Section 5: Airflow (often in JDs)
+
+### Q27. What is a DAG?
+Directed Acyclic Graph of tasks with dependencies, defined in Python.
+```python
+from airflow import DAG
+from airflow.operators.python import PythonOperator
+from airflow.providers.snowflake.operators.snowflake import SnowflakeOperator
+from datetime import datetime
+
+with DAG("orders_pipeline", start_date=datetime(2026, 1, 1),
+         schedule="@daily", catchup=False) as dag:
+    extract = PythonOperator(task_id="extract", python_callable=extract_fn)
+    load = SnowflakeOperator(task_id="merge", snowflake_conn_id="sf",
+                             sql="CALL load_orders('{{ ds }}')")
+    extract >> load
+```
+Key terms: operator, sensor, XCom (small data between tasks), `catchup`, backfill, retries, SLA.
+
+---
+
+## Section 6: Testing & Code Quality
+
+### Q28. How do you unit test a transform?
+```python
+# test_transform.py   ->  run with: pytest -q
+import pandas as pd
+from transform import dedupe_latest
+
+def test_dedupe_latest():
+    df = pd.DataFrame({"id": [1, 1], "updated_at": ["2026-01-01", "2026-02-01"], "v": [1, 2]})
+    out = dedupe_latest(df)
+    assert len(out) == 1 and out.iloc[0]["v"] == 2
+```
+Use fixtures, `unittest.mock` to mock Snowflake/API calls, parametrize edge cases.
+
+### Q29. Mocking an external call
+```python
+from unittest.mock import patch
+@patch("pipeline.requests.get")
+def test_fetch(mock_get):
+    mock_get.return_value.json.return_value = {"data": []}
+    mock_get.return_value.raise_for_status.return_value = None
+    assert fetch_all("http://x", "t") == []
+```
+
+### Q30. Code quality tools
+`black`/`ruff` (format/lint), `mypy` (types), `pytest` + coverage, pre-commit hooks, CI via GitHub Actions.
+*
+Ç …Ù a077e3d5b07e9955e3138e145ac5db26
+ío
+9Interview Prep/Python Prep/03_Python_with_Snowflake_QA.mdƒo# Python + Snowflake â€“ Interview Q&A
+
+Focus: Snowflake Python Connector, Snowpark, UDFs/UDTFs, stored procedures, and where Python fits in Snowflake.
+
+---
+
+## Section 1: Snowflake Python Connector
+
+### Q1. How do you connect to Snowflake from Python?
+```python
+import snowflake.connector
+conn = snowflake.connector.connect(
+    account="myorg-myacct", user="ETL_USER",
+    private_key_file="rsa_key.p8",            # key-pair auth (recommended for service users)
+    authenticator="SNOWFLAKE_JWT",
+    warehouse="ETL_WH", database="RAW", schema="SALES", role="ETL_ROLE",
+)
+# or: snowflake.connector.connect(connection_name="prod")  -> reads ~/.snowflake/connections.toml
+```
+Auth options: password (+MFA), key-pair (JWT), OAuth, external browser (SSO), PAT, workload identity federation. Passwords alone are being phased out for service users â€“ use key-pair/OAuth.
+
+### Q2. Execute queries and fetch results
+```python
+with conn.cursor() as cur:
+    cur.execute("select id, amount from orders where region = %s", ("US",))  # bind params
+    for row in cur: print(row)
+    cur.fetchone(); cur.fetchmany(1000); cur.fetchall()
+    df = cur.execute("select * from orders").fetch_pandas_all()      # Arrow -> pandas
+    for batch in cur.fetch_pandas_batches(): process(batch)          # big results
+    print(cur.sfqid)                                                  # query id
+```
+
+### Q3. How do you prevent SQL injection?
+Use bind variables (`%s`, `%(name)s`, or `?` with `paramstyle='qmark'`), never f-strings with user input. For identifiers use `IDENTIFIER(%s)` or validate against an allow-list.
+
+### Q4. Bulk-load a pandas DataFrame
+```python
+from snowflake.connector.pandas_tools import write_pandas
+success, nchunks, nrows, _ = write_pandas(conn, df, "ORDERS_STG",
+                                          auto_create_table=True, overwrite=True,
+                                          quote_identifiers=False)
+```
+Internally: writes Parquet â†’ `PUT` to temp stage â†’ `COPY INTO`. Much faster than `executemany` INSERTs.
+
+### Q5. PUT / GET files from Python
+```python
+cur.execute("PUT file:///data/orders_*.csv @my_int_stage AUTO_COMPRESS=TRUE PARALLEL=8")
+cur.execute("COPY INTO orders FROM @my_int_stage FILE_FORMAT=(TYPE=CSV SKIP_HEADER=1) ON_ERROR='CONTINUE'")
+cur.execute("GET @my_int_stage/exports/ file:///tmp/out/")
+```
+
+### Q6. Async queries
+```python
+cur.execute_async("call long_running_proc()")
+qid = cur.sfqid
+while conn.is_still_running(conn.get_query_status(qid)):
+    time.sleep(5)
+cur.get_results_from_sfqid(qid)
+```
+
+### Q7. Transactions
+Autocommit is on by default. For multi-statement atomicity:
+```python
+conn.autocommit(False)
+try:
+    cur.execute("delete from tgt where dt = %s", (d,))
+    cur.execute("insert into tgt select * from stg where dt = %s", (d,))
+    conn.commit()
+except Exception:
+    conn.rollback(); raise
+```
+
+### Q8. Handling connector errors
+```python
+from snowflake.connector.errors import ProgrammingError, DatabaseError, OperationalError
+try: cur.execute(sql)
+except ProgrammingError as e:
+    print(e.errno, e.sqlstate, e.sfqid, e.msg)
+```
+
+---
+
+## Section 2: Snowpark for Python
+
+### Q9. What is Snowpark?
+A DataFrame API (Python/Java/Scala) whose operations are **lazily** translated to SQL and executed **inside Snowflake** compute. Data doesn't leave Snowflake â†’ secure, scalable, no separate Spark cluster.
+
+### Q10. Connector vs Snowpark?
+| | Connector | Snowpark |
+|---|---|---|
+| Style | Send SQL strings | DataFrame API (pushdown) |
+| Execution | Results come to client | Runs in warehouse |
+| UDF/Proc creation | Via SQL DDL | Native Python `@udf`, `@sproc` |
+| Best for | Simple scripts, loading, admin | Transformations, ML, pipelines |
+
+### Q11. Create a session & basic DataFrame ops
+```python
+from snowflake.snowpark import Session
+from snowflake.snowpark.functions import col, sum as sum_, when, lit, current_timestamp
+
+session = Session.builder.configs({"connection_name": "prod"}).create()
+# inside a Snowflake notebook / proc: from snowflake.snowpark.context import get_active_session
+
+orders = session.table("RAW.SALES.ORDERS")
+result = (orders.filter(col("STATUS") == "COMPLETE")
+                .with_column("TIER", when(col("AMOUNT") > 1000, lit("HIGH")).otherwise(lit("LOW")))
+                .group_by("REGION", "TIER")
+                .agg(sum_("AMOUNT").alias("TOTAL")))
+result.show()                                    # action -> executes
+result.write.mode("overwrite").save_as_table("ANALYTICS.SALES.REGION_SUMMARY")
+```
+
+### Q12. What is lazy evaluation in Snowpark? Transformations vs actions?
+Transformations (`filter`, `select`, `join`, `group_by`) build a query plan only. **Actions** (`collect`, `show`, `count`, `to_pandas`, `save_as_table`) generate SQL and run it. Check SQL with `df.queries` / `df.explain()`.
+
+### Q13. Joins, window functions, MERGE in Snowpark
+```python
+from snowflake.snowpark import Window
+from snowflake.snowpark.functions import row_number
+
+w = Window.partition_by("CUSTOMER_ID").order_by(col("UPDATED_AT").desc())
+latest = src.with_column("RN", row_number().over(w)).filter(col("RN") == 1).drop("RN")
+
+joined = orders.join(customers, orders["CUSTOMER_ID"] == customers["ID"], "left")
+
+from snowflake.snowpark.functions import when_matched, when_not_matched
+tgt = session.table("DIM_CUSTOMER")
+tgt.merge(latest, tgt["ID"] == latest["CUSTOMER_ID"],
+          [when_matched().update({"NAME": latest["NAME"]}),
+           when_not_matched().insert({"ID": latest["CUSTOMER_ID"], "NAME": latest["NAME"]})])
+```
+
+### Q14. Working with semi-structured data in Snowpark
+```python
+from snowflake.snowpark.functions import flatten
+events = session.table("RAW_EVENTS")
+events.select(col("V")["user"]["id"].cast("string").alias("USER_ID"))
+events.join_table_function("flatten", col("V")["items"]).select(col("VALUE")["sku"])
+```
+
+### Q15. `collect()` vs `to_pandas()` â€“ pitfalls?
+Both pull results to the client. On large tables this is slow and can OOM. Keep processing in Snowpark; only pull aggregates. Use `to_pandas_batches()` if needed.
+
+### Q16. What is the Snowpark pandas API (Modin)?
+`import modin.pandas as pd; import snowflake.snowpark.modin.plugin` â€“ pandas syntax, executed in Snowflake. Lets teams migrate pandas code with minimal changes.
+
+---
+
+## Section 3: Python UDFs, UDTFs, UDAFs, Stored Procedures
+
+### Q17. UDF vs UDTF vs UDAF vs Stored Procedure
+| Object | Input â†’ Output | Used in | Typical use |
+|---|---|---|---|
+| UDF (scalar) | 1 row â†’ 1 value | `SELECT` | Clean/mask/parse a value |
+| Vectorized UDF | batch (pandas) â†’ batch | `SELECT` | Fast ML scoring |
+| UDTF | 1 row â†’ N rows | `FROM TABLE(...)` | Explode, parse, per-partition logic |
+| UDAF | N rows â†’ 1 value | `GROUP BY` | Custom aggregation |
+| Stored Procedure | args â†’ result, can run SQL/DDL | `CALL` | Orchestration, admin, ETL steps |
+
+### Q18. Python UDF in SQL
+```sql
+CREATE OR REPLACE FUNCTION mask_email(e STRING)
+RETURNS STRING
+LANGUAGE PYTHON
+RUNTIME_VERSION = '3.11'
+HANDLER = 'mask'
+AS $$
+def mask(e):
+    if e is None or "@" not in e:
+        return e
+    user, dom = e.split("@", 1)
+    return user[0] + "***@" + dom
+$$;
+
+SELECT mask_email(email) FROM customers;
+```
+
+### Q19. Python UDF using Snowpark decorator + packages
+```python
+from snowflake.snowpark.functions import udf
+@udf(name="clean_phone", is_permanent=True, stage_location="@udf_stage",
+     replace=True, packages=["phonenumbers"])
+def clean_phone(p: str) -> str:
+    import phonenumbers
+    try:
+        return phonenumbers.format_number(phonenumbers.parse(p, "US"),
+                                          phonenumbers.PhoneNumberFormat.E164)
+    except Exception:
+        return None
+```
+Packages come from the Snowflake Anaconda channel (or artifact repository for PyPI). Custom code via `IMPORTS = ('@stage/mylib.zip')`.
+
+### Q20. Vectorized UDF â€“ why faster?
+Receives a pandas Series/DataFrame batch instead of one row â†’ fewer Python calls, uses NumPy vectorization.
+```python
+from snowflake.snowpark.functions import pandas_udf
+from snowflake.snowpark.types import PandasSeriesType, FloatType
+@pandas_udf(return_type=PandasSeriesType(FloatType()),
+            input_types=[PandasSeriesType(FloatType())])
+def to_usd(s): return s * 1.08
+```
+
+### Q21. Python UDTF
+```sql
+CREATE OR REPLACE FUNCTION split_tags(tags STRING)
+RETURNS TABLE (tag STRING)
+LANGUAGE PYTHON RUNTIME_VERSION='3.11' HANDLER='Splitter'
+AS $$
+class Splitter:
+    def process(self, tags):
+        for t in (tags or "").split(","):
+            if t.strip():
+                yield (t.strip(),)
+$$;
+
+SELECT p.id, t.tag FROM products p, TABLE(split_tags(p.tags)) t;
+```
+`process()` per row, optional `end_partition()` per partition (with `PARTITION BY`).
+
+### Q22. Python stored procedure
+```sql
+CREATE OR REPLACE PROCEDURE load_orders(load_date STRING)
+RETURNS STRING
+LANGUAGE PYTHON RUNTIME_VERSION='3.11'
+PACKAGES=('snowflake-snowpark-python')
+HANDLER='run'
+EXECUTE AS OWNER
+AS $$
+from snowflake.snowpark.functions import col
+def run(session, load_date):
+    stg = session.table("RAW.ORDERS").filter(col("ORDER_DATE") == load_date)
+    n = stg.count()
+    if n == 0:
+        return f"No rows for {load_date}"
+    stg.write.mode("append").save_as_table("CORE.ORDERS")
+    session.sql("insert into audit.load_log select %s, current_timestamp()" % n).collect()
+    return f"Loaded {n} rows"
+$$;
+
+CALL load_orders('2026-11-22');
+```
+First handler arg is always the `session`. Schedule it with a Snowflake **TASK**.
+
+### Q23. Owner's rights vs caller's rights procedures
+`EXECUTE AS OWNER` (default): runs with owner's privileges, restricted (can't change session state) â€“ good for controlled admin actions. `EXECUTE AS CALLER`: runs with caller's privileges and session context.
+
+### Q24. How can a Python UDF call an external API?
+Create a **network rule** (egress hosts) + **secret** + **external access integration**, then reference it:
+```sql
+CREATE FUNCTION get_fx(...) ...
+EXTERNAL_ACCESS_INTEGRATIONS = (fx_api_int)
+SECRETS = ('api_key' = fx_api_secret)
+...
+-- inside Python: import _snowflake; key = _snowflake.get_generic_secret_string('api_key')
+```
+By default Python UDFs/procs have no internet access (sandboxed).
+
+### Q25. Limitations of Python UDFs?
+Sandboxed (no network unless EAI, limited filesystem `/tmp`), only approved packages (or uploaded), memory limits per warehouse node (use Snowpark-optimized warehouses for large memory/ML), cold-start overhead â€“ prefer built-in SQL functions when possible.
+
+---
+
+## Section 4: Python in the wider Snowflake platform
+
+### Q26. Where else does Python run in Snowflake?
+- **Snowflake Notebooks** (warehouse or container runtime)
+- **Streamlit in Snowflake** â€“ data apps in Python
+- **Snowpark ML / Snowflake ML** â€“ feature store, model registry, training & inference
+- **Snowpark Container Services** â€“ any containerized Python app
+- **dbt Python models** (run as Snowpark)
+- **Snowpipe Streaming SDK** (Python) for low-latency ingestion
+- **Snowflake CLI (`snow`)** and the Python API (`snowflake.core`) for managing objects
+
+### Q27. Snowflake Python API (`snowflake.core`) example
+```python
+from snowflake.core import Root
+from snowflake.core.warehouse import Warehouse
+root = Root(session)
+root.warehouses.create(Warehouse(name="DEMO_WH", warehouse_size="XSMALL",
+                                 auto_suspend=60), mode="or_replace")
+```
+Manage objects as Python resources instead of SQL strings â€“ useful for IaC-style automation.
+
+### Q28. Minimal Streamlit in Snowflake app
+```python
+import streamlit as st
+from snowflake.snowpark.context import get_active_session
+session = get_active_session()
+region = st.selectbox("Region", ["US", "EU", "APAC"])
+df = session.table("ANALYTICS.SALES.REGION_SUMMARY").filter(f"REGION = '{region}'").to_pandas()
+st.bar_chart(df, x="TIER", y="TOTAL")
+```
+(Use `col("REGION") == region` instead of string filters for anything user-typed.)
+
+### Q29. How do you deploy Python code to Snowflake in CI/CD?
+Package code (zip/wheel) â†’ upload to stage via `snow stage copy` / `PUT` â†’ create/replace UDFs/procs via `snow snowpark deploy` or SQL scripts â†’ GitHub Actions with key-pair or OIDC auth â†’ separate DEV/QA/PROD databases, parameterized by env. Also: Snowflake Git repository integration + `EXECUTE IMMEDIATE FROM @repo/...`.
+
+### Q30. Python performance best practices with Snowflake
+1. Push down: filter/aggregate in Snowflake, not in pandas.
+2. Use `write_pandas` / COPY for loads, not row-by-row INSERT.
+3. Use `fetch_pandas_batches` for large reads.
+4. Prefer vectorized UDFs; prefer SQL built-ins over UDFs.
+5. Reuse a single connection/session; close cursors.
+6. Use Snowpark-optimized warehouses for memory-heavy Python.
+7. Set `QUERY_TAG` for cost attribution: `session.query_tag = "etl:orders"`.
+
+---
+
+## Section 5: Scenario Questions
+
+**S1. A pandas script that pulls 200M rows from Snowflake, transforms and writes back is crashing. What do you do?**
+Rewrite the transform in Snowpark/SQL so it runs in the warehouse; if Python logic is unavoidable, use a vectorized UDF or UDTF partitioned by key; avoid `to_pandas()` on full data.
+
+**S2. You need to call a third-party REST API for each customer and store results daily.**
+Option A: Python stored proc with external access integration + secret, scheduled via Task, results `MERGE`d into a table. Option B: external orchestrator (Airflow) with requests + `write_pandas`. Discuss rate-limits, retries, batching, idempotency.
+
+**S3. How do you load files arriving in S3 every few minutes with Python involvement?**
+Prefer Snowpipe auto-ingest (no Python needed). Python is used for pre-processing (e.g., converting XML â†’ Parquet in Lambda) or for Snowpipe Streaming SDK when you need row-level low latency.
+
+**S4. How do you mask PII using Python?**
+Prefer native **masking policies** (and tag-based masking). Python UDF only for complex logic (e.g., format-preserving masking) â€“ then call it inside the masking policy body.
+
+**S5. How do you test Snowpark code?**
+`pytest` with a local testing session: `Session.builder.config("local_testing", True).create()`, compare DataFrames with expected results; integration tests against a DEV database in CI.
+*
+Ç …Ù 0e97814b5bb267f424e63c4f6014f37d
+§$
+;Interview Prep/Python Prep/05_Python_Data_Types_Beginner.md»## Python Data Types â€“ Beginner Guide (one line + small example each)
+
+Tip: `type(x)` tells you the data type of any value. Lines starting with `#` are comments; `# ->` shows the output.
+
+---
+
+## 1. Numbers
+
+**int** â€“ a whole number, with no decimal point.
+```python
+age = 25
+print(type(age))      # -> <class 'int'>
+```
+
+**float** â€“ a number with a decimal point.
+```python
+price = 99.50
+print(price * 2)      # -> 199.0
+```
+
+**complex** â€“ a number with a real and an imaginary part (rarely used in data work).
+```python
+z = 3 + 4j
+print(z.real)         # -> 3.0
+```
+
+---
+
+## 2. Text
+
+**str (string)** â€“ text written inside single or double quotes.
+```python
+name = "Snowflake"
+print(name.upper())   # -> SNOWFLAKE
+print(name[0])        # -> S   (first character)
+print(len(name))      # -> 9
+```
+
+---
+
+## 3. True / False
+
+**bool** â€“ holds only `True` or `False`, and is used in conditions.
+```python
+is_active = True
+print(10 > 5)         # -> True
+```
+
+---
+
+## 4. Nothing
+
+**NoneType (None)** â€“ means "no value" (like NULL in SQL).
+```python
+result = None
+print(result is None) # -> True
+```
+
+---
+
+## 5. Collections (hold many values)
+
+**list** â€“ an ordered collection you can change; duplicates are allowed. Written with `[ ]`.
+```python
+fruits = ["apple", "banana", "apple"]
+fruits.append("mango")
+print(fruits)         # -> ['apple', 'banana', 'apple', 'mango']
+print(fruits[1])      # -> banana
+```
+
+**tuple** â€“ an ordered collection you **cannot** change after creating it. Written with `( )`.
+```python
+point = (10, 20)
+print(point[0])       # -> 10
+# point[0] = 5        # error: tuples can't be changed
+```
+
+**range** â€“ a sequence of numbers, mostly used in loops.
+```python
+print(list(range(1, 5)))   # -> [1, 2, 3, 4]   (end number not included)
+```
+
+**set** â€“ an unordered collection of **unique** values. Written with `{ }`.
+```python
+ids = {1, 2, 2, 3}
+print(ids)            # -> {1, 2, 3}   (duplicate removed)
+```
+
+**frozenset** â€“ a set that cannot be changed.
+```python
+fs = frozenset([1, 2, 3])
+print(2 in fs)        # -> True
+```
+
+**dict (dictionary)** â€“ stores **key: value** pairs, so you look up values by key (like a column name â†’ value).
+```python
+emp = {"name": "Ravi", "salary": 50000}
+print(emp["name"])    # -> Ravi
+emp["city"] = "Chennai"
+print(emp)            # -> {'name': 'Ravi', 'salary': 50000, 'city': 'Chennai'}
+```
+
+---
+
+## 6. Binary (raw bytes â€“ used for files/network)
+
+**bytes** â€“ raw data that cannot be changed.
+```python
+b = b"hi"
+print(b[0])           # -> 104   (byte value of 'h')
+```
+
+**bytearray** â€“ raw bytes that **can** be changed.
+```python
+ba = bytearray(b"hi")
+ba[0] = 72
+print(ba)             # -> bytearray(b'Hi')
+```
+
+**memoryview** â€“ lets you look at bytes without copying them (advanced, used for performance).
+```python
+mv = memoryview(b"abc")
+print(mv[0])          # -> 97
+```
+
+---
+
+## 7. Converting between types (type casting)
+
+```python
+int("10")         # -> 10        str to int
+float("3.5")      # -> 3.5       str to float
+str(100)          # -> '100'     int to str
+list("abc")       # -> ['a', 'b', 'c']
+set([1, 1, 2])    # -> {1, 2}
+tuple([1, 2])     # -> (1, 2)
+bool(0)           # -> False     (0, "", [], None are False; most else True)
+```
+
+---
+
+## 8. Cheat sheet
+
+| Type | Example | Ordered? | Changeable? | Duplicates? |
+|---|---|---|---|---|
+| int | `5` | - | No | - |
+| float | `5.5` | - | No | - |
+| str | `"hi"` | Yes | No | Yes |
+| bool | `True` | - | No | - |
+| None | `None` | - | - | - |
+| list | `[1, 2]` | Yes | **Yes** | Yes |
+| tuple | `(1, 2)` | Yes | No | Yes |
+| set | `{1, 2}` | No | **Yes** | **No** |
+| dict | `{"a": 1}` | Yes | **Yes** | Keys: No |
+
+"Changeable" = **mutable**. Interviewers ask this a lot: list, dict and set are mutable; int, float, str and tuple are immutable.
+
+---
+
+## 9. Practice (try these yourself)
+
+1. Make a list of 3 cities, add one more, and print the second city.
+2. Make a dict for a student (name, age, marks) and print only the marks.
+3. Remove duplicates from `[1, 2, 2, 3, 3, 3]` using a set.
+4. Convert `"250"` to a number and add 50 to it.
+5. Use `type()` on `3`, `3.0`, `"3"` and `[3]` and see the differences.
+
+Answers:
+```python
+c = ["Chennai", "Delhi", "Mumbai"]; c.append("Pune"); print(c[1])
+s = {"name": "Asha", "age": 21, "marks": 88}; print(s["marks"])
+print(set([1, 2, 2, 3, 3, 3]))
+print(int("250") + 50)
+for v in [3, 3.0, "3", [3]]: print(type(v))
+```
+
+Where to try code: open a Snowflake Notebook (Python cell), or any Python editor, and paste the examples.
+*
+Ç …Ù f20ca1f56b220e08f5a85cdba3df6c98
+ƒ0
+=Interview Prep/Python Prep/06_Python_Slicing_and_Reversing.md•/# Python Slicing and Reversing: Basics to Advanced
+
+Syntax: **`seq[start:stop:step]`**
+
+| Part | Meaning | Default |
+|---|---|---|
+| `start` | Where to begin (**included**) | `0` (or the end if step < 0) |
+| `stop` | Where to end (**excluded**) | The end (or before the start if step < 0) |
+| `step` | How far to jump; negative walks backwards | `1` |
+
+---
+
+## Level 1: Indexing (one character)
+
+```python
+w = "PYTHON"
+#     P  Y  T  H  O  N
+#     0  1  2  3  4  5     <- positive index
+#    -6 -5 -4 -3 -2 -1     <- negative index (counts from the end)
+
+print(w[0])    # 'P'
+print(w[5])    # 'N'
+print(w[-1])   # 'N'  (last character)
+print(w[-2])   # 'O'
+# w[6]         # IndexError: string index out of range
+```
+
+## Level 2: Basic slice `[start:stop]`
+
+`start` is included and `stop` is excluded, so you get `stop - start` characters.
+
+```python
+print(w[1:4])   # 'YTH'  (indexes 1, 2, 3)
+print(w[0:2])   # 'PY'
+print(w[2:2])   # ''     (start == stop gives an empty string)
+```
+
+## Level 3: Leaving out start or stop
+
+```python
+print(w[:3])    # 'PYT'    from the beginning (first 3)
+print(w[3:])    # 'HON'    to the end
+print(w[:])     # 'PYTHON' the whole string (a copy)
+```
+
+`w[:n]` gives the first n characters and `w[n:]` gives everything after them. `w[:n] + w[n:] == w` is always true.
+
+## Level 4: Negative indexes in slices
+
+```python
+print(w[-3:])    # 'HON'   last 3 characters
+print(w[:-1])    # 'PYTHO' everything except the last
+print(w[1:-1])   # 'YTHO'  drop the first and last
+print(w[-4:-1])  # 'THO'
+```
+
+## Level 5: Step `[start:stop:step]`
+
+```python
+print(w[::2])    # 'PTO'   indexes 0, 2, 4
+print(w[1::2])   # 'YHN'   indexes 1, 3, 5
+print(w[::3])    # 'PH'    indexes 0, 3
+```
+
+## Level 6: Negative step (reversing)
+
+```python
+print(w[::-1])   # 'NOHTYP'  full reverse
+print(w[::-2])   # 'NHY'     indexes 5, 3, 1
+```
+
+**Key rule:** with a negative step, the slice walks right to left, so the defaults flip. `start` defaults to the end, `stop` defaults to just before the beginning, and `start` must be greater than `stop`.
+
+```python
+print(w[4:1:-1])    # 'OHT'  indexes 4, 3, 2 (1 is excluded)
+print(w[1:4:-1])    # ''     can't walk backwards from 1 to 4
+print(w[-1:-4:-1])  # 'NOH'  last 3, reversed
+print(w[3::-1])     # 'HTYP' from index 3 back to the start
+print(w[:2:-1])     # 'NOH'  from the end back to index 3
+```
+
+## Level 7: Out of range values never raise an error
+
+```python
+print(w[2:100])   # 'THON' stop is clamped to the length
+print(w[100:])    # ''
+print(w[-100:2])  # 'PY'
+# Indexing is different: w[100] raises IndexError
+```
+
+## Level 8: Slicing lists, which can also be changed
+
+The same syntax works on lists, tuples and `range`. Lists are mutable, so you can also assign to a slice or delete one.
+
+```python
+nums = [1, 2, 3, 4, 5]
+print(nums[1:4])      # [2, 3, 4]
+print(nums[::-1])     # [5, 4, 3, 2, 1]  (a new list)
+print(tuple("abc")[::-1])      # ('c', 'b', 'a')
+print(list(range(10))[2:8:2])  # [2, 4, 6]
+
+# Slice assignment (the new part can be a different length)
+nums[1:3] = [20, 30, 40]
+print(nums)           # [1, 20, 30, 40, 4, 5]
+
+# Deleting a slice
+del nums[::2]         # removes indexes 0, 2, 4
+print(nums)           # [20, 40, 5]
+
+# Assigning to a slice with a step needs the SAME length
+# nums[::2] = [0]     # ValueError
+
+# Strings can't be changed: w[0] = 'J' raises TypeError
+w2 = "J" + w[1:]      # build a new string instead
+print(w2)             # 'JYTHON'
+```
+
+## Level 9: A slice makes a shallow copy
+
+```python
+a = [[1], [2]]
+b = a[:]              # new outer list
+b.append([3])
+print(a)              # [[1], [2]] (not affected)
+b[0].append(9)
+print(a)              # [[1, 9], [2]] (the inner lists are shared)
+# For a full independent copy use copy.deepcopy(a)
+```
+
+## Level 10: `slice` objects
+
+```python
+first3 = slice(0, 3)
+rev = slice(None, None, -1)
+print(w[first3])                 # 'PYT'
+print(w[rev])                    # 'NOHTYP'
+print([10, 20, 30, 40][first3])  # [10, 20, 30]
+```
+
+Named slices are useful for fixed-width data, for example `ID = slice(0, 5)`.
+
+## Level 11: Ways to reverse, compared
+
+```python
+nums = [1, 2, 3]
+
+nums[::-1]               # new reversed list; nums is unchanged
+list(reversed(nums))     # reversed() returns an iterator, so wrap it in list()
+"".join(reversed(w))     # 'NOHTYP' (for strings)
+nums.reverse()           # reverses IN PLACE and returns None
+print(nums)              # [3, 2, 1]
+```
+
+| Method | Returns | Changes the original? |
+|---|---|---|
+| `x[::-1]` | New sequence | No |
+| `reversed(x)` | Iterator (memory efficient) | No |
+| `list.reverse()` | `None` | Yes (lists only) |
+
+## Level 12: Interview problems
+
+```python
+t = "Snowflake Data Cloud"
+
+# 1. Reverse the order of words
+print(" ".join(t.split()[::-1]))             # 'Cloud Data Snowflake'
+
+# 2. Reverse each word but keep the word order
+print(" ".join(x[::-1] for x in t.split()))  # 'ekalfwonS ataD duolC'
+
+# 3. Palindrome check that ignores case and punctuation
+def is_pal(x):
+    clean = "".join(c.lower() for c in x if c.isalnum())
+    return clean == clean[::-1]
+print(is_pal("Madam"))                           # True
+print(is_pal("A man, a plan, a canal: Panama"))  # True
+
+# 4. Rotate a list by k
+nums, k = [1, 2, 3, 4, 5], 2
+print(nums[k:] + nums[:k])     # left:  [3, 4, 5, 1, 2]
+print(nums[-k:] + nums[:-k])   # right: [4, 5, 1, 2, 3]
+
+# 5. Split a list into chunks of size n
+data, n = list(range(1, 8)), 3
+print([data[i:i+n] for i in range(0, len(data), n)])  # [[1, 2, 3], [4, 5, 6], [7]]
+
+# 6. Is a number a palindrome?
+print(str(12321) == str(12321)[::-1])  # True
+```
+
+---
+
+## Summary
+
+1. `stop` is **excluded**, so `x[a:b]` has `b - a` items.
+2. Leaving out a value means "go as far as possible" in the direction the step points.
+3. A negative step reverses direction, so `start` must be greater than `stop`.
+4. `[::-1]` is the standard Python way to reverse.
+5. A slice never raises an error, while an out-of-range index raises `IndexError`.
+6. A slice always returns a **new** object (a shallow copy for lists).
+*
+Ç …Ù fa611915db0b2795e86b704fe2d960f5
+¬
+6Interview Prep/Python Prep/07_Python_Comprehensions.mdÅ# Python Comprehensions: List, Dict, Set and Generator
+
+A comprehension is a short way to build a list, dict or set from a loop in one line.
+
+General form: **`[expression for item in iterable if condition]`**. The bracket type decides what gets built.
+
+---
+
+## 1. List comprehension `[...]`
+
+```python
+squares = [x*x for x in range(10) if x % 2 == 0]
+print(squares)   # [0, 4, 16, 36, 64]
+```
+
+Read it as "x*x, for each x in 0 to 9, but only if x is even." It does the same thing as this loop:
+
+```python
+squares = []
+for x in range(10):
+    if x % 2 == 0:
+        squares.append(x*x)
+```
+
+More examples:
+
+```python
+names = [" alice ", "BOB", "Carol "]
+print([n.strip().title() for n in names])     # ['Alice', 'Bob', 'Carol']
+
+# if/else goes BEFORE the for (it transforms every item)
+print(["even" if x % 2 == 0 else "odd" for x in range(4)])
+# ['even', 'odd', 'even', 'odd']
+
+# A plain if goes AFTER the for (it filters items out)
+print([x for x in [5, -2, 8, -1] if x > 0])   # [5, 8]
+
+# Nested loops: flatten a 2D list
+matrix = [[1, 2], [3, 4], [5, 6]]
+print([n for row in matrix for n in row])     # [1, 2, 3, 4, 5, 6]
+```
+
+## 2. Dict comprehension `{k: v ...}`
+
+```python
+d = {k: v for k, v in zip("abc", [1, 2, 3])}
+print(d)   # {'a': 1, 'b': 2, 'c': 3}
+```
+
+`zip` pairs the two iterables as `('a',1), ('b',2), ('c',3)`. Each pair is unpacked into `k, v` and becomes `key: value`. In this case, `dict(zip("abc", [1, 2, 3]))` gives the same result.
+
+More examples:
+
+```python
+words = ["snowflake", "data", "ai"]
+print({w: len(w) for w in words})         # {'snowflake': 9, 'data': 4, 'ai': 2}
+
+prices = {"pen": 10, "book": 250, "bag": 900}
+print({k: v for k, v in prices.items() if v > 100})  # {'book': 250, 'bag': 900}
+
+# Swap keys and values
+print({v: k for k, v in prices.items()})  # {10: 'pen', 250: 'book', 900: 'bag'}
+
+# Apply a 10% discount
+print({k: v * 0.9 for k, v in prices.items()})  # {'pen': 9.0, 'book': 225.0, 'bag': 810.0}
+```
+
+If a key repeats, the last value wins: `{k: v for k, v in [("a", 1), ("a", 2)]}` gives `{'a': 2}`.
+
+## 3. Set comprehension `{...}`
+
+```python
+uniq = {w.lower() for w in ["A", "a", "B"]}
+print(uniq)   # {'a', 'b'} (the order may vary)
+```
+
+Each word is lowercased first (`'a', 'a', 'b'`), and then the set keeps only unique values.
+
+More examples:
+
+```python
+emails = ["x@gmail.com", "y@yahoo.com", "z@gmail.com"]
+print({e.split("@")[1] for e in emails})  # {'gmail.com', 'yahoo.com'}
+
+print({x % 3 for x in range(10)})         # {0, 1, 2}
+```
+
+## 4. Generator expression `(...)`
+
+```python
+total = sum(x*x for x in range(1_000_000))  # no list is built
+gen = (x*x for x in range(3))
+print(next(gen), next(gen))                 # 0 1
+```
+
+A generator produces values lazily, one at a time, so it uses very little memory. That makes it the better choice for large data or values you only use once. There's **no tuple comprehension**: `(...)` gives you a generator, and `tuple(x for x in ...)` builds a tuple.
+
+---
+
+## Quick comparison
+
+| Syntax | Builds | Example output |
+|---|---|---|
+| `[x for x in it]` | list (ordered, keeps duplicates) | `[0, 4, 16]` |
+| `{k: v for ...}` | dict | `{'a': 1}` |
+| `{x for x in it}` | set (unique, unordered) | `{'a', 'b'}` |
+| `(x for x in it)` | generator (lazy) | `<generator object>` |
+
+## Interview tips
+
+1. `{}` on its own is an empty **dict**, not a set. Use `set()` for an empty set.
+2. A comprehension is usually faster than the equivalent loop that calls `.append()`.
+3. `if/else` before the `for` transforms values, and `if` after the `for` filters them.
+4. If a comprehension gets hard to read, for example with more than two loops, use a normal loop.
+*
+Ç …Ù cfd59a8b9bc5bf6dbb27f2b830231afb
+¬`
+5Interview Prep/Python Prep/08_Python_File_Handling.mdÆ_# Python File Handling: Read, Write, Append, Load (All Options)
+
+---
+
+## 1. The generator function explained
+
+```python
+def read_large(path):
+    with open(path) as f:          # open the file; it is closed automatically when done
+        for line in f:             # the file object hands out ONE line at a time
+            yield line.rstrip("\n")  # return the line without its newline, then pause
+```
+
+| Part | What it does |
+|---|---|
+| `with open(path) as f` | Opens the file and **always closes it**, even if an error happens |
+| `for line in f` | Reads line by line, so the whole file is never loaded into memory |
+| `yield` | Makes this a **generator**: it returns one value, pauses, and continues from there on the next request |
+| `line.rstrip("\n")` | Removes the trailing newline (`"abc\n"` becomes `"abc"`) |
+
+```python
+for line in read_large("big_log.txt"):   # works on a 50 GB file with very little memory
+    if "ERROR" in line:
+        print(line)
+
+gen = read_large("big_log.txt")
+print(next(gen))   # first line only
+```
+
+Compare this with `f.read()` or `f.readlines()`, which load **the whole file** into memory and can crash on large files.
+
+**Interview point:** a generator is lazy. Nothing is read until you loop over it, and it can only be used once.
+
+---
+
+## 2. `open()` and file modes
+
+```python
+f = open(path, mode="r", encoding="utf-8")
+```
+
+| Mode | Meaning | If the file doesn't exist | If the file exists |
+|---|---|---|---|
+| `"r"` | Read (default) | `FileNotFoundError` | Reads from the start |
+| `"w"` | Write | Creates it | **Erases its contents** |
+| `"a"` | Append | Creates it | Adds to the end |
+| `"x"` | Create only | Creates it | `FileExistsError` |
+| `"r+"` | Read and write | Error | Starts at the beginning, no erasing |
+| `"w+"` | Write and read | Creates it | Erases its contents |
+| `"a+"` | Append and read | Creates it | Writes always go to the end |
+| add `"b"` | Binary (`"rb"`, `"wb"`, `"ab"`) | - | Bytes instead of text (images, PDFs, parquet) |
+
+Always pass `encoding="utf-8"` for text files, because the default depends on the operating system.
+
+---
+
+## 3. Always use `with`
+
+```python
+# Good: the file is closed automatically
+with open("data.txt", "r", encoding="utf-8") as f:
+    content = f.read()
+
+# Manual version (avoid it): you must remember close()
+f = open("data.txt")
+try:
+    content = f.read()
+finally:
+    f.close()
+
+# Several files at once
+with open("in.txt") as src, open("out.txt", "w") as dst:
+    dst.write(src.read())
+```
+
+---
+
+## 4. Reading options
+
+```python
+with open("data.txt", encoding="utf-8") as f:
+    text = f.read()          # whole file as ONE string
+with open("data.txt", encoding="utf-8") as f:
+    first10 = f.read(10)     # the first 10 characters
+with open("data.txt", encoding="utf-8") as f:
+    line = f.readline()      # one line (includes "\n"); '' at end of file
+with open("data.txt", encoding="utf-8") as f:
+    lines = f.readlines()    # list of all lines, each with "\n"
+with open("data.txt", encoding="utf-8") as f:
+    lines = f.read().splitlines()   # list of lines WITHOUT "\n"
+with open("data.txt", encoding="utf-8") as f:
+    for line in f:           # best for large files: memory efficient
+        print(line.strip())
+```
+
+| Method | Returns | Memory |
+|---|---|---|
+| `f.read()` | One string | Whole file |
+| `f.read(n)` | n characters | Small |
+| `f.readline()` | One line | Small |
+| `f.readlines()` | List of lines | Whole file |
+| `for line in f` | One line per loop | **Small (best)** |
+
+### Reading in fixed-size chunks (binary or huge files)
+
+```python
+def read_chunks(path, size=1024 * 1024):     # 1 MB per chunk
+    with open(path, "rb") as f:
+        while chunk := f.read(size):         # walrus operator (Python 3.8+)
+            yield chunk
+```
+
+---
+
+## 5. Writing (`"w"` replaces the contents)
+
+```python
+with open("out.txt", "w", encoding="utf-8") as f:
+    f.write("Hello\n")                  # write() does NOT add a newline
+    f.write("World\n")
+    f.writelines(["a\n", "b\n"])        # writelines() does NOT add newlines either
+    print("via print", file=f)          # print adds "\n" for you
+
+rows = ["x", "y", "z"]
+with open("out.txt", "w", encoding="utf-8") as f:
+    f.write("\n".join(rows) + "\n")
+```
+
+## 6. Appending (`"a"` adds to the end)
+
+```python
+with open("log.txt", "a", encoding="utf-8") as f:
+    f.write("new entry\n")              # existing content is kept
+
+# A typical log-style append
+from datetime import datetime
+def log(msg, path="app.log"):
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} {msg}\n")
+log("job started")
+```
+
+### Safe create (fails if the file exists)
+
+```python
+try:
+    with open("report.txt", "x") as f:
+        f.write("first version")
+except FileExistsError:
+    print("already exists, not overwritten")
+```
+
+---
+
+## 7. Position: `seek()` and `tell()`
+
+```python
+with open("data.txt", "r+", encoding="utf-8") as f:
+    print(f.tell())      # 0, the current position
+    f.read(5)
+    print(f.tell())      # 5
+    f.seek(0)            # go back to the start
+    f.seek(0, 2)         # go to the end (whence=2); this form is safe in text mode
+```
+
+`tell()` and `seek()` count **bytes**. In text mode, only use `seek(0)`, `seek(0, 2)`, or a value you got from `tell()`.
+
+---
+
+## 8. Binary files
+
+```python
+with open("photo.jpg", "rb") as src, open("copy.jpg", "wb") as dst:
+    dst.write(src.read())
+
+data = b"\x00\x01"              # a bytes literal
+text = data.decode("utf-8")     # bytes to str
+raw = "hi".encode("utf-8")      # str to bytes
+```
+
+---
+
+## 9. CSV files
+
+```python
+import csv
+
+# Read as lists
+with open("emp.csv", newline="", encoding="utf-8") as f:
+    reader = csv.reader(f)
+    header = next(reader)           # the first row
+    for row in reader:
+        print(row)                  # ['1', 'Alice', '5000'] (all values are strings)
+
+# Read as dicts (best option)
+with open("emp.csv", newline="", encoding="utf-8") as f:
+    for row in csv.DictReader(f):
+        print(row["name"], int(row["salary"]))
+
+# Write
+rows = [{"id": 1, "name": "Alice"}, {"id": 2, "name": "Bob"}]
+with open("out.csv", "w", newline="", encoding="utf-8") as f:
+    w = csv.DictWriter(f, fieldnames=["id", "name"])
+    w.writeheader()
+    w.writerows(rows)
+
+# Append a row
+with open("out.csv", "a", newline="", encoding="utf-8") as f:
+    csv.writer(f).writerow([3, "Carol"])
+
+# Other delimiters
+csv.reader(f, delimiter="|")        # pipe-separated
+csv.reader(f, delimiter="\t")       # TSV
+```
+
+Use `newline=""` with the csv module. Without it, you get blank lines between rows on Windows.
+
+---
+
+## 10. JSON files
+
+```python
+import json
+
+data = {"name": "Selvan", "skills": ["SQL", "Python"]}
+
+# Save (dump) and load
+with open("data.json", "w", encoding="utf-8") as f:
+    json.dump(data, f, indent=2)
+with open("data.json", encoding="utf-8") as f:
+    loaded = json.load(f)           # file to dict
+
+# Strings: dumps/loads (the "s" stands for string)
+s = json.dumps(data)                # dict to str
+d = json.loads(s)                   # str to dict
+
+# JSON Lines (one JSON object per line, common in data engineering)
+with open("events.jsonl", "a", encoding="utf-8") as f:
+    f.write(json.dumps({"event": "click"}) + "\n")
+with open("events.jsonl", encoding="utf-8") as f:
+    events = [json.loads(line) for line in f]
+```
+
+| Function | Works with |
+|---|---|
+| `json.dump(obj, f)` / `json.load(f)` | File objects |
+| `json.dumps(obj)` / `json.loads(s)` | Strings |
+
+---
+
+## 11. Pickle (saving Python objects)
+
+```python
+import pickle
+with open("model.pkl", "wb") as f:
+    pickle.dump({"a": [1, 2]}, f)
+with open("model.pkl", "rb") as f:
+    obj = pickle.load(f)
+```
+
+**Security:** never unpickle a file from an untrusted source, because loading it can run arbitrary code.
+
+---
+
+## 12. pandas (loading data for analysis)
+
+```python
+import pandas as pd
+
+df = pd.read_csv("emp.csv")                       # also: sep="|", usecols=[...], dtype={...}
+df = pd.read_json("data.json")
+df = pd.read_json("events.jsonl", lines=True)
+df = pd.read_excel("file.xlsx", sheet_name="Sheet1")   # needs openpyxl
+df = pd.read_parquet("file.parquet")              # needs pyarrow
+
+# Large CSV: process it in chunks
+for chunk in pd.read_csv("big.csv", chunksize=100_000):
+    print(len(chunk))
+
+df.to_csv("out.csv", index=False)                 # write
+df.to_csv("out.csv", mode="a", header=False, index=False)   # append
+df.to_parquet("out.parquet")
+```
+
+---
+
+## 13. `pathlib`, the modern way to work with paths
+
+```python
+from pathlib import Path
+
+p = Path("data") / "emp.csv"        # joins paths correctly on any OS
+print(p.name, p.stem, p.suffix)     # emp.csv emp .csv
+print(p.parent)                     # data
+print(p.exists(), p.is_file(), p.is_dir())
+
+p.parent.mkdir(parents=True, exist_ok=True)   # create folders
+p.write_text("id,name\n1,Alice\n", encoding="utf-8")
+print(p.read_text(encoding="utf-8"))
+p.write_bytes(b"...")               # binary write; read_bytes() reads it back
+
+for f in Path("data").glob("*.csv"):    # list matching files (rglob searches subfolders)
+    print(f)
+
+print(p.stat().st_size)             # file size in bytes
+```
+
+---
+
+## 14. File and folder operations (`os` and `shutil`)
+
+```python
+import os, shutil
+
+os.path.exists("a.txt")             # True or False
+os.path.getsize("a.txt")            # bytes
+os.listdir(".")                     # list folder contents
+os.makedirs("out/logs", exist_ok=True)
+os.rename("a.txt", "b.txt")         # rename or move
+os.remove("b.txt")                  # delete a file
+os.rmdir("empty_dir")               # delete an EMPTY folder
+
+shutil.copy("src.txt", "dst.txt")   # copy a file
+shutil.move("src.txt", "archive/")  # move a file
+shutil.rmtree("out")                # delete a folder and its contents (careful!)
+
+for root, dirs, files in os.walk("."):   # walk a folder tree
+    print(root, files)
+```
+
+---
+
+## 15. Error handling
+
+```python
+try:
+    with open("missing.txt", encoding="utf-8") as f:
+        data = f.read()
+except FileNotFoundError:
+    print("File not found")
+except PermissionError:
+    print("No permission")
+except UnicodeDecodeError:
+    print("Wrong encoding; try encoding='latin-1' or errors='replace'")
+except OSError as e:
+    print("Other I/O error:", e)
+
+# Skip or replace characters that can't be decoded
+open("data.txt", encoding="utf-8", errors="ignore")     # or errors="replace"
+```
+
+---
+
+## 16. Common interview problems
+
+```python
+# 1. Count lines, words and characters (like wc)
+def wc(path):
+    lines = words = chars = 0
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            lines += 1
+            words += len(line.split())
+            chars += len(line)
+    return lines, words, chars
+
+# 2. The 3 most common words
+from collections import Counter
+with open("data.txt", encoding="utf-8") as f:
+    print(Counter(f.read().lower().split()).most_common(3))
+
+# 3. Last N lines of a big file (like tail)
+from collections import deque
+with open("app.log", encoding="utf-8") as f:
+    last5 = deque(f, maxlen=5)
+
+# 4. Filter ERROR lines into a new file (streaming, low memory)
+with open("app.log", encoding="utf-8") as src, open("errors.log", "w", encoding="utf-8") as dst:
+    for line in src:
+        if "ERROR" in line:
+            dst.write(line)
+
+# 5. Merge every CSV in a folder
+from pathlib import Path
+import pandas as pd
+df = pd.concat((pd.read_csv(p) for p in Path("data").glob("*.csv")), ignore_index=True)
+
+# 6. Remove duplicate lines but keep their order
+with open("in.txt", encoding="utf-8") as f:
+    uniq = list(dict.fromkeys(line.rstrip("\n") for line in f))
+```
+
+---
+
+## Summary
+
+1. Always use `with open(...)` so the file is closed automatically.
+2. `"w"` **erases** the contents, `"a"` **appends**, and `"x"` creates the file only if it doesn't exist.
+3. For large files, use `for line in f` or a generator with `yield`. Avoid `read()` and `readlines()`.
+4. `write()` doesn't add newlines, so add `"\n"` yourself.
+5. Pass `encoding="utf-8"` for text files and `newline=""` for CSV files.
+6. `json.load` and `json.dump` work with files, and `loads` and `dumps` work with strings.
+7. Prefer `pathlib.Path` for paths, and use `shutil` to copy, move or delete trees.
+*
+Ç …Ù 54a23c484d7a3443ed01427e0d3f039a
+¯Ð
+>Interview Prep/Snowflake Scenarios/Cortex_AI_Complete_Guide.md¿Ï# Snowflake Cortex AI â€“ Complete Guide
+## Cortex Search Â· Cortex Analyst Â· Cortex Agents
+### Concepts Â· Real-time Scenario Â· Hands-on SQL Â· Interview Prep
+
+> Run the SQL step by step in a Snowsight worksheet. Syntax follows current Snowflake docs. Features change often, so check `docs.snowflake.com` for the latest parameters and region/model availability.
+
+---
+
+## 0. The Big Picture
+
+| Component | What it does | Data type | Answers questions like |
+|---|---|---|---|
+| **Cortex Search** | Hybrid (vector + keyword) search with semantic reranking, used for RAG | **Unstructured** text (docs, tickets, PDFs, transcripts) | "What is our refund policy for damaged items?" |
+| **Cortex Analyst** | Text-to-SQL using a **semantic model/view** | **Structured** tables | "What was total revenue by region last quarter?" |
+| **Cortex Agents** | Orchestrator: plans, picks tools (Search, Analyst, custom tools), reflects, answers | Both | "Which region had the most returns last month, and what do customers complain about?" |
+
+```
+                 User question
+                       â”‚
+                â”Œâ”€â”€â”€â”€â”€â”€â–¼â”€â”€â”€â”€â”€â”€â”
+                â”‚ Cortex Agent â”‚  â† LLM orchestration (plan â†’ tool use â†’ reflect â†’ respond)
+                â””â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”˜
+        structured â”‚       â”‚ unstructured
+        â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–¼â”€â”   â”Œâ”€â–¼â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+        â”‚  Analyst   â”‚   â”‚ Cortex Search â”‚
+        â”‚ (Text2SQL) â”‚   â”‚   (RAG)       â”‚
+        â””â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”˜   â””â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+     Semantic View          Search Service
+        â”‚                        â”‚
+   Tables (ordersâ€¦)       Text (tickets, docs)
+```
+
+**One-line memory hook:** *Search = find text, Analyst = write SQL, Agent = decide which one to use and combine the results.*
+
+---
+
+## 1. Real-Time Scenario Used Throughout
+
+**Company:** "ShopSmart", an e-commerce retailer.
+
+- **Structured data:** `CUSTOMERS`, `PRODUCTS`, `ORDERS` â†’ Analyst
+- **Unstructured data:** `SUPPORT_TICKETS` (free-text complaints), `POLICY_DOCS` â†’ Search
+- **Goal:** a support/business assistant that answers revenue questions and policy/complaint questions in one chat â†’ Agent
+
+---
+
+## 2. Setup (Database, Warehouse, Role, Sample Data)
+
+```sql
+USE ROLE ACCOUNTADMIN;   -- or a role with CREATE DATABASE rights
+
+CREATE OR REPLACE WAREHOUSE CORTEX_WH WAREHOUSE_SIZE = XSMALL AUTO_SUSPEND = 60;
+CREATE OR REPLACE DATABASE CORTEX_DEMO;
+CREATE OR REPLACE SCHEMA CORTEX_DEMO.SHOP;
+USE SCHEMA CORTEX_DEMO.SHOP;
+USE WAREHOUSE CORTEX_WH;
+
+-- Required to use Cortex LLM features
+GRANT DATABASE ROLE SNOWFLAKE.CORTEX_USER TO ROLE ACCOUNTADMIN;
+
+-- If your region lacks a model, allow cross-region inference
+-- ALTER ACCOUNT SET CORTEX_ENABLED_CROSS_REGION = 'ANY_REGION';
+```
+
+### 2.1 Structured tables
+
+```sql
+CREATE OR REPLACE TABLE CUSTOMERS (
+  CUSTOMER_ID INT, CUSTOMER_NAME STRING, REGION STRING, SEGMENT STRING, SIGNUP_DATE DATE);
+
+INSERT INTO CUSTOMERS VALUES
+ (1,'Asha Rao','South','Consumer','2024-01-10'),
+ (2,'John Smith','North','Corporate','2023-11-05'),
+ (3,'Priya Nair','South','Corporate','2024-03-22'),
+ (4,'Mike Chen','West','Consumer','2024-02-14'),
+ (5,'Sara Ali','East','Home Office','2023-09-30'),
+ (6,'Ravi Kumar','North','Consumer','2024-05-01');
+
+CREATE OR REPLACE TABLE PRODUCTS (
+  PRODUCT_ID INT, PRODUCT_NAME STRING, CATEGORY STRING, UNIT_PRICE NUMBER(10,2));
+
+INSERT INTO PRODUCTS VALUES
+ (101,'Wireless Earbuds','Electronics',59.99),
+ (102,'Smart Watch','Electronics',199.00),
+ (103,'Running Shoes','Apparel',89.50),
+ (104,'Coffee Maker','Home',120.00),
+ (105,'Yoga Mat','Fitness',25.00);
+
+CREATE OR REPLACE TABLE ORDERS (
+  ORDER_ID INT, CUSTOMER_ID INT, PRODUCT_ID INT, ORDER_DATE DATE,
+  QUANTITY INT, AMOUNT NUMBER(10,2), STATUS STRING);  -- STATUS: DELIVERED / RETURNED / CANCELLED
+
+INSERT INTO ORDERS VALUES
+ (1001,1,101,'2026-08-03',2,119.98,'DELIVERED'),
+ (1002,2,102,'2026-08-15',1,199.00,'RETURNED'),
+ (1003,3,104,'2026-09-02',1,120.00,'DELIVERED'),
+ (1004,4,103,'2026-09-10',2,179.00,'DELIVERED'),
+ (1005,5,105,'2026-09-21',4,100.00,'CANCELLED'),
+ (1006,6,102,'2026-10-05',1,199.00,'RETURNED'),
+ (1007,1,104,'2026-10-12',1,120.00,'DELIVERED'),
+ (1008,2,101,'2026-10-20',3,179.97,'DELIVERED'),
+ (1009,3,102,'2026-10-28',1,199.00,'RETURNED'),
+ (1010,4,105,'2026-11-02',2,50.00,'DELIVERED');
+```
+
+### 2.2 Unstructured tables
+
+```sql
+CREATE OR REPLACE TABLE SUPPORT_TICKETS (
+  TICKET_ID INT, CUSTOMER_ID INT, PRODUCT_ID INT, REGION STRING,
+  CREATED_AT DATE, TICKET_TEXT STRING);
+
+INSERT INTO SUPPORT_TICKETS VALUES
+ (1,2,102,'North','2026-08-18','The smart watch battery drains within 4 hours. I want a refund.'),
+ (2,6,102,'North','2026-10-07','Smart watch screen flickers and the strap broke after a week.'),
+ (3,3,102,'South','2026-10-30','Watch does not sync with my Android phone, returning it.'),
+ (4,1,101,'South','2026-08-10','Earbuds are great but the left one is slightly quieter.'),
+ (5,4,103,'West','2026-09-15','Shoes arrived late, delivery took 12 days.'),
+ (6,5,105,'East','2026-09-22','Cancelled the yoga mat order because shipping cost was too high.');
+
+CREATE OR REPLACE TABLE POLICY_DOCS (DOC_ID INT, TITLE STRING, CONTENT STRING);
+
+INSERT INTO POLICY_DOCS VALUES
+ (1,'Return Policy','Items can be returned within 30 days of delivery. Electronics must be in original packaging. Damaged or defective items get a full refund including shipping.'),
+ (2,'Shipping Policy','Standard shipping takes 3-7 business days. Orders above $100 ship free. Express shipping costs $15.'),
+ (3,'Warranty Policy','Electronics carry a 1-year manufacturer warranty covering battery and screen defects. Physical damage is not covered.');
+```
+
+> **Real PDFs?** Load them into a stage and parse with `SNOWFLAKE.CORTEX.PARSE_DOCUMENT` (or `AI_PARSE_DOCUMENT`), then chunk with `SNOWFLAKE.CORTEX.SPLIT_TEXT_RECURSIVE_CHARACTER` before indexing. See section 3.6.
+
+---
+
+## 3. Cortex Search
+
+### 3.1 Concept
+- A managed **search service** over a text column. Snowflake handles embeddings, the index, refreshes and serving.
+- **Hybrid retrieval:** vector (semantic) search plus keyword (lexical) search, followed by **semantic reranking**.
+- Built mainly for **RAG** (Retrieval Augmented Generation): retrieve relevant chunks, then pass them to an LLM to generate a grounded answer.
+- Stays fresh automatically through **TARGET_LAG** (incremental refresh, like dynamic tables).
+- **ATTRIBUTES** columns can be used as **filters** (e.g., region = 'North').
+
+### 3.2 Create the services
+
+```sql
+CREATE OR REPLACE CORTEX SEARCH SERVICE TICKET_SEARCH
+  ON TICKET_TEXT                       -- column that gets searched
+  ATTRIBUTES REGION, PRODUCT_ID        -- filterable columns
+  WAREHOUSE = CORTEX_WH
+  TARGET_LAG = '1 hour'                -- freshness
+  EMBEDDING_MODEL = 'snowflake-arctic-embed-m-v1.5'   -- optional
+AS (
+  SELECT TICKET_ID, TICKET_TEXT, REGION, PRODUCT_ID, CUSTOMER_ID, CREATED_AT
+  FROM SUPPORT_TICKETS
+);
+
+CREATE OR REPLACE CORTEX SEARCH SERVICE POLICY_SEARCH
+  ON CONTENT
+  ATTRIBUTES TITLE
+  WAREHOUSE = CORTEX_WH
+  TARGET_LAG = '1 day'
+AS (SELECT DOC_ID, TITLE, CONTENT FROM POLICY_DOCS);
+
+SHOW CORTEX SEARCH SERVICES;
+DESCRIBE CORTEX SEARCH SERVICE TICKET_SEARCH;
+```
+
+### 3.3 Query it (SQL)
+
+```sql
+-- Semantic query: none of these exact words appear in the tickets
+SELECT PARSE_JSON(
+  SNOWFLAKE.CORTEX.SEARCH_PREVIEW(
+    'CORTEX_DEMO.SHOP.TICKET_SEARCH',
+    '{"query": "wearable device power problems",
+      "columns": ["TICKET_ID","TICKET_TEXT","REGION"],
+      "limit": 3}'
+  ))['results'] AS RESULTS;
+
+-- With a filter
+SELECT PARSE_JSON(
+  SNOWFLAKE.CORTEX.SEARCH_PREVIEW(
+    'CORTEX_DEMO.SHOP.TICKET_SEARCH',
+    '{"query": "watch issues",
+      "columns": ["TICKET_TEXT","REGION"],
+      "filter": {"@eq": {"REGION": "North"}},
+      "limit": 5}'
+  ))['results'] AS RESULTS;
+```
+Filter operators: `@eq`, `@contains` (arrays), `@gte`, `@lte`, `@and`, `@or`, `@not`.
+
+### 3.4 Build RAG: Search + LLM
+
+```sql
+WITH ctx AS (
+  SELECT PARSE_JSON(SNOWFLAKE.CORTEX.SEARCH_PREVIEW(
+    'CORTEX_DEMO.SHOP.POLICY_SEARCH',
+    '{"query":"Can I return a smart watch with a battery defect?","columns":["TITLE","CONTENT"],"limit":3}'
+  ))['results'] AS r
+)
+SELECT SNOWFLAKE.CORTEX.COMPLETE(
+  'claude-3-5-sonnet',   -- or 'mistral-large2', 'llama3.1-70b', etc. (region-dependent)
+  'Answer ONLY using this context. If unknown, say so.\nContext: ' || r::STRING ||
+  '\nQuestion: Can I return a smart watch with a battery defect?'
+) AS ANSWER
+FROM ctx;
+```
+Expected answer: yes. The item is within the 30-day return window, it's defective so the refund is full, and the warranty covers battery defects for 1 year.
+
+### 3.5 Query from Python / REST
+```python
+from snowflake.core import Root
+from snowflake.snowpark import Session
+session = Session.builder.getOrCreate()
+svc = (Root(session).databases["CORTEX_DEMO"].schemas["SHOP"]
+       .cortex_search_services["TICKET_SEARCH"])
+resp = svc.search(query="screen problems", columns=["TICKET_TEXT","REGION"], limit=3)
+print(resp.to_json())
+```
+REST: `POST /api/v2/databases/{db}/schemas/{schema}/cortex-search-services/{name}:query`
+
+### 3.6 PDF pipeline (production pattern)
+```sql
+CREATE OR REPLACE STAGE DOCS_STAGE DIRECTORY = (ENABLE = TRUE) ENCRYPTION = (TYPE='SNOWFLAKE_SSE');
+-- upload PDFs to @DOCS_STAGE via Snowsight
+
+CREATE OR REPLACE TABLE DOC_CHUNKS AS
+WITH parsed AS (
+  SELECT RELATIVE_PATH,
+         SNOWFLAKE.CORTEX.PARSE_DOCUMENT(@DOCS_STAGE, RELATIVE_PATH, {'mode':'LAYOUT'}):content::STRING AS TXT
+  FROM DIRECTORY(@DOCS_STAGE)
+)
+SELECT RELATIVE_PATH, c.value::STRING AS CHUNK
+FROM parsed,
+LATERAL FLATTEN(SNOWFLAKE.CORTEX.SPLIT_TEXT_RECURSIVE_CHARACTER(TXT,'markdown',1500,200)) c;
+-- then CREATE CORTEX SEARCH SERVICE ... ON CHUNK AS (SELECT * FROM DOC_CHUNKS)
+```
+
+### 3.7 More real-world Search scenarios
+| Industry | Use case |
+|---|---|
+| HR | Employee policy chatbot (leave, benefits) |
+| Banking | Search KYC/compliance manuals |
+| Healthcare | Search clinical notes (with governance) |
+| Manufacturing | Search maintenance logs for "similar failure" |
+| Retail | Product catalog semantic search ("comfortable shoes for marathon") |
+| IT | Incident/RCA knowledge base |
+
+---
+
+## 4. Cortex Analyst
+
+### 4.1 Concept
+- **Natural language â†’ SQL** over structured data. It generates the SQL, runs it, and returns the SQL, the results and an explanation.
+- Accuracy comes from a **semantic model** that describes business meaning: tables, dimensions, time dimensions, facts, metrics, relationships, synonyms and **verified queries**.
+- The model is defined as either:
+  - a **Semantic View** (native schema object, recommended), or
+  - a **semantic model YAML file** on a stage (older approach).
+- Accessed through the **REST API** (`/api/v2/cortex/analyst/message`), Snowflake Intelligence, Agents, or Streamlit apps.
+- Asks for clarification when a question is ambiguous and suggests alternative questions.
+
+### 4.2 Create a semantic view
+
+```sql
+CREATE OR REPLACE SEMANTIC VIEW CORTEX_DEMO.SHOP.SALES_SV
+  TABLES (
+    customers AS CORTEX_DEMO.SHOP.CUSTOMERS PRIMARY KEY (CUSTOMER_ID)
+      WITH SYNONYMS = ('clients','buyers') COMMENT = 'Customer master',
+    products  AS CORTEX_DEMO.SHOP.PRODUCTS  PRIMARY KEY (PRODUCT_ID)
+      COMMENT = 'Product catalog',
+    orders    AS CORTEX_DEMO.SHOP.ORDERS    PRIMARY KEY (ORDER_ID)
+      COMMENT = 'One row per order line'
+  )
+  RELATIONSHIPS (
+    orders_to_customers AS orders (CUSTOMER_ID) REFERENCES customers,
+    orders_to_products  AS orders (PRODUCT_ID)  REFERENCES products
+  )
+  FACTS (
+    orders.order_amount AS AMOUNT   COMMENT = 'Order value in USD',
+    orders.order_qty    AS QUANTITY
+  )
+  DIMENSIONS (
+    customers.customer_name AS CUSTOMER_NAME,
+    customers.region        AS REGION  WITH SYNONYMS = ('area','zone'),
+    customers.segment       AS SEGMENT,
+    products.product_name   AS PRODUCT_NAME,
+    products.category       AS CATEGORY,
+    orders.order_date       AS ORDER_DATE,
+    orders.order_month      AS DATE_TRUNC('MONTH', ORDER_DATE),
+    orders.status           AS STATUS  COMMENT = 'DELIVERED, RETURNED or CANCELLED'
+  )
+  METRICS (
+    orders.total_revenue AS SUM(orders.order_amount) WITH SYNONYMS = ('sales','revenue'),
+    orders.order_count   AS COUNT(orders.ORDER_ID),
+    orders.return_count  AS COUNT_IF(orders.STATUS = 'RETURNED'),
+    orders.avg_order_value AS AVG(orders.order_amount)
+  )
+  COMMENT = 'ShopSmart sales semantic view';
+
+SHOW SEMANTIC VIEWS;
+DESCRIBE SEMANTIC VIEW SALES_SV;
+```
+
+### 4.3 Query the semantic view directly with SQL
+```sql
+SELECT * FROM SEMANTIC_VIEW(
+  CORTEX_DEMO.SHOP.SALES_SV
+  DIMENSIONS customers.region
+  METRICS orders.total_revenue, orders.return_count
+) ORDER BY total_revenue DESC;
+```
+
+### 4.4 Ask in natural language (Analyst REST API, Python)
+```python
+import requests, json
+# Inside Snowflake (Streamlit/Notebook) use _snowflake.send_snow_api_request instead.
+resp = requests.post(
+  f"https://{ACCOUNT}.snowflakecomputing.com/api/v2/cortex/analyst/message",
+  headers={"Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json"},
+  json={
+    "messages": [{"role":"user","content":[{"type":"text","text":"Which region has the highest return count?"}]}],
+    "semantic_view": "CORTEX_DEMO.SHOP.SALES_SV"
+    # or "semantic_model_file": "@CORTEX_DEMO.SHOP.MODELS/sales.yaml"
+  })
+print(json.dumps(resp.json(), indent=2))   # contains text + generated SQL
+```
+Try these questions:
+- "Total revenue by month" â†’ time-series SQL
+- "Top 3 products by sales" â†’ ORDER BY / LIMIT
+- "Which region has the most returns?" â†’ North (2 returns)
+- "Revenue from corporate clients in South" â†’ synonym "clients" plus filters
+
+### 4.5 Verified Queries (VQR)
+Add trusted questionâ†’SQL pairs. Analyst uses them as examples and marks answers as verified. In Snowsight: **AI & ML â†’ Cortex Analyst â†’ your view â†’ Verified queries**. You can also review real user questions there and promote them.
+
+### 4.6 Analyst best practices
+- Keep the model focused (one business domain per view).
+- Add **descriptions + synonyms** to dimensions/metrics.
+- Use **sample values** / Cortex Search integration for high-cardinality columns such as product names, so a typo like "smartwatch" still maps to "Smart Watch".
+- Add verified queries for the top 20 business questions.
+- Security: Analyst runs SQL with the **caller's role**, so RBAC, row access policies and masking still apply.
+
+---
+
+## 5. Cortex Agents
+
+### 5.1 Concept
+- An agent is an **orchestration layer**. For each question it:
+  1. **Plans**: breaks the question into sub-tasks.
+  2. **Uses tools**: Cortex Analyst (structured), Cortex Search (unstructured), and custom tools (stored procedures/UDFs, web search, etc.).
+  3. **Reflects**: checks results and decides whether more tool calls are needed.
+  4. **Responds**: combines the results into a final answer with citations, SQL and charts.
+- Created as a **schema object** (`CREATE AGENT`) and used through Snowflake Intelligence, the REST API (`:run`), or your own app.
+- Has instructions (response style, orchestration rules), a model choice, a tool list and tool resources.
+
+### 5.2 Create the agent
+
+```sql
+CREATE OR REPLACE AGENT CORTEX_DEMO.SHOP.SHOPSMART_AGENT
+  COMMENT = 'Sales + support assistant'
+  PROFILE = '{"display_name": "ShopSmart Assistant"}'
+  FROM SPECIFICATION
+$$
+models:
+  orchestration: auto
+
+instructions:
+  response: "Be concise. Show numbers in tables. Cite policy titles when used."
+  orchestration: >
+    Use SalesAnalyst for any revenue, order, return or customer metric question.
+    Use TicketSearch for customer complaints/feedback.
+    Use PolicySearch for return, shipping or warranty rules.
+    For mixed questions, call Analyst first, then Search, then combine.
+  sample_questions:
+    - question: "Which region had the most returns and why?"
+    - question: "Is a smart watch with battery issues covered by warranty?"
+
+tools:
+  - tool_spec:
+      type: cortex_analyst_text_to_sql
+      name: SalesAnalyst
+      description: "Structured sales data: orders, revenue, returns, customers, products."
+  - tool_spec:
+      type: cortex_search
+      name: TicketSearch
+      description: "Free-text customer support tickets and complaints."
+  - tool_spec:
+      type: cortex_search
+      name: PolicySearch
+      description: "Company return, shipping and warranty policies."
+
+tool_resources:
+  SalesAnalyst:
+    semantic_view: CORTEX_DEMO.SHOP.SALES_SV
+    execution_environment:
+      type: warehouse
+      warehouse: CORTEX_WH
+  TicketSearch:
+    name: CORTEX_DEMO.SHOP.TICKET_SEARCH
+    max_results: 5
+    id_column: TICKET_ID
+  PolicySearch:
+    name: CORTEX_DEMO.SHOP.POLICY_SEARCH
+    max_results: 3
+    title_column: TITLE
+    id_column: DOC_ID
+$$;
+
+SHOW AGENTS IN SCHEMA CORTEX_DEMO.SHOP;
+DESCRIBE AGENT CORTEX_DEMO.SHOP.SHOPSMART_AGENT;
+```
+
+### 5.3 Use it
+- **UI:** Snowsight â†’ **AI & ML â†’ Agents** (test) or **Snowflake Intelligence** (business users). To show it in Snowflake Intelligence, add the agent to the account's Snowflake Intelligence object, or create it in the `SNOWFLAKE_INTELLIGENCE.AGENTS` schema, depending on your account version.
+- **REST:**
+```bash
+curl -X POST "https://$ACCOUNT.snowflakecomputing.com/api/v2/databases/CORTEX_DEMO/schemas/SHOP/agents/SHOPSMART_AGENT:run" \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"messages":[{"role":"user","content":[{"type":"text","text":"Which region had the most returns and what are customers complaining about?"}]}]}'
+```
+The response is streamed as server-sent events (thinking, tool_use, tool_result, text, charts).
+
+### 5.4 Walkthrough: what happens for the mixed question
+**Q:** "Which region had the most returns and what are customers complaining about?"
+1. Plan: a structured part (returns by region) and an unstructured part (complaints).
+2. SalesAnalyst â†’ SQL: `COUNT_IF(status='RETURNED') GROUP BY region` â†’ **North = 2**, South = 1.
+3. TicketSearch with filter REGION = North â†’ battery drain, screen flicker, strap broke.
+4. (Optional) PolicySearch â†’ warranty covers battery/screen defects.
+5. Answer: "North has the most returns (2, both Smart Watch). Customers report battery drain and screen flicker, which the 1-year warranty covers."
+
+### 5.5 Custom tools (extend the agent)
+```sql
+CREATE OR REPLACE PROCEDURE CREATE_REFUND_REQUEST(ORDER_ID INT, REASON STRING)
+RETURNS STRING LANGUAGE SQL AS
+$$ BEGIN RETURN 'Refund request created for order ' || :ORDER_ID; END; $$;
+```
+Add it to the spec as `type: generic` with an input schema, and in `tool_resources` point it at the procedure (`type: procedure`, identifier, warehouse). The agent can then **take actions**, not just answer questions.
+
+---
+
+## 6. Comparison Cheat-Sheet
+
+| Aspect | Cortex Search | Cortex Analyst | Cortex Agents |
+|---|---|---|---|
+| Input data | Text | Tables | Both (through tools) |
+| Core tech | Embeddings + keyword + rerank | LLM text-to-SQL + semantic model | LLM orchestration/planning |
+| Object | `CORTEX SEARCH SERVICE` | `SEMANTIC VIEW` / YAML | `AGENT` |
+| Output | Ranked results (chunks) | SQL + result + explanation | Final answer + citations/SQL/charts |
+| Freshness | TARGET_LAG refresh | Live query | Depends on tools |
+| Governance | Owner's rights on the source query; usage grant on the service | Caller's role, RBAC/masking | Caller's role + tool grants |
+| Cost drivers | Warehouse for refresh, serving per GB/month indexed, embedding tokens | LLM per message + warehouse for SQL | LLM tokens + underlying tool costs |
+
+**Decision rule:** a precise number from tables â†’ Analyst. Meaning from text â†’ Search. Both, or multi-step work â†’ Agent.
+
+---
+
+## 7. Security & Governance
+```sql
+CREATE ROLE IF NOT EXISTS SHOP_ANALYST;
+GRANT DATABASE ROLE SNOWFLAKE.CORTEX_USER TO ROLE SHOP_ANALYST;
+GRANT USAGE ON DATABASE CORTEX_DEMO TO ROLE SHOP_ANALYST;
+GRANT USAGE ON SCHEMA CORTEX_DEMO.SHOP TO ROLE SHOP_ANALYST;
+GRANT USAGE ON WAREHOUSE CORTEX_WH TO ROLE SHOP_ANALYST;
+GRANT SELECT ON ALL TABLES IN SCHEMA CORTEX_DEMO.SHOP TO ROLE SHOP_ANALYST;
+GRANT SELECT ON SEMANTIC VIEW CORTEX_DEMO.SHOP.SALES_SV TO ROLE SHOP_ANALYST;
+GRANT USAGE ON CORTEX SEARCH SERVICE CORTEX_DEMO.SHOP.TICKET_SEARCH TO ROLE SHOP_ANALYST;
+GRANT USAGE ON CORTEX SEARCH SERVICE CORTEX_DEMO.SHOP.POLICY_SEARCH TO ROLE SHOP_ANALYST;
+GRANT USAGE ON AGENT CORTEX_DEMO.SHOP.SHOPSMART_AGENT TO ROLE SHOP_ANALYST;
+```
+- Data never leaves Snowflake's governance boundary, and models run inside Snowflake.
+- Restrict which models can be used with the account parameter `CORTEX_MODELS_ALLOWLIST`.
+- Monitor usage and cost with `SNOWFLAKE.ACCOUNT_USAGE` views (e.g., `CORTEX_SEARCH_SERVING_USAGE_HISTORY`, `CORTEX_ANALYST_USAGE_HISTORY`, `METERING_DAILY_HISTORY`), plus AI observability/agent monitoring in Snowsight.
+
+---
+
+## 8. Interview Questions & Answers
+
+### Fundamentals
+1. **What is Snowflake Cortex?**
+   Snowflake's fully managed AI layer. It includes LLM functions (COMPLETE, AI_CLASSIFY, SUMMARIZE, SENTIMENT, TRANSLATE, EXTRACT_ANSWER, AI_* functions), Cortex Search, Cortex Analyst, Cortex Agents, Document AI and fine-tuning. Everything runs inside Snowflake's security perimeter.
+
+2. **Difference between Cortex Search and Cortex Analyst?**
+   Search retrieves relevant **unstructured** text through hybrid semantic + keyword search. Analyst generates **SQL** over **structured** data using a semantic model. Search gives you the most relevant passages. Analyst gives you an exact computed answer.
+
+3. **What is RAG, and how does Cortex Search enable it?**
+   Retrieve relevant context, then let the LLM generate an answer grounded in that context. This reduces hallucination and lets the model use private data. Cortex Search is the managed retrieval layer, and COMPLETE or an Agent is the generation layer.
+
+4. **Why hybrid search instead of only vector search?**
+   Vector search catches meaning (synonyms, paraphrases). Keyword search catches exact terms such as SKUs, error codes and names. Reranking then improves the top results. Together they're more accurate than either one alone.
+
+5. **What is a semantic view / semantic model?**
+   A business-layer definition of tables, relationships, dimensions, facts, metrics, synonyms and verified queries. It tells the LLM what "revenue" means and how tables join, which makes the generated SQL much more accurate and consistent.
+
+6. **What is a Cortex Agent?**
+   An LLM orchestrator that plans, picks tools (Analyst, Search, custom procedures), reflects on the results and returns a combined answer. It handles multi-step questions that span structured and unstructured data.
+
+### Scenario-based
+7. **The CFO asks "revenue last quarter by region" and gets different numbers from different people. How do you fix it?**
+   Define the `total_revenue` metric once in a semantic view, add verified queries, and expose it through Analyst or an Agent. Everyone then gets the same governed definition.
+
+8. **Analyst generates wrong SQL for "smartwatch sales". Why, and how do you fix it?**
+   The literal value doesn't match the stored "Smart Watch". Fix it by adding sample values or synonyms, linking a Cortex Search service to that dimension for value lookup, and adding a verified query.
+
+9. **A support team needs answers from 10,000 PDFs updated daily.**
+   Stage â†’ PARSE_DOCUMENT â†’ SPLIT_TEXT chunking â†’ table â†’ Cortex Search service with TARGET_LAG = '1 day' and attributes for filtering (product, date) â†’ Agent or RAG app with citations.
+
+10. **"Which products have the most returns and why?" Which component?**
+    An Agent. Analyst answers "most returns" and Search answers "why" from tickets. The Agent combines them.
+
+11. **How do you secure it so a regional manager sees only their region?**
+    Put a row access policy on the base tables. Analyst and Agent run as the caller's role, so the policy applies automatically. For Search, use attribute filters, or separate services or views per audience, because the service is built with the owner's rights.
+
+12. **How do you reduce Cortex Search cost?**
+    Index only the needed columns and rows, use a sensible TARGET_LAG, use an X-Small warehouse for refreshes, suspend unused services (`ALTER CORTEX SEARCH SERVICE ... SUSPEND`), and choose an appropriate embedding model.
+
+13. **How do you evaluate quality?**
+    Build a golden question set. For Search, measure recall and precision@k. For Analyst, track SQL accuracy against verified queries. For Agents, use AI observability / TruLens (groundedness, relevance) and track user feedback.
+
+14. **The LLM hallucinates in your RAG app. What steps do you take?**
+    Improve chunking (size and overlap), add filters, increase or decrease `limit`, add a strict prompt ("answer only from context"), return citations, and use a stronger model.
+
+15. **When would you NOT use an Agent?**
+    When a question is single-purpose. A dashboard KPI should use a semantic view or plain SQL, and a pure document lookup should call Search directly. Skipping the agent gives lower latency and cost and is easier to debug.
+
+### Rapid-fire
+- Function to test search in SQL â†’ `SNOWFLAKE.CORTEX.SEARCH_PREVIEW`
+- Role needed for Cortex â†’ `SNOWFLAKE.CORTEX_USER` database role
+- Analyst endpoint â†’ `/api/v2/cortex/analyst/message`
+- Agent run endpoint â†’ `.../agents/{name}:run`
+- Filterable columns in Search â†’ `ATTRIBUTES`
+- Freshness setting â†’ `TARGET_LAG`
+- Business UI for agents â†’ Snowflake Intelligence
+- Models running cross-region â†’ `CORTEX_ENABLED_CROSS_REGION`
+
+---
+
+## 9. Hands-on Practice Plan
+1. Run section 2 (setup).
+2. Create both search services and run 5 different SEARCH_PREVIEW queries, including filters.
+3. Build the RAG query in 3.4 and change the question.
+4. Create SALES_SV, query it with `SEMANTIC_VIEW()`, then try natural-language questions in Snowsight's Cortex Analyst playground.
+5. Add 3 verified queries.
+6. Create the agent and ask the mixed question from 5.4. Open the "thinking"/tool trace to see the orchestration.
+7. Add the refund stored procedure as a custom tool.
+8. Grant access to a new role and test RBAC.
+
+## 10. Cleanup
+```sql
+DROP AGENT IF EXISTS CORTEX_DEMO.SHOP.SHOPSMART_AGENT;
+DROP CORTEX SEARCH SERVICE IF EXISTS CORTEX_DEMO.SHOP.TICKET_SEARCH;
+DROP CORTEX SEARCH SERVICE IF EXISTS CORTEX_DEMO.SHOP.POLICY_SEARCH;
+DROP DATABASE IF EXISTS CORTEX_DEMO;
+DROP WAREHOUSE IF EXISTS CORTEX_WH;
+```
+*
+¶ …Ù 2427ad55aaa021cb32ffd24038fdaff5
+½y
+@Interview Prep/Snowflake Scenarios/Data_Quality_and_DMF_Guide.mdÌx# Snowflake Data Quality & Data Metric Functions (DMF) â€“ Beginner Guide
+
+> Interview prep + hands-on reference. Every section has a real-world scenario and runnable SQL.
+> Edition note: DMFs require **Enterprise Edition or higher**. DMF runs use serverless compute (billed credits).
+
+---
+
+## 1. What is Data Quality in Snowflake?
+
+Data quality = can the business **trust** the data? The common dimensions:
+
+| Dimension | Question | Example DMF |
+| --- | --- | --- |
+| Completeness | Are values missing? | `NULL_COUNT`, `NULL_PERCENT`, `BLANK_COUNT` |
+| Uniqueness | Are there duplicates? | `DUPLICATE_COUNT`, `UNIQUE_COUNT` |
+| Freshness / Timeliness | Is data up to date? | `FRESHNESS`, `DATA_METRIC_SCHEDULE_TIME` |
+| Volume | Did the expected number of rows arrive? | `ROW_COUNT` |
+| Validity | Are values in the allowed set / range? | `ACCEPTED_VALUES`, custom DMFs |
+| Statistics / Distribution | Did values drift? | `AVG`, `MIN`, `MAX`, `STDDEV` |
+| Consistency | Do two tables agree? | `ROW_COUNT_DIFFERENCE`, `REFERENTIAL_INTEGRITY_COUNT`, `SOURCE_TARGET_LAG` |
+
+Snowflake's native tool for this is **Data Metric Functions (DMFs)**. They are part of Snowflake Horizon and appear in the **Data Quality** tab in Snowsight.
+
+---
+
+## 2. What is a DMF?
+
+A **Data Metric Function** is a special function that takes a table (and columns) as input and returns **one number**, the metric.
+
+```
+Table/Columns â”€â”€â–º DMF â”€â”€â–º number (e.g. 42 nulls) â”€â”€â–º stored in results â”€â”€â–º expectation / alert
+```
+
+Two types:
+- **System DMFs**: built-in, live in `SNOWFLAKE.CORE`.
+- **Custom DMFs**: you write them with `CREATE DATA METRIC FUNCTION`.
+
+Lifecycle:
+1. **Set a schedule** on the table (`DATA_METRIC_SCHEDULE`).
+2. **Attach** DMFs to the table/columns.
+3. Snowflake **runs** them serverlessly on the schedule.
+4. **Results** are stored â†’ query them, chart them, add **expectations** and **alerts**.
+
+---
+
+## 3. Setup for the examples
+
+```sql
+CREATE DATABASE IF NOT EXISTS DQ_DEMO;
+CREATE SCHEMA  IF NOT EXISTS DQ_DEMO.SALES;
+USE SCHEMA DQ_DEMO.SALES;
+
+CREATE OR REPLACE TABLE CUSTOMERS (
+  customer_id  NUMBER,
+  email        STRING,
+  country      STRING,
+  created_at   TIMESTAMP_LTZ
+);
+
+CREATE OR REPLACE TABLE ORDERS (
+  order_id     NUMBER,
+  customer_id  NUMBER,
+  status       STRING,
+  amount       NUMBER(10,2),
+  updated_at   TIMESTAMP_LTZ
+);
+
+INSERT INTO CUSTOMERS VALUES
+ (1,'a@x.com','IN',CURRENT_TIMESTAMP()),
+ (2,NULL,'US',CURRENT_TIMESTAMP()),          -- missing email
+ (3,'a@x.com','IN',CURRENT_TIMESTAMP()),     -- duplicate email
+ (4,'bad-email','UK',CURRENT_TIMESTAMP());   -- invalid email
+
+INSERT INTO ORDERS VALUES
+ (101,1,'SHIPPED',250,CURRENT_TIMESTAMP()),
+ (102,2,'PENDING',-10,DATEADD(day,-3,CURRENT_TIMESTAMP())),  -- negative amount, old
+ (103,99,'UNKNOWN',80,CURRENT_TIMESTAMP());                  -- orphan customer, bad status
+```
+
+### Privileges needed (run as ACCOUNTADMIN once)
+```sql
+GRANT EXECUTE DATA METRIC FUNCTION ON ACCOUNT TO ROLE DQ_ENGINEER;
+GRANT DATABASE ROLE SNOWFLAKE.DATA_METRIC_USER TO ROLE DQ_ENGINEER;      -- use system DMFs
+GRANT APPLICATION ROLE SNOWFLAKE.DATA_QUALITY_MONITORING_VIEWER TO ROLE DQ_ENGINEER; -- read results
+-- The role also needs OWNERSHIP of the table to attach DMFs.
+```
+
+---
+
+## 4. Feature 1 â€“ Ad-hoc (one-off) checks
+
+You can call any system DMF directly, without scheduling. This is good for a quick spot check.
+
+```sql
+SELECT SNOWFLAKE.CORE.NULL_COUNT     (SELECT email FROM CUSTOMERS);   -- 1
+SELECT SNOWFLAKE.CORE.DUPLICATE_COUNT(SELECT email FROM CUSTOMERS);   -- 1
+SELECT SNOWFLAKE.CORE.ROW_COUNT      (SELECT * FROM ORDERS);          -- 3
+SELECT SNOWFLAKE.CORE.FRESHNESS      (SELECT updated_at FROM ORDERS); -- seconds since newest row
+```
+
+**Real-time scenario:** A business user says "the dashboard looks wrong". Run these checks before you go any deeper.
+
+---
+
+## 5. Feature 2 â€“ System DMFs catalog
+
+| Category | DMF | Returns |
+| --- | --- | --- |
+| Accuracy / completeness | `NULL_COUNT`, `NULL_PERCENT` | nulls in a column |
+| | `BLANK_COUNT`, `BLANK_PERCENT` | empty / whitespace strings |
+| Uniqueness | `DUPLICATE_COUNT` | duplicated non-null values |
+| | `UNIQUE_COUNT` | distinct non-null values |
+| Volume | `ROW_COUNT` | rows in the table |
+| Freshness | `FRESHNESS` | seconds since the newest timestamp (or last DML with `ON ()`) |
+| | `DATA_METRIC_SCHEDULE_TIME` | used for custom freshness logic |
+| Statistics | `AVG`, `MIN`, `MAX`, `STDDEV` | numeric distribution |
+| Validity | `ACCEPTED_VALUES` | rows NOT in the allowed list |
+| Two-table | `ROW_COUNT_DIFFERENCE`, `REFERENTIAL_INTEGRITY_COUNT`, `SOURCE_TARGET_LAG` | parity, orphans, lag between tables |
+
+Newer system DMFs are added regularly. To list what your account has:
+```sql
+SHOW DATA METRIC FUNCTIONS IN SCHEMA SNOWFLAKE.CORE;
+```
+
+---
+
+## 6. Feature 3 â€“ Scheduling (`DATA_METRIC_SCHEDULE`)
+
+The schedule is set **per table** and applies to **all** DMFs attached to that table.
+
+```sql
+ALTER TABLE ORDERS SET DATA_METRIC_SCHEDULE = '5 MINUTE';              -- interval (5,15,30,60,720,1440 min)
+ALTER TABLE ORDERS SET DATA_METRIC_SCHEDULE = 'USING CRON 0 6 * * * UTC'; -- daily 6 AM UTC
+ALTER TABLE ORDERS SET DATA_METRIC_SCHEDULE = 'TRIGGER_ON_CHANGES';    -- run when DML changes the table
+
+SHOW PARAMETERS LIKE 'DATA_METRIC_SCHEDULE' IN TABLE ORDERS;
+```
+
+**Scenario:** Your ETL loads at 5 AM, so you schedule the checks with CRON at 6 AM. A table that streams data in all day suits `TRIGGER_ON_CHANGES`.
+
+---
+
+## 7. Feature 4 â€“ Attaching / detaching DMFs
+
+```sql
+ALTER TABLE CUSTOMERS
+  ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.NULL_COUNT      ON (email),
+  ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.DUPLICATE_COUNT ON (email);
+
+ALTER TABLE ORDERS
+  ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.FRESHNESS ON (updated_at),
+  ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.ROW_COUNT ON ();
+
+-- See what is attached
+SELECT * FROM TABLE(INFORMATION_SCHEMA.DATA_METRIC_FUNCTION_REFERENCES(
+  REF_ENTITY_NAME => 'DQ_DEMO.SALES.ORDERS', REF_ENTITY_DOMAIN => 'TABLE'));
+
+-- Pause / resume / remove
+ALTER TABLE ORDERS MODIFY DATA METRIC FUNCTION SNOWFLAKE.CORE.ROW_COUNT ON () SUSPEND;
+ALTER TABLE ORDERS MODIFY DATA METRIC FUNCTION SNOWFLAKE.CORE.ROW_COUNT ON () RESUME;
+ALTER TABLE ORDERS DROP   DATA METRIC FUNCTION SNOWFLAKE.CORE.ROW_COUNT ON ();
+```
+
+DMFs can be attached to tables, views, materialized views, dynamic tables, external and Iceberg tables.
+
+---
+
+## 8. Feature 5 â€“ Data freshness (deep dive)
+
+```sql
+-- Column based: age of the newest updated_at
+ALTER TABLE ORDERS ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.FRESHNESS ON (updated_at);
+
+-- Table based: time since the last DML (no timestamp column needed)
+ALTER TABLE CUSTOMERS ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.FRESHNESS ON ();
+```
+
+Quick freshness without DMFs (metadata):
+```sql
+SELECT table_name, last_altered, DATEDIFF('hour', last_altered, CURRENT_TIMESTAMP()) AS hours_old
+FROM DQ_DEMO.INFORMATION_SCHEMA.TABLES
+WHERE table_schema = 'SALES';
+```
+`LAST_ALTERED` also changes on DDL, so the DMF is more reliable.
+
+**Scenario:** The finance report SLA says the orders table must be less than 1 hour old. Attach `FRESHNESS` and add an expectation `VALUE < 3600` (see section 11).
+
+---
+
+## 9. Feature 6 â€“ Custom DMFs
+
+Write your own business rules. A custom DMF must return a NUMBER.
+
+```sql
+-- Invalid email count
+CREATE OR REPLACE DATA METRIC FUNCTION DQ_DEMO.SALES.INVALID_EMAIL_COUNT(
+  t TABLE(email STRING))
+RETURNS NUMBER AS
+$$
+  SELECT COUNT_IF(NOT REGEXP_LIKE(email, '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')) FROM t
+$$;
+
+-- Negative amount count
+CREATE OR REPLACE DATA METRIC FUNCTION DQ_DEMO.SALES.NEGATIVE_AMOUNT_COUNT(
+  t TABLE(amount NUMBER))
+RETURNS NUMBER AS
+$$ SELECT COUNT_IF(amount < 0) FROM t $$;
+
+ALTER TABLE CUSTOMERS ADD DATA METRIC FUNCTION DQ_DEMO.SALES.INVALID_EMAIL_COUNT ON (email);
+ALTER TABLE ORDERS    ADD DATA METRIC FUNCTION DQ_DEMO.SALES.NEGATIVE_AMOUNT_COUNT ON (amount);
+```
+
+**Scenario:** An e-commerce company wants zero refunds booked as negative sales, so they add a custom DMF for it.
+
+---
+
+## 10. Feature 7 â€“ Validity, referential integrity & two-table checks
+
+```sql
+-- Allowed status values (counts rows NOT in list)
+ALTER TABLE ORDERS ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.ACCEPTED_VALUES
+  ON (status, status -> status IN ('PENDING','SHIPPED','DELIVERED','CANCELLED'));
+
+-- Orphan orders: customer_id not present in CUSTOMERS
+ALTER TABLE ORDERS ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.REFERENTIAL_INTEGRITY_COUNT
+  ON (customer_id, TABLE(DQ_DEMO.SALES.CUSTOMERS(customer_id)));
+```
+
+Custom two-table DMF (works on any account):
+```sql
+CREATE OR REPLACE DATA METRIC FUNCTION DQ_DEMO.SALES.ORPHAN_COUNT(
+  child TABLE(cid NUMBER), parent TABLE(pid NUMBER))
+RETURNS NUMBER AS
+$$ SELECT COUNT(*) FROM child WHERE cid NOT IN (SELECT pid FROM parent) $$;
+```
+
+**Scenario:** After a migration, you need to prove that silver â‡„ bronze row counts match (`ROW_COUNT_DIFFERENCE`), and that silver isn't falling behind (`SOURCE_TARGET_LAG`). Check `SHOW DATA METRIC FUNCTIONS IN SCHEMA SNOWFLAKE.CORE` to confirm these exist in your account.
+
+---
+
+## 11. Feature 8 â€“ Expectations (pass / fail)
+
+An expectation turns a number into a pass or fail result.
+
+```sql
+ALTER TABLE ORDERS MODIFY DATA METRIC FUNCTION SNOWFLAKE.CORE.FRESHNESS ON (updated_at)
+  ADD EXPECTATION fresh_within_1h (VALUE < 3600);
+
+ALTER TABLE CUSTOMERS MODIFY DATA METRIC FUNCTION SNOWFLAKE.CORE.NULL_COUNT ON (email)
+  ADD EXPECTATION no_null_email (VALUE = 0);
+
+-- Check expectations ad hoc
+SELECT * FROM TABLE(SYSTEM$EVALUATE_DATA_QUALITY_EXPECTATIONS(
+  REF_ENTITY_NAME => 'DQ_DEMO.SALES.ORDERS'));
+```
+
+---
+
+## 12. Feature 9 â€“ Viewing results
+
+```sql
+-- Near real-time (local, per table)
+SELECT measurement_time, metric_name, argument_names, value
+FROM TABLE(SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_RESULTS(
+  REF_ENTITY_NAME => 'DQ_DEMO.SALES.ORDERS', REF_ENTITY_DOMAIN => 'TABLE'))
+ORDER BY measurement_time DESC;
+
+-- Account-wide history (latency up to a few hours)
+SELECT * FROM SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_RESULTS
+WHERE table_name = 'ORDERS' ORDER BY measurement_time DESC;
+
+-- Cost of DMFs
+SELECT * FROM SNOWFLAKE.ACCOUNT_USAGE.DATA_QUALITY_MONITORING_USAGE_HISTORY
+ORDER BY start_time DESC;
+```
+In Snowsight: **Catalog â†’ table â†’ Data Quality tab**. This shows charts, expectation status and trends.
+
+---
+
+## 13. Feature 10 â€“ Finding the bad rows (`SYSTEM$DATA_METRIC_SCAN`)
+
+When a metric fails, this function returns the rows that caused it:
+```sql
+SELECT * FROM TABLE(SYSTEM$DATA_METRIC_SCAN(
+  REF_ENTITY_NAME => 'DQ_DEMO.SALES.CUSTOMERS',
+  METRIC_NAME     => 'SNOWFLAKE.CORE.NULL_COUNT',
+  ARGUMENT_NAME   => 'email'));
+```
+This works for the row-level system DMFs (NULL, BLANK, DUPLICATE, ACCEPTED_VALUES â€¦).
+
+---
+
+## 14. Feature 11 â€“ Alerts & notifications
+
+**Option A â€“ built-in DQ notifications** (Snowsight, Data Quality tab â†’ notifications). Sends email or webhook (Slack/Teams) when an expectation fails.
+
+**Option B â€“ Snowflake ALERT** (works everywhere):
+```sql
+CREATE NOTIFICATION INTEGRATION dq_email TYPE = EMAIL ENABLED = TRUE
+  ALLOWED_RECIPIENTS = ('me@company.com');
+
+CREATE OR REPLACE ALERT DQ_DEMO.SALES.ORDERS_STALE_ALERT
+  WAREHOUSE = COMPUTE_WH
+  SCHEDULE  = '60 MINUTE'
+  IF (EXISTS (
+     SELECT 1 FROM SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_RESULTS
+     WHERE table_name='ORDERS' AND metric_name='FRESHNESS'
+       AND value > 3600
+       AND measurement_time > DATEADD('hour',-1,CURRENT_TIMESTAMP())))
+  THEN CALL SYSTEM$SEND_EMAIL('dq_email','me@company.com',
+         'ORDERS is stale','Freshness > 1 hour, check the pipeline.');
+
+ALTER ALERT DQ_DEMO.SALES.ORDERS_STALE_ALERT RESUME;
+```
+
+---
+
+## 15. Feature 12 â€“ Circuit breaker (stop the pipeline on bad data)
+
+Run the DQ check **before** the downstream load. If it fails, raise an error so the task graph stops.
+
+```sql
+CREATE OR REPLACE TASK DQ_DEMO.SALES.DQ_GATE
+  WAREHOUSE = COMPUTE_WH
+  SCHEDULE  = 'USING CRON 0 6 * * * UTC'
+AS
+EXECUTE IMMEDIATE $$
+BEGIN
+  LET bad NUMBER := (SELECT SNOWFLAKE.CORE.NULL_COUNT(SELECT customer_id FROM DQ_DEMO.SALES.ORDERS));
+  IF (bad > 0) THEN
+    RAISE STATEMENT_ERROR;  -- child tasks (gold load) will not run
+  END IF;
+END;
+$$;
+
+CREATE OR REPLACE TASK DQ_DEMO.SALES.LOAD_GOLD
+  WAREHOUSE = COMPUTE_WH AFTER DQ_DEMO.SALES.DQ_GATE
+AS INSERT INTO ... ;
+```
+
+---
+
+## 16. Feature 13 â€“ Schema-level & create-time attachment
+
+```sql
+-- Attach while creating the table (monitoring starts from day 1)
+CREATE OR REPLACE TABLE PAYMENTS (id NUMBER, paid_at TIMESTAMP_LTZ)
+  DATA_METRIC_SCHEDULE = '60 MINUTE'
+  WITH DATA METRIC FUNCTION SNOWFLAKE.CORE.FRESHNESS ON (paid_at);
+
+-- Default schedule for every table in a schema
+ALTER SCHEMA DQ_DEMO.SALES SET DATA_METRIC_SCHEDULE = 'TRIGGER_ON_CHANGES';
+```
+Check the current docs for the exact `WITH DATA METRIC FUNCTION` syntax in your release.
+
+---
+
+## 17. Feature 14 â€“ Anomaly detection
+
+Snowsight can learn the normal pattern for `ROW_COUNT` / `FRESHNESS` and flag unusual values (e.g. 10x fewer rows on a Monday) without you setting fixed thresholds. Enable it from the table's Data Quality tab. Availability depends on your account and release.
+
+---
+
+## 18. Comparing tables (migration validation)
+
+DMFs give you single numbers. To find the actual rows that differ, compare the tables:
+```sql
+-- rows in source not in target
+SELECT * FROM SRC.ORDERS MINUS SELECT * FROM TGT.ORDERS;
+-- quick fingerprint
+SELECT HASH_AGG(*) FROM SRC.ORDERS;  SELECT HASH_AGG(*) FROM TGT.ORDERS;
+```
+
+---
+
+## 19. Best practices
+
+1. Start with **ROW_COUNT + FRESHNESS** on your most-queried tables.
+2. Add **NULL_COUNT / DUPLICATE_COUNT** on primary and business keys.
+3. Schedule checks **after** loads (CRON) and avoid running every minute on big tables, because each run costs credits.
+4. Always pair a metric with an **expectation** and a **notification**. A number nobody looks at doesn't help.
+5. Use **circuit breakers** before gold/reporting layers.
+6. Keep custom DMFs in a dedicated `GOVERNANCE.DQ` schema and grant usage to them.
+7. Monitor DMF cost via `DATA_QUALITY_MONITORING_USAGE_HISTORY`.
+
+---
+
+## 20. Interview Q&A
+
+| Question | Short answer |
+| --- | --- |
+| What is a DMF? | A function that returns a quality metric (a number) for a table/column. It runs serverlessly on a schedule. |
+| System vs custom DMF? | System DMFs are built into `SNOWFLAKE.CORE`. Custom DMFs are created with `CREATE DATA METRIC FUNCTION` for business rules. |
+| How is a DMF scheduled? | With the table parameter `DATA_METRIC_SCHEDULE`: an interval, a CRON or `TRIGGER_ON_CHANGES`. It is shared by all DMFs on that table. |
+| Where are results stored? | `SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_RESULTS` (a view, plus a table function for near real-time). |
+| How do you check freshness? | `SNOWFLAKE.CORE.FRESHNESS` on a timestamp column, or `ON ()` for the last DML, with an expectation like `VALUE < 3600`. |
+| How do you find the failing rows? | `SYSTEM$DATA_METRIC_SCAN`. |
+| How do you alert? | DQ notifications, or `CREATE ALERT` plus `SYSTEM$SEND_EMAIL` / a webhook. |
+| Who pays? | Serverless compute, shown in `DATA_QUALITY_MONITORING_USAGE_HISTORY`. |
+| Edition? | Enterprise or higher. |
+| How do you stop bad data reaching reports? | A circuit breaker task that raises an error, so dependent tasks don't run. |
+
+---
+
+## 21. Cleanup
+```sql
+DROP DATABASE IF EXISTS DQ_DEMO;
+```
+*
+¶ …Ù 94d5f93917392e51c5c1ec33a05be3eb
+­ø
+EInterview Prep/Snowflake Scenarios/Snowflake_CoWork_Complete_Guide.md¶÷# Snowflake CoWork: Complete Beginner's Guide
+
+All features and options, plus how CoWork compares with Cortex Agents and Cortex Code (CoCo)
+
+Prepared: November 24, 2026. Source: Snowflake documentation (docs.snowflake.com). Feature status (GA / Preview) reflects the documentation at the time of writing.
+
+## 1. What is Snowflake CoWork?
+
+Snowflake CoWork is a ready-to-use agentic application with a conversational interface that helps business users discover and act on insights. You ask questions in plain English about your structured data (tables) and unstructured data (documents), and AI "data agents" do four things:
+
+- Understand the question
+- Perform the analysis
+- Generate trusted insights
+- Take action
+
+The goal is to move beyond stale dashboards and rigid reports, so users can find answers on their own with full traceability while all Snowflake security and governance rules still apply.
+
+**Note:** *Older Snowflake material calls this product "Snowflake Intelligence". SQL objects still use that name, for example CREATE SNOWFLAKE INTELLIGENCE and the SNOWFLAKE_INTELLIGENCE database.*
+
+### Key capabilities at a glance
+
+| Capability | What it gives you |
+|---|---|
+| Natural language chat | Ask questions in plain language and get deep insights |
+| Unified data access | Structured and unstructured enterprise data in one conversation |
+| Trustworthy answers | Traceability to source data and SQL; data teams can add Verified Answers |
+| Built-in visualization | Automatic charts (most Vega-Lite types) and interactive maps (Preview) |
+| Deep Research | Multi-step investigation that produces a structured, cited report |
+| Extended thinking | More thorough reasoning for complex questions |
+| File upload | Attach PDFs, spreadsheets, decks, images and more as context |
+| Artifacts | Save charts, tables and maps; share conversations as snapshots |
+| Document generation | Create PDF, Word, PowerPoint and HTML outputs |
+| Automations | Recurring reports emailed to you (hourly to monthly) |
+| User skills | Reusable workflows you run with /skill-name |
+| User memory | Remembers preferences you ask it to save |
+| Profiles | Per-team experiences that route questions to the right agent |
+| Governance | Inherits RBAC, row access policies and masking policies |
+| Admin control | IdP integration, CoWork-only users, private connectivity, budgets |
+| Mobile | iOS app with the same features as the web app |
+
+## 2. How it works (architecture)
+
+CoWork is powered by the Cortex Agent API. Each question flows through these steps:
+
+1. User input: you type a question, for example "How are Q4 sales trending?"
+2. Cortex Agent API: the question goes to a Cortex Agent, an AI model connected to semantic views, search services and tools.
+3. Orchestration: an LLM (the orchestrator) works out what you mean, picks tools, and plans the steps. It may use one tool, chain several, or decide the question is out of scope.
+4. Tool execution: the selected tools run.
+5. Reflection and response: the orchestrator reviews the results and returns an answer with summaries, tables or charts.
+
+### Tool types an agent can use
+
+| Tool | Data type | What it does |
+|---|---|---|
+| Cortex Analyst | Structured | Turns natural language into SQL over semantic views |
+| Cortex Search | Unstructured | Searches documents and text (RAG and enterprise search); optional analytical search for counts, lists and trends |
+| Custom tools | Any | Runs UDFs or stored procedures for custom business logic or actions |
+| Code execution (sandbox) | Any | Needed for document generation and for skills that run scripts |
+| Web search | External | Optional; Deep Research can also search the web |
+| MCP connectors | External apps | Connectors configured on profiles or agents (for example CRM) |
+
+## 3. Getting access and opening CoWork
+
+### Ways to open CoWork
+
+| Method | How |
+|---|---|
+| Standard URL | https://ai.snowflake.com |
+| Private connectivity | https://si-<org-acct>.privatelink.snowflakecomputing.com |
+| Direct link to an agent | Snowsight > AI & ML > Agents > select agent > Preview in Snowflake CoWork > copy URL |
+| Mobile | Snowflake CoWork app for iOS (App Store) |
+
+### What you need as a user
+
+- A default role and a default warehouse. CoWork starts your session with them; you can switch later.
+- USAGE on the agent, plus its database and schema.
+- Access to what the agent's tools use: SELECT on tables behind semantic views, USAGE on semantic views and Cortex Search services, USAGE on custom tool procedures or functions, and READ on stages to open cited documents.
+- The CORTEX_USER role (granted to PUBLIC by default) or the narrower SNOWFLAKE.CORTEX_AGENT_USER database role.
+- A verified email address, if you want automation emails.
+
+## 4. Chatting with your data (the basics)
+
+- Ask questions in plain language, for example: "What product sold the most units last month?" or "Show me the sales trend for the last year."
+- The agent decides whether to show a chart or a table. Trends and comparisons become charts; detailed lookups become tables.
+- Every answer is traceable. You can see the SQL and source data, and citations link to documents. PDFs can open in the in-app viewer when the search tool is configured with a stage path.
+- Tables can be sorted, filtered, searched and resized without asking a new question. In explorer mode, charts and tables stay in sync.
+- You can switch between agents in the same thread and keep the context.
+- Use @ to tag a specific agent; with profiles, only agents in that profile can be tagged.
+- You can rate responses with feedback, which admins see in agent monitoring.
+- Data teams can add Verified Answers (verified queries) so common questions get trusted, consistent, fast answers. An exact match runs the validated SQL directly.
+
+### Tips for good questions
+
+- Be specific about the format and style you want; vague prompts cause inconsistent answers.
+- Rolling windows such as "last 30 days" are recalculated each run. Give fixed dates for a fixed period.
+- Very long threads lose early context; start a new thread for a new topic.
+
+## 5. Chat modes: Extended thinking and Deep Research
+
+### Extended thinking
+
+By default, agents balance speed and quality. Turn on extended thinking in the chat window to make the agent more thorough: it validates SQL logic, joins and access controls before running anything. It takes longer and uses more tokens. The setting stays on until you turn it off.
+
+### Deep Research
+
+An investigation mode for complex, open-ended "why" questions:
+
+- Start it from the + button in the message bar > Deep Research.
+- It splits the question into sub-investigations, runs them in parallel across structured and unstructured data, and combines the results into a structured report.
+- Every claim traces back to its source data and queries.
+- A run can take up to 10 minutes. The report stays in context, so follow-ups such as "break that down by region" run as normal chat turns.
+- If the agent has web search enabled, it also researches the web and cites web sources. Web research runs separately and has no access to your data.
+- Example questions: "Why has forecast accuracy been declining?" or "Which customer segments show early churn signals?"
+- For quick lookups, the standard chat is faster.
+
+|  | Standard chat | Extended thinking | Deep Research |
+|---|---|---|---|
+| Best for | Quick metrics, lookups, follow-ups | Complex single answers | Open-ended 'why' investigations |
+| How | Default | Toggle in chat window | + menu > Deep Research |
+| Speed | Fastest | Slower | Up to ~10 minutes |
+| Output | Answer, chart or table | More carefully checked answer | Structured, cited report |
+
+**Note:** *You can combine them: turn on extended thinking during a Deep Research run.*
+
+## 6. File upload (zero setup)
+
+Attach files in the chat to give the agent extra context.
+
+| Category | Supported file types |
+|---|---|
+| Documents | .pdf, .txt, .md, .docx, .doc |
+| Spreadsheets | .xlsx, .xls, .csv |
+| Presentations | .pptx |
+| Code and data | .json |
+| Images | .png, .jpg, .jpeg, .gif, .svg, .bmp, .tiff, .tif, .webp, .heic, .heif |
+
+- Limits: each file must be under 50 MB, with up to 5 files.
+- Files are saved to your personal user stage and are available within the same thread.
+- Files are deleted automatically when the thread is deleted or expires.
+- Complex processing may use your default warehouse to run Snowpark code.
+- Uploads are treated as customer data under normal governance.
+
+## 7. Charts and visualizations
+
+CoWork supports most Vega-Lite chart types:
+
+- Bar, line, pie and scatter (these four also have a manual chart editor)
+- Area charts, heatmaps and box plots
+- Dual-axis and layered charts (for example, bars plus a line)
+- Faceted charts and small multiples
+- Error bars and error bands
+- Text annotations
+
+For any other change, just ask in chat, for example "make it a stacked area chart".
+
+### Chart customization (Preview), for agent builders
+
+| Level | Where to configure | Use it for |
+|---|---|---|
+| Agent level | <chart_customization> block in instructions.orchestration | Brand palette, fonts, background, number and currency defaults |
+| Semantic view level | <chart_customization> in module_custom_instructions.sql_generation | Per-column colors, domain chart-type rules, overriding agent defaults |
+
+- **vega_template:** a partial Vega-Lite JSON that is always merged into every chart. It is deterministic.
+- **Free-text instructions:** guidance such as "Prefer horizontal bars for ranked data". The model tries to follow it but it isn't guaranteed.
+- **Precedence:** the agent template is applied first, then the semantic view template; the semantic view wins conflicts.
+- **Caution:** templates affect every chart. Don't force "mark" or column-specific colors at agent level. Test templates in the Vega Editor.
+
+## 8. Geospatial maps (Preview)
+
+When a result has locations or geometry, CoWork can draw an interactive map instead of a chart.
+
+| Layer type | Used for | Source columns |
+|---|---|---|
+| Points (lat/lon) | Stores, sites, addresses | Latitude and longitude columns |
+| H3 hexagons | Density, heatmaps, aggregates over area | H3 cell IDs (for example from H3_LATLNG_TO_CELL_STRING) |
+| GeoJSON | Lines and region polygons (ZIP codes, territories, routes) | GEOGRAPHY or GEOMETRY columns |
+
+- Example prompts: "Show store locations on a map colored by revenue", "Map delivery density as hexagons".
+- Pan, zoom, open Explore, and ask follow-ups such as "switch that to H3".
+- Maps can be saved and shared like charts.
+- Limitations: chart customization and the chart editor don't apply to maps; there's no PNG export (CSV export is available); snapshot-only maps don't refresh.
+
+## 9. Artifacts: save, refresh and share
+
+| Artifact type | Contains | Refreshes? |
+|---|---|---|
+| Chart artifact | A saved chart, table or map, plus its SQL query | Yes; reruns SQL with the viewer's credentials |
+| Thread artifact | A snapshot of a whole conversation | No; fixed snapshot |
+
+### Using artifacts
+
+- Save: select Save on any chart, table or map result.
+- Artifacts hub: the Saved tab (yours) and Shared with me (opened through links).
+- Auto-refresh happens when you view an artifact more than 12 hours after your last view; you can also refresh manually.
+- Each viewer sees data under their own permissions, so different people may see different numbers.
+- Ask follow-up questions on a saved artifact. This starts a new private conversation and leaves the original alone.
+- Share a conversation with the sharing control to create a Thread artifact link.
+- Review threads for sensitive content before sharing; recipients see saved content even without source access.
+- Admins can turn off sharing for the whole account.
+
+### Lifecycle
+
+- Saved charts, tables and maps last until you delete them, even if the source thread is deleted.
+- Shared threads are deleted when the source conversation is deleted, including through retention.
+- If you lose access to the source data, refresh stops but the last snapshot stays visible.
+- There are no folders or labels; each artifact is a single result tile.
+
+## 10. Document generation
+
+Turn an analysis into a file you can view inline in CoWork.
+
+| Format | File type | Typical use |
+|---|---|---|
+| PDF | .pdf | Written brief, summary or report |
+| Word | .docx | Written report or brief |
+| PowerPoint | .pptx | Presentation deck with slides and talking points |
+| HTML | .html | Formatted report viewed inline |
+
+- Example prompt: "Create a PowerPoint deck that summarizes Q4 pipeline risk by region for the leadership review."
+- To match your branding, attach a .pptx template and ask CoWork to use it.
+- You can attach a PDF as a reference; the layout isn't guaranteed to match exactly.
+- You can customize the behavior with a user skill or an agent skill; these take precedence over the built-in behavior.
+- Prerequisite: the agent must have the code execution tool enabled; ask your admin if generation fails.
+
+## 11. Automations (scheduled reports)
+
+An automation subscribes you to a question. On each run, CoWork re-runs the question against the latest data and emails you the results.
+
+### Create an automation
+
+- **From a conversation:** ask a question, then accept CoWork's suggestion ("Want me to send it every Monday at 9 AM?") or say "Send me this report every Monday".
+- **From the Automations tab:** Create automation > From a conversation or Manually, then set Name, Instructions and Frequency (hourly, daily, weekly or monthly).
+
+### Manage automations conversationally
+
+| To do this | Say something like |
+|---|---|
+| List | "What automations do I have?" |
+| Reschedule | "Change my Monday report to 7 AM instead" |
+| Pause | "Pause the quarterly review report" |
+| Resume | "Resume the quarterly review report" |
+| Delete | "Delete my weekly demand forecast report" |
+
+- Each email contains a summary, key metrics, and a link that opens the full report as a thread where you can ask follow-ups.
+- Each run creates a new thread. Run history is kept for 60 days.
+- Forwarded links don't work for recipients; use Share to send a snapshot instead.
+- Automations run with caller's rights (your role and warehouse), so all policies apply.
+- Results are encrypted at rest (including Tri-Secret Secure) and every run is logged in Account Usage.
+- Cost: uses your compute, billed as standard Snowflake tasks. The fastest schedule is once per hour.
+- Requires a verified email. Admins can also verify a whole email domain with a DNS TXT record.
+- On by default, through EXECUTE AGENT TASK granted to PUBLIC. Admins can revoke it (see section 23).
+
+## 12. User skills
+
+A user skill packages a repeatable workflow (steps, data sources, output style) so you can run it again on demand.
+
+### Create a skill
+
+- **Conversationally:** "Create a skill that prepares me for a customer meeting: pull account health, risks, recent Slack and email threads, and build a PowerPoint."
+- **From the UI:** + menu > Skills > Create new. A guided interview asks for a name (kebab-case), purpose, triggers, and the tools to use.
+- **Upload:** Capabilities > Skills > upload a skill folder.
+
+### Run a skill
+
+- **Explicitly:** type /skill-name plus optional context (for example /prepare-for-customer-meeting Acme Corp), or pick it from the + menu or Capabilities > Skills.
+- **Implicitly:** describe what you need. CoWork matches your request to the skill's name and description and runs it.
+- Manage skills by asking "What skills do I have?", "Update my meeting prep skill to include NPS" or "Delete ... skill", or use Capabilities > Skills.
+- Skills are private to you and run with caller's rights.
+- Agent skills (developer-written SKILL.md packages attached to an agent) also appear in the / menu with agent badges.
+- Limitations: skills that run scripts need the code execution tool, and a skill can only use tools the agent already has.
+
+## 13. User memory
+
+- Ask CoWork to remember preferences, for example "Remember that I prefer concise answers".
+- Memory applies only in CoWork, not to direct Cortex Agent API calls.
+- Turn it off with Settings > Memories > Reference saved memories. This doesn't delete saved memories.
+
+## 14. Profiles and agent routing (Preview)
+
+A profile defines what CoWork looks like for one group of users: which agents it can reach, the instructions that decide which agent answers, and its own skills and connectors. Users don't pick an agent; the profile routes each question to the best one.
+
+- Typical layouts: one profile for everyone (start here) or one per function (Sales, Finance, Legal, General).
+- Access is controlled by granting USAGE on the profile. Users with access to only one profile see no picker; users with several pick one from the account menu.
+- A profile controls routing, not data access. RBAC, row access and masking still decide what each user sees.
+- Capabilities (web search, code execution, skills, MCP) are configured separately on profiles and agents; the account-level setting overrides both.
+- Technically, a profile is a Cortex Agent with an agent_router tool, stored in SNOWFLAKE_INTELLIGENCE.PROFILES by default.
+- Set up through CoWork Admin or SQL. Accounts currently using a single "Main Agent" can migrate.
+- Evaluate routing with Cortex Agent evaluations, using tool selection accuracy (TSA) and tool execution accuracy (TEA).
+- Roles: the CoWork admin owns the object and grants access; profile owners manage the contents; the account admin creates the roles, often mapped to identity provider groups through SCIM.
+
+## 15. Mobile app (iOS)
+
+Available on the App Store, with the same features as the web app: chat, agents, file and image attachments, voice input, citations, and role and warehouse selection.
+
+## 16. Security and governance
+
+- Every query runs with the user's own credentials, so RBAC, row access policies and masking policies always apply.
+- Automations and skills use caller's rights, with no elevated permissions.
+- Unsafe generated SQL is blocked rather than run (error 370001).
+- Uploaded files are stored as governed customer data on your personal stage.
+- Users can be limited to CoWork only: ALTER USER ... SET ALLOWED_INTERFACES = (SNOWFLAKE_INTELLIGENCE), or the SCIM attribute allowedInterfaces.
+- Sign-in can go through your identity provider using LOGIN_IDP_REDIRECT, and AWS PrivateLink and Azure Private Link are supported.
+- Admins can turn off account-wide sharing of artifacts and chats.
+
+## 17. Administration and setup
+
+### Customize the interface
+
+Snowsight > AI & ML > Agents > Open settings > Snowflake CoWork section:
+
+- Display name
+- Welcome message
+- Color theme (a custom hex primary color)
+- Full-length logo and compact logo (the compact logo is also the browser tab icon)
+
+### The Snowflake CoWork object
+
+- An account-level object (one per account) that holds the curated list of agents and profiles users see.
+- Created automatically when you first save CoWork settings (named SNOWFLAKE_INTELLIGENCE_OBJECT_DEFAULT), or with SQL.
+- If the object exists, agents must be added to it to appear in CoWork; otherwise they're reachable only by direct link.
+- Without an object, users see every agent they have access to.
+- Managing visibility with the SNOWFLAKE_INTELLIGENCE.AGENTS schema is deprecated; migrate to the object.
+
+### Privileges
+
+| Privilege | On | Allows |
+|---|---|---|
+| CREATE SNOWFLAKE INTELLIGENCE | Account | Creating the CoWork object (ACCOUNTADMIN by default) |
+| USAGE | CoWork object | Seeing the agent list and configuration |
+| MODIFY | CoWork object | Adding or removing agents and changing settings |
+| CREATE AGENT | Schema | Building agents |
+| USAGE | Agent | Chatting with the agent |
+| EXECUTE AGENT TASK | Account | Using automations (granted to PUBLIC by default) |
+
+### Monitoring
+
+Agent logs (prompts, responses, errors, traces with step timings) and user feedback are available in Snowsight agent monitoring.
+
+## 18. Building agents for CoWork
+
+You can build agents in Snowsight (AI & ML > Agents > Create agent), with SQL (CREATE AGENT ... FROM SPECIFICATION), or through the Agent Object REST API. An agent consists of a model (the orchestrator), instructions, tools, and the resources those tools use.
+
+### Best practices
+
+- Scope each agent narrowly to one high-value use case, then reuse the pattern for others.
+- Give each agent only the tools it needs: Cortex Analyst for structured data, Cortex Search for unstructured data, custom tools for anything else.
+- Write clear tool descriptions covering what the tool does, what data it uses, when to use it and when not to.
+- Set the model to auto so you always get the best available model.
+- Turn on cross-region inference (ALTER ACCOUNT SET CORTEX_ENABLED_CROSS_REGION = 'ANY_REGION') to reach the full set of models.
+- Add verified queries to semantic views so common questions get fast, predictable answers.
+- Add "parallelize as many tool calls as possible" to the orchestration instructions to reduce latency.
+- To open cited documents, set stage_path and relative_path_column on the Cortex Search tool.
+
+### Quick-start path (from the docs)
+
+1. Load data and create a database and schema (sample repo: sfguide-getting-started-with-snowflake-intelligence).
+2. Create a semantic view (AI & ML > Cortex Analyst > Create new Semantic View).
+3. Create a Cortex Search service on your text data (AI & ML > Cortex Search).
+4. Create an agent (AI & ML > Agents) and add both tools.
+5. Add orchestration instructions, for example "always generate a chart when you can".
+6. Add the agent to the CoWork object and grant USAGE.
+7. Open CoWork and ask questions.
+
+```sql
+CREATE OR REPLACE AGENT my_db.my_schema.sales_ai
+  FROM SPECIFICATION $$
+  models:
+    orchestration: auto
+  instructions:
+    orchestration: "For revenue questions use Analyst; for policy questions use Search"
+  tools:
+    - tool_spec: {type: cortex_analyst_text_to_sql, name: sales, description: "..."}
+    - tool_spec: {type: cortex_search, name: docs, description: "..."}
+  tool_resources:
+    sales: {semantic_view: "my_db.my_schema.sales_sv"}
+    docs:  {search_service: "my_db.my_schema.docs_search"}
+  $$;
+```
+
+## 19. Cost, budgets and usage monitoring
+
+- Credits are consumed for agent and LLM calls and for tools. SQL from Cortex Analyst runs on your warehouse, and automations are billed as tasks.
+- Extended thinking and Deep Research use more tokens.
+- **Resource budget:** tag the CoWork object, then create a budget with a monthly credit limit and threshold actions (for example, alert at 80% and revoke access at 100%). Enforcement can take up to 8 hours.
+- **Shared resource budget:** a separate credit limit for a tagged group of users (for example a team) on the same CoWork object.
+- **Per-user quotas:** per-user credit limits across AI features, with optional blocking.
+- **Usage views:** SNOWFLAKE_COWORK_USAGE_HISTORY (Account Usage and Organization Usage) shows credits and tokens per request by user and agent. Direct Cortex Agent API calls appear in CORTEX_AGENT_USAGE_HISTORY instead.
+
+## 20. Limits and known limitations
+
+| Area | Limit or limitation |
+|---|---|
+| File upload | Under 50 MB per file, up to 5 files |
+| Deep Research | Can take up to 10 minutes |
+| Automations | At most hourly; email delivery only; verified email required; 60-day run history |
+| Artifacts | Each is a single tile; no folders or labels; chart editor only for bar, line, pie and scatter |
+| Maps | No PNG export; no chart editor or Vega templates; snapshot maps don't refresh |
+| Skills and document generation | Need the code execution tool for scripts and files; limited to the agent's tools |
+| Context | A finite context window, so long threads lose early context |
+| Cortex Analyst | A 2,048-token limit on generated SQL, which may cause retries |
+| CoWork object | Only one per account |
+| Budgets | Enforcement may lag by up to 8 hours |
+
+## 21. Troubleshooting and tips
+
+| Symptom | Likely cause and fix |
+|---|---|
+| Inconsistent answers | Vague prompt or recent configuration change; be specific and use semantic views rather than semantic models |
+| No streaming on some machines | Corporate network, security tools or browser extensions; contact IT |
+| Error 370001 | Generated SQL was unsafe and was blocked |
+| execution_environment not populated | User has no warehouse; set a default warehouse or a tool warehouse |
+| "Table/search service/stage does not exist" | Missing privileges (USAGE, SELECT, REFERENCES, READ) |
+| Slow or timing out | Enable cross-region inference, use the auto model, add verified queries, check warehouse size and the status page |
+| Document generation or skill fails | Ask an admin to enable code execution on the agent |
+| No automation emails | Verify your email, or ask an admin to add one |
+
+Support: use the Support page in Snowsight or the Snowflake Forums.
+
+## 22. CoWork vs Cortex Agent vs Cortex Code (CoCo)
+
+These three products work together. In short, data teams use Cortex Code to build the data and the agents, the agents themselves are Cortex Agents, and business users chat with them through CoWork.
+
+| Aspect | Cortex Agent (a "normal" agent) | Snowflake CoWork | Cortex Code (CoCo) |
+|---|---|---|---|
+| What it is | A Snowflake object and API: model + instructions + tools | A ready-made chat app built on Cortex Agents | An AI coding and data-engineering agent |
+| Primary users | Developers who build and embed it | Business users and analysts | Data engineers, developers, analysts |
+| How you use it | SQL (CREATE AGENT), REST API, Snowsight agent page, or your own app | Browser (ai.snowflake.com) or iOS app | CLI, Snowsight Agent Mode, or desktop |
+| Setup needed | You configure tools, semantic views and search | Ready to use once an admin adds agents or profiles | Ready to use with a Snowflake connection |
+| Main job | Answer questions with its configured tools | Chat analysis, charts, reports, automations | Write and run SQL, Python and dbt; build pipelines, apps, semantic views and agents |
+| Data access | Only through its tools | Through the agents behind it | Direct SQL plus files, shell and git in a sandbox |
+| UI features | None of its own (an API returns text, charts and tables) | Chat UI, artifacts, maps, documents, memory, skills, Deep Research | Workspace files, notebooks, dashboards, previews |
+| Scheduling | Agent SDK automations | Automations (email reports) | CoCo automations (scheduled agent tasks) |
+| Coding required | Yes, YAML spec or API | No | No, but it writes code for you |
+| Governance | Runs as the caller; RBAC applies | Runs as the user; RBAC applies | Runs with your role; RBAC applies |
+
+### When to use which
+
+- **Use CoWork when** you want answers, charts, reports or recurring email summaries from your data without writing code.
+- **Use a Cortex Agent directly when** you're embedding AI Q&A into your own app, portal or Slack bot through the API, or designing the agent CoWork will use.
+- **Use Cortex Code when** you need to build something: tables, dbt models, pipelines, semantic views, the Cortex Agents themselves, Streamlit apps, or to debug SQL and code.
+
+### Typical end-to-end flow
+
+1. A data engineer uses Cortex Code to model the data and create semantic views and search services.
+2. The engineer (or Cortex Code) creates a Cortex Agent with Analyst, Search and custom tools.
+3. An admin adds the agent to the CoWork object or a profile and grants USAGE.
+4. Business users ask questions in CoWork, save artifacts, generate decks and schedule automations.
+
+**Note:** *CoWork's built-in AI is itself a Cortex Agent, so improving the agent (instructions, tool descriptions, verified queries) directly improves CoWork answers.*
+
+## 23. Quick reference: SQL commands
+
+```sql
+-- CoWork object
+SHOW SNOWFLAKE INTELLIGENCES;
+CREATE SNOWFLAKE INTELLIGENCE SNOWFLAKE_INTELLIGENCE_OBJECT_DEFAULT;
+DESCRIBE SNOWFLAKE INTELLIGENCE SNOWFLAKE_INTELLIGENCE_OBJECT_DEFAULT;
+ALTER SNOWFLAKE INTELLIGENCE SNOWFLAKE_INTELLIGENCE_OBJECT_DEFAULT ADD AGENT <db.schema.agent>;
+ALTER SNOWFLAKE INTELLIGENCE SNOWFLAKE_INTELLIGENCE_OBJECT_DEFAULT DROP AGENT <db.schema.agent>;
+
+-- Access
+GRANT USAGE  ON SNOWFLAKE INTELLIGENCE SNOWFLAKE_INTELLIGENCE_OBJECT_DEFAULT TO ROLE PUBLIC;
+GRANT MODIFY ON SNOWFLAKE INTELLIGENCE SNOWFLAKE_INTELLIGENCE_OBJECT_DEFAULT TO ROLE <role>;
+GRANT CREATE SNOWFLAKE INTELLIGENCE ON ACCOUNT TO ROLE <role>;
+GRANT DATABASE ROLE SNOWFLAKE.CORTEX_AGENT_USER TO ROLE <role>;
+ALTER USER <user> SET ALLOWED_INTERFACES = (SNOWFLAKE_INTELLIGENCE);
+ALTER ACCOUNT SET LOGIN_IDP_REDIRECT = (SNOWFLAKE_INTELLIGENCE = <security_integration>);
+
+-- Automations
+REVOKE EXECUTE AGENT TASK ON ACCOUNT FROM ROLE PUBLIC;   -- disable for all
+GRANT  EXECUTE AGENT TASK ON ACCOUNT TO ROLE <role>;     -- enable for a role
+
+-- Models
+ALTER ACCOUNT SET CORTEX_ENABLED_CROSS_REGION = 'ANY_REGION';
+
+-- Agents and profiles
+SHOW AGENTS IN SCHEMA SNOWFLAKE_INTELLIGENCE.PROFILES;
+CREATE AGENT / DESCRIBE AGENT / SHOW AGENTS / ALTER AGENT / DROP AGENT
+
+-- Cost
+ALTER SNOWFLAKE INTELLIGENCE <name> SET TAG <db.schema.tag> = '<value>';
+SELECT * FROM SNOWFLAKE.ACCOUNT_USAGE.SNOWFLAKE_COWORK_USAGE_HISTORY;
+```
+
+## 24. Glossary and documentation links
+
+| Term | Meaning |
+|---|---|
+| Agent | A Cortex Agent: an AI model with instructions and tools that answers questions |
+| Orchestrator | The LLM inside an agent that plans and picks tools |
+| Semantic view | Business-friendly definitions of tables, metrics and relationships used by Cortex Analyst |
+| Verified query / Verified Answer | A data-team-approved SQL answer for a common question |
+| Artifact | A saved chart, table or map (Chart artifact) or a shared conversation snapshot (Thread artifact) |
+| Profile | A per-group CoWork experience that routes questions to agents |
+| Caller's rights | Runs with the user's own role and permissions |
+| MCP | Model Context Protocol, used for connectors to external tools |
+
+- Overview: https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork
+- Getting started: https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/getting-started
+- Automations: https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/automations
+- User skills: https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/user-skills
+- Document generation: https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/document-generation
+- Artifacts: https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/artifacts
+- Maps: https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/maps
+- Chart customization: https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/chart-customization
+- User access and settings: https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/deploy-agents
+- Profiles: https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/about-cowork-profiles
+- Profile routing setup: https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/set-up-cowork-profile-routing
+- Build agents: https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/build-agents
+- Troubleshooting: https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/troubleshooting
+- Resource budgets: https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/cowork-resource-budgets
+- Shared budgets: https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/cowork-shared-budgets
+- Reference: https://docs.snowflake.com/en/user-guide/snowflake-cortex/snowflake-cowork/reference*
+¶ …Ù d592907646c1f647cb3b77e5e9f9d9ef
+²Á
+QInterview Prep/Snowflake Scenarios/Snowflake_Security_and_Authentication_Guide.md¯À# Snowflake Security & Authentication â€“ Interview Prep Guide
+
+Reference: https://docs.snowflake.com/en/guides-overview-secure
+
+Snowflake security is layered. Think of it as five layers:
+
+| Layer | Features |
+|---|---|
+| **Network** | Network policies, network rules, PrivateLink / private connectivity, ingress policies |
+| **Authentication (who are you?)** | Passwords + MFA, key-pair, SSO/SAML, OAuth, PATs, workload identity federation, authentication policies, password policies, session policies |
+| **Authorization (what can you do?)** | RBAC, DAC, system roles, database roles, secondary roles, future grants, managed access schemas |
+| **Data protection** | Masking policies, row access policies, projection/aggregation/join policies, tags, classification, secure views/UDFs, encryption, Tri-Secret Secure |
+| **Monitoring & governance** | ACCESS_HISTORY, LOGIN_HISTORY, Trust Center, audit queries, replication/failover of security objects |
+
+---
+
+## 1. Network Policies (Inbound Network Control)
+
+### What it is
+A network policy controls **inbound** access to the Snowflake service and internal stages based on where the request comes from (IP address, VPC endpoint ID, Azure LinkID, compute pool). By default Snowflake allows connections from **any** address.
+
+> Outbound traffic from Snowflake (UDFs or procedures calling external APIs) is **not** covered by network policies. It is handled by **External Access Integrations** with `MODE = EGRESS` network rules.
+
+### Building blocks
+1. **Network rules**: schema-level objects that group identifiers.
+   - `MODE = INGRESS` (for network policies), `EGRESS` (for external access), or `INTERNAL_STAGE`
+   - `TYPE = IPV4 | IPV6 | AWSVPCEID | AZURELINKID | HOST_PORT | PRIVATE_HOST_PORT | COMPUTE_POOL`
+2. **Network policy**: an account-level object with
+   - `ALLOWED_NETWORK_RULE_LIST`
+   - `BLOCKED_NETWORK_RULE_LIST`
+   - The legacy `ALLOWED_IP_LIST` and `BLOCKED_IP_LIST` still work, but don't mix them with rules.
+3. **Activation**: a policy has no effect until it is attached.
+
+### Evaluation logic (frequently asked)
+- Once anything is allowed, every other identifier **of that type** is implicitly blocked.
+- **Blocked list wins** if the same identifier appears in both lists.
+- If a request uses private connectivity and the policy allows an `AWSVPCEID` or `AZURELINKID` rule, the IPv4 and IPv6 rules are ignored for that request.
+- A private-endpoint rule has **no effect on public traffic**. To allow only private endpoints, also block `0.0.0.0/0`.
+- **Precedence:** user-level policy > account-level policy. Security-integration-level policies apply to that integration's traffic, such as OAuth or SCIM.
+
+### Setup
+```sql
+USE ROLE SECURITYADMIN;   -- or a role with CREATE NETWORK POLICY / CREATE NETWORK RULE
+
+CREATE NETWORK RULE security_db.net.corp_ips
+  MODE = INGRESS TYPE = IPV4
+  VALUE_LIST = ('203.0.113.0/24', '198.51.100.10');
+
+CREATE NETWORK RULE security_db.net.block_one_ip
+  MODE = INGRESS TYPE = IPV4
+  VALUE_LIST = ('203.0.113.99');
+
+CREATE NETWORK POLICY corp_policy
+  ALLOWED_NETWORK_RULE_LIST = ('security_db.net.corp_ips')
+  BLOCKED_NETWORK_RULE_LIST = ('security_db.net.block_one_ip')
+  COMMENT = 'Corporate VPN only';
+
+-- Activate
+ALTER ACCOUNT SET NETWORK_POLICY = corp_policy;
+ALTER USER svc_etl SET NETWORK_POLICY = etl_policy;
+ALTER SECURITY INTEGRATION my_oauth SET NETWORK_POLICY = corp_policy;
+
+-- Inspect
+SHOW NETWORK POLICIES;
+DESCRIBE NETWORK POLICY corp_policy;
+SHOW PARAMETERS LIKE 'NETWORK_POLICY' IN ACCOUNT;
+SHOW PARAMETERS LIKE 'NETWORK_POLICY' IN USER svc_etl;
+```
+
+### Private-only access (PrivateLink)
+```sql
+CREATE NETWORK RULE allow_vpce MODE = INGRESS TYPE = AWSVPCEID VALUE_LIST = ('vpce-0fa383eb170331202');
+CREATE NETWORK RULE block_public MODE = INGRESS TYPE = IPV4 VALUE_LIST = ('0.0.0.0/0');
+CREATE NETWORK POLICY private_only
+  ALLOWED_NETWORK_RULE_LIST = ('allow_vpce')
+  BLOCKED_NETWORK_RULE_LIST = ('block_public');
+```
+
+### Snowflake-managed SaaS rules
+Snowflake ships managed network rules for common SaaS IP ranges, such as hosted CI runners and BI tools, in the `SNOWFLAKE.NETWORK_SECURITY` schema. You can combine them with your own rules in a hybrid policy. There are also built-in procedures that recommend a policy based on your login history.
+
+### Gotchas / scenarios
+- **Lockout protection:** Snowflake won't let you activate an account policy that blocks your current IP.
+- If you're locked out anyway, an ACCOUNTADMIN on an allowed IP can unset the policy, or you contact Snowflake Support.
+- **Scenario: "Only the ETL tool's IPs for the service user, VPN for humans."** Use an account policy for the VPN and a user-level policy for the ETL IPs on the service user.
+- Monitor rejected logins:
+  ```sql
+  SELECT event_timestamp, user_name, client_ip, error_code, error_message
+  FROM SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY
+  WHERE is_success = 'NO' ORDER BY event_timestamp DESC;
+  ```
+
+### Ingress policies (newer)
+Ingress policies evaluate a richer **request context** before admitting a request: client IP, authentication method, client application, geolocation, PrivateLink ID and endpoint path. They are written as conditions and actions, and can be attached at the account or user level. Use them when IP-only network policies aren't expressive enough.
+
+---
+
+## 2. Authentication Methods
+
+| Method | Typical users | Notes |
+|---|---|---|
+| **Password + MFA** | Humans | Snowflake is enforcing MFA for password users and deprecating single-factor password sign-in. MFA options include Duo push, passkeys and authenticator apps. |
+| **SSO / SAML 2.0** (federated auth) | Humans | IdP such as Okta, Entra ID or Ping, set up with `CREATE SECURITY INTEGRATION TYPE = SAML2`. |
+| **OAuth** | Apps and tools | *Snowflake OAuth* (Tableau, custom apps) or *External OAuth* (Okta, Entra ID, PingFederate tokens). |
+| **Key-pair (RSA)** | Service users, ETL, connectors | Supports key rotation with two keys (`RSA_PUBLIC_KEY` and `RSA_PUBLIC_KEY_2`). |
+| **Programmatic Access Tokens (PAT)** | Scripts, REST APIs | Time-limited tokens per user. Typically require a network policy for service users. |
+| **Workload Identity Federation (WIF)** | Cloud workloads, CI/CD | Authenticates with AWS IAM, Azure managed identity, GCP service account or OIDC (for example GitHub Actions), with no stored secrets. |
+
+### User types
+```sql
+CREATE USER jdoe TYPE = PERSON ...;           -- human
+CREATE USER svc_etl TYPE = SERVICE ...;       -- no password and no MFA; key-pair, OAuth, PAT or WIF only
+CREATE USER old_app TYPE = LEGACY_SERVICE;    -- transitional, allows passwords (being phased out)
+```
+**Interview point:** humans use SSO plus MFA. Machines are `TYPE = SERVICE` with key-pair, OAuth or WIF, plus a user-level network policy.
+
+### Key-pair authentication
+```bash
+openssl genrsa 2048 | openssl pkcs8 -topk8 -inform PEM -out rsa_key.p8   # encrypted private key
+openssl rsa -in rsa_key.p8 -pubout -out rsa_key.pub
+```
+```sql
+ALTER USER svc_etl SET RSA_PUBLIC_KEY = 'MIIBIjANBgkq...';
+DESC USER svc_etl;  -- check RSA_PUBLIC_KEY_FP
+-- Rotation: set RSA_PUBLIC_KEY_2, move clients to the new key, then unset the old one
+ALTER USER svc_etl UNSET RSA_PUBLIC_KEY;
+```
+
+### SAML SSO
+```sql
+CREATE SECURITY INTEGRATION okta_sso
+  TYPE = SAML2
+  ENABLED = TRUE
+  SAML2_ISSUER = 'http://www.okta.com/exk...'
+  SAML2_SSO_URL = 'https://<org>.okta.com/app/.../sso/saml'
+  SAML2_PROVIDER = 'OKTA'
+  SAML2_X509_CERT = 'MIID...'
+  SAML2_SP_INITIATED_LOGIN_PAGE_LABEL = 'Okta SSO'
+  SAML2_ENABLE_SP_INITIATED = TRUE;
+```
+
+### SCIM (user provisioning)
+SCIM syncs users and groups from the IdP and creates or updates Snowflake users and roles automatically.
+```sql
+CREATE ROLE aad_provisioner;
+GRANT CREATE USER, CREATE ROLE ON ACCOUNT TO ROLE aad_provisioner;
+GRANT ROLE aad_provisioner TO ROLE ACCOUNTADMIN;
+CREATE SECURITY INTEGRATION aad_scim
+  TYPE = SCIM SCIM_CLIENT = 'AZURE' RUN_AS_ROLE = 'AAD_PROVISIONER';
+SELECT SYSTEM$GENERATE_SCIM_ACCESS_TOKEN('AAD_SCIM');
+```
+
+### OAuth
+```sql
+-- Snowflake OAuth for a custom client
+CREATE SECURITY INTEGRATION my_app_oauth
+  TYPE = OAUTH OAUTH_CLIENT = CUSTOM
+  OAUTH_CLIENT_TYPE = 'CONFIDENTIAL'
+  OAUTH_REDIRECT_URI = 'https://app.example.com/callback'
+  OAUTH_ISSUE_REFRESH_TOKENS = TRUE
+  OAUTH_REFRESH_TOKEN_VALIDITY = 86400
+  BLOCKED_ROLES_LIST = ('SYSADMIN');   -- ACCOUNTADMIN, SECURITYADMIN and ORGADMIN are blocked by default
+
+-- External OAuth (IdP-issued tokens)
+CREATE SECURITY INTEGRATION ext_oauth_okta
+  TYPE = EXTERNAL_OAUTH ENABLED = TRUE
+  EXTERNAL_OAUTH_TYPE = OKTA
+  EXTERNAL_OAUTH_ISSUER = 'https://<org>.okta.com/oauth2/<id>'
+  EXTERNAL_OAUTH_JWS_KEYS_URL = 'https://<org>.okta.com/oauth2/<id>/v1/keys'
+  EXTERNAL_OAUTH_AUDIENCE_LIST = ('https://<account>.snowflakecomputing.com')
+  EXTERNAL_OAUTH_TOKEN_USER_MAPPING_CLAIM = 'sub'
+  EXTERNAL_OAUTH_SNOWFLAKE_USER_MAPPING_ATTRIBUTE = 'LOGIN_NAME';
+```
+
+### Programmatic Access Tokens
+```sql
+ALTER USER svc_api ADD PROGRAMMATIC ACCESS TOKEN api_token
+  ROLE_RESTRICTION = 'REPORTING_ROLE' DAYS_TO_EXPIRY = 30;
+SHOW USER PROGRAMMATIC ACCESS TOKENS FOR USER svc_api;
+ALTER USER svc_api REMOVE PROGRAMMATIC ACCESS TOKEN api_token;
+```
+
+### Workload Identity Federation (example: GitHub Actions OIDC)
+```sql
+CREATE USER gh_deployer TYPE = SERVICE
+  WORKLOAD_IDENTITY = (
+    TYPE = OIDC
+    ISSUER = 'https://token.actions.githubusercontent.com'
+    SUBJECT = 'repo:my-org/my-repo:ref:refs/heads/main');
+```
+
+---
+
+## 3. Authentication Policies
+
+Authentication policies control **how** users may authenticate. You can attach them to the account or to individual users, and the user-level policy wins.
+
+```sql
+CREATE AUTHENTICATION POLICY human_auth_policy
+  AUTHENTICATION_METHODS = ('SAML', 'PASSWORD')
+  CLIENT_TYPES = ('SNOWFLAKE_UI', 'SNOWSQL', 'DRIVERS')
+  SECURITY_INTEGRATIONS = ('OKTA_SSO')
+  MFA_ENROLLMENT = REQUIRED
+  MFA_POLICY = (ALLOWED_METHODS = ('PASSKEY', 'TOTP'));
+
+CREATE AUTHENTICATION POLICY service_auth_policy
+  AUTHENTICATION_METHODS = ('KEYPAIR', 'OAUTH', 'PROGRAMMATIC_ACCESS_TOKEN');
+
+ALTER ACCOUNT SET AUTHENTICATION POLICY human_auth_policy;
+ALTER USER svc_etl SET AUTHENTICATION POLICY service_auth_policy;
+```
+Options include allowed methods, client types, specific security integrations, MFA enrollment and allowed MFA methods, PAT settings (maximum expiry, network policy requirement) and workload identity settings.
+
+---
+
+## 4. Password Policies
+
+```sql
+CREATE PASSWORD POLICY security_db.policies.strong_pw
+  PASSWORD_MIN_LENGTH = 14
+  PASSWORD_MIN_UPPER_CASE_CHARS = 1
+  PASSWORD_MIN_LOWER_CASE_CHARS = 1
+  PASSWORD_MIN_NUMERIC_CHARS = 1
+  PASSWORD_MIN_SPECIAL_CHARS = 1
+  PASSWORD_MAX_AGE_DAYS = 90
+  PASSWORD_MAX_RETRIES = 5
+  PASSWORD_LOCKOUT_TIME_MINS = 30
+  PASSWORD_HISTORY = 5;
+
+ALTER ACCOUNT SET PASSWORD POLICY security_db.policies.strong_pw;
+ALTER USER jdoe SET PASSWORD POLICY security_db.policies.strong_pw;
+```
+Snowflake's default minimum is 14 characters, and leaked passwords are detected and disabled.
+
+## 5. Session Policies
+
+```sql
+CREATE SESSION POLICY security_db.policies.idle_timeout
+  SESSION_IDLE_TIMEOUT_MINS = 30          -- clients and drivers
+  SESSION_UI_IDLE_TIMEOUT_MINS = 15       -- Snowsight
+  ALLOWED_SECONDARY_ROLES = ('ALL');
+ALTER ACCOUNT SET SESSION POLICY security_db.policies.idle_timeout;
+```
+
+---
+
+## 6. Access Control (RBAC and DAC)
+
+### Models
+- **RBAC:** privileges are granted to roles, and roles are granted to users.
+- **DAC:** every object has an owning role, and the owner can grant access.
+- **User-based access control (UBAC):** privileges granted directly to users, possible only with secondary roles set to `ALL`. Use it sparingly.
+
+### System-defined roles
+| Role | Purpose |
+|---|---|
+| `ORGADMIN` / `GLOBALORGADMIN` | Organization-level work: accounts, org usage |
+| `ACCOUNTADMIN` | Top of the hierarchy (SYSADMIN + SECURITYADMIN). Limit it to 2â€“3 people, all with MFA. |
+| `SECURITYADMIN` | Manages grants globally (`MANAGE GRANTS`). Inherits USERADMIN. |
+| `USERADMIN` | Creates users and roles |
+| `SYSADMIN` | Creates warehouses and databases. All custom roles should roll up to it. |
+| `PUBLIC` | Granted to every user |
+
+### Best-practice hierarchy
+```
+ACCOUNTADMIN
+ â”œâ”€â”€ SECURITYADMIN â”€â”€ USERADMIN
+ â””â”€â”€ SYSADMIN
+      â””â”€â”€ functional roles (ANALYST, DATA_ENGINEER)
+            â””â”€â”€ access roles (SALES_DB_RO, SALES_DB_RW)  â† privileges granted here
+```
+```sql
+USE ROLE USERADMIN;
+CREATE ROLE sales_ro;  CREATE ROLE analyst;
+GRANT ROLE sales_ro TO ROLE analyst;
+GRANT ROLE analyst TO ROLE SYSADMIN;
+
+USE ROLE SECURITYADMIN;
+GRANT USAGE ON DATABASE sales TO ROLE sales_ro;
+GRANT USAGE ON ALL SCHEMAS IN DATABASE sales TO ROLE sales_ro;
+GRANT SELECT ON ALL TABLES IN DATABASE sales TO ROLE sales_ro;
+GRANT SELECT ON FUTURE TABLES IN DATABASE sales TO ROLE sales_ro;   -- future grants
+GRANT USAGE ON WAREHOUSE analyst_wh TO ROLE analyst;
+```
+
+### Other concepts
+- **Database roles:** scoped to one database, and portable through shares and replication. `CREATE DATABASE ROLE sales.reader;`
+- **Secondary roles:** `USE SECONDARY ROLES ALL;` combines privileges from all granted roles. Object creation still uses the primary role.
+- **Managed access schemas:** `CREATE SCHEMA s WITH MANAGED ACCESS;` means only the schema owner (or MANAGE GRANTS) can grant on the objects, so object owners can't share them freely.
+- **Future grants:** schema-level future grants take precedence over database-level ones.
+- **Ownership transfer:** `GRANT OWNERSHIP ON TABLE t TO ROLE r COPY CURRENT GRANTS;`
+- **Troubleshooting:** `SHOW GRANTS TO ROLE r;`, `SHOW GRANTS OF ROLE r;`, `SHOW GRANTS ON TABLE t;`, `SHOW FUTURE GRANTS IN SCHEMA s;`
+
+---
+
+## 7. Data Protection Policies (Column- and Row-Level Security)
+
+All of these require **Enterprise Edition or higher**.
+
+### Dynamic data masking
+```sql
+CREATE MASKING POLICY pii.email_mask AS (val STRING) RETURNS STRING ->
+  CASE WHEN IS_ROLE_IN_SESSION('PII_READER') THEN val
+       ELSE REGEXP_REPLACE(val, '.+@', '*****@') END;
+ALTER TABLE customers MODIFY COLUMN email SET MASKING POLICY pii.email_mask;
+```
+- **Conditional masking:** the policy takes extra columns as arguments, for example `(val STRING, consent BOOLEAN)`.
+- **External tokenization:** the masking policy calls an external function to detokenize values.
+- Prefer `IS_ROLE_IN_SESSION()` over `CURRENT_ROLE()` because it respects the role hierarchy.
+
+### Tag-based masking (scales best)
+```sql
+CREATE TAG governance.pii_type ALLOWED_VALUES 'EMAIL','PHONE','SSN';
+ALTER TAG governance.pii_type SET MASKING POLICY pii.email_mask;   -- one policy per data type per tag
+ALTER TABLE customers MODIFY COLUMN email SET TAG governance.pii_type = 'EMAIL';
+```
+
+### Row access policies
+```sql
+CREATE ROW ACCESS POLICY sec.region_rap AS (region STRING) RETURNS BOOLEAN ->
+  IS_ROLE_IN_SESSION('SALES_ADMIN')
+  OR EXISTS (SELECT 1 FROM sec.region_map m
+             WHERE m.role_name = CURRENT_ROLE() AND m.region = region);
+ALTER TABLE sales ADD ROW ACCESS POLICY sec.region_rap ON (region);
+```
+Row access policies are evaluated **before** masking policies. A column can't carry both a masking policy and a row access policy.
+
+### Other privacy policies
+- **Projection policy:** a column can be filtered on but not shown in `SELECT`.
+- **Aggregation policy:** only aggregates over a minimum group size are returned (k-anonymity).
+- **Join policy:** joins are required, or restricted to specific columns.
+- **Differential privacy:** privacy budgets for clean rooms and shares.
+
+### Sensitive data classification
+```sql
+CALL SYSTEM$CLASSIFY('db.schema.customers', {'auto_tag': true});
+-- Or automatic classification on a schedule, through a classification profile
+```
+Classification applies system tags such as `SNOWFLAKE.CORE.SEMANTIC_CATEGORY` and `PRIVACY_CATEGORY`, which you can combine with tag-based masking.
+
+### Secure views and secure UDFs
+`CREATE SECURE VIEW` hides the view definition and blocks optimizer-based data leakage. Secure views are required for data sharing.
+
+---
+
+## 8. Encryption & Key Management
+
+- All data is **encrypted at rest with AES-256** and **in transit with TLS 1.2+**, always and at no cost.
+- **Hierarchical key model:** root key (in an HSM) â†’ account master key â†’ table master key â†’ file keys.
+- **Automatic key rotation** happens every 30 days for active keys.
+- **Periodic rekeying** (Enterprise+) re-encrypts data whose keys are older than one year: `ALTER ACCOUNT SET PERIODIC_DATA_REKEYING = TRUE;`
+- **Tri-Secret Secure** (Business Critical+) combines a Snowflake-managed key with a **customer-managed key** (CMK) in AWS KMS, Azure Key Vault or GCP KMS. Revoking the CMK makes the data unreadable.
+- **Client-side encryption** applies to external stages, with `MASTER_KEY` or cloud KMS options.
+
+---
+
+## 9. Private Connectivity
+
+- **AWS PrivateLink, Azure Private Link and GCP Private Service Connect** require Business Critical edition or higher.
+- `SELECT SYSTEM$GET_PRIVATELINK_CONFIG();` returns the endpoints and URLs to configure.
+- **Private connectivity to internal stages** is also available, with `MODE = INTERNAL_STAGE` rules on AWS.
+- **Outbound private connectivity** lets external access and external functions reach your services over PrivateLink.
+- Combine private connectivity with a network policy that blocks public IPs (see section 1).
+
+---
+
+## 10. Storage, External Access & Secrets
+
+- **Storage integrations** delegate cloud access to Snowflake-managed IAM entities, so no keys appear in stage DDL.
+  ```sql
+  CREATE STORAGE INTEGRATION s3_int TYPE = EXTERNAL_STAGE STORAGE_PROVIDER = 'S3'
+    ENABLED = TRUE STORAGE_AWS_ROLE_ARN = 'arn:aws:iam::123:role/sf'
+    STORAGE_ALLOWED_LOCATIONS = ('s3://bucket/path/');
+  ```
+- To stop users from creating stages with embedded credentials:
+  ```sql
+  ALTER ACCOUNT SET REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_CREATION = TRUE;
+  ALTER ACCOUNT SET REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_OPERATION = TRUE;
+  ALTER ACCOUNT SET PREVENT_UNLOAD_TO_INLINE_URL = TRUE;
+  ```
+- **External access** (egress from UDFs and procedures):
+  ```sql
+  CREATE NETWORK RULE api_rule MODE = EGRESS TYPE = HOST_PORT VALUE_LIST = ('api.example.com');
+  CREATE SECRET api_key TYPE = GENERIC_STRING SECRET_STRING = '***';
+  CREATE EXTERNAL ACCESS INTEGRATION api_eai
+    ALLOWED_NETWORK_RULES = (api_rule) ALLOWED_AUTHENTICATION_SECRETS = (api_key) ENABLED = TRUE;
+  ```
+- **Secrets** come in several types: `PASSWORD`, `GENERIC_STRING`, `OAUTH2` and `CLOUD_PROVIDER_TOKEN`.
+
+---
+
+## 11. Data Sharing Security
+
+- Shares are read-only. Only secure views, secure UDFs and tables can be shared.
+- **Reader accounts** are provider-managed accounts for consumers who don't have Snowflake.
+- Use `CURRENT_ACCOUNT()` or database roles inside secure views to filter data per consumer.
+- Sharing between different editions (for example, Business Critical to Enterprise) needs `SHARE_RESTRICTIONS = FALSE`.
+
+---
+
+## 12. Monitoring, Auditing & Threat Detection
+
+Key views in `SNOWFLAKE.ACCOUNT_USAGE`:
+
+| View | Use |
+|---|---|
+| `LOGIN_HISTORY` | Failed logins, authentication methods, client IPs |
+| `ACCESS_HISTORY` | Column-level read and write lineage (Enterprise+) |
+| `QUERY_HISTORY` | Who ran what |
+| `GRANTS_TO_ROLES` / `GRANTS_TO_USERS` | Privilege audit |
+| `USERS` | MFA status, password age, disabled users |
+| `POLICY_REFERENCES` | Where masking and row access policies are attached |
+| `TAG_REFERENCES` | Tag coverage |
+| `SESSIONS` | Authentication factor per session |
+
+```sql
+-- Users still on password-only sign-in
+SELECT name, has_password, has_mfa, has_rsa_public_key, type, last_success_login
+FROM SNOWFLAKE.ACCOUNT_USAGE.USERS
+WHERE deleted_on IS NULL AND has_password AND NOT has_mfa;
+
+-- Who holds ACCOUNTADMIN
+SELECT grantee_name FROM SNOWFLAKE.ACCOUNT_USAGE.GRANTS_TO_USERS
+WHERE role = 'ACCOUNTADMIN' AND deleted_on IS NULL;
+
+-- Brute-force signal
+SELECT user_name, client_ip, COUNT(*) failures
+FROM SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY
+WHERE is_success = 'NO' AND event_timestamp > DATEADD(day, -1, CURRENT_TIMESTAMP())
+GROUP BY 1, 2 HAVING failures > 10;
+```
+
+- **Trust Center:** scanners for the CIS Benchmark and Security Essentials, plus threat intelligence on risky users and logins, with findings and remediation steps.
+- **Alerts and notifications:** `CREATE ALERT` on any of the queries above, with email or webhook delivery.
+
+---
+
+## 13. Business Continuity & Data Recovery (Security-Adjacent)
+
+- **Time Travel** (1 day by default, up to 90 days on Enterprise+) and **Fail-safe** (7 days, recoverable only by Snowflake).
+- **Replication and failover groups** can include security objects: `OBJECT_TYPES = USERS, ROLES, NETWORK POLICIES, INTEGRATIONS, ...`
+- **Backups / snapshots** can be made immutable with a retention lock, for ransomware protection.
+
+---
+
+## 14. Edition Matrix (Common Interview Question)
+
+| Feature | Standard | Enterprise | Business Critical | VPS |
+|---|---|---|---|---|
+| Network policies, MFA, SSO, OAuth, key-pair | âœ“ | âœ“ | âœ“ | âœ“ |
+| Masking, row access, tags, ACCESS_HISTORY | | âœ“ | âœ“ | âœ“ |
+| Periodic rekeying, 90-day Time Travel | | âœ“ | âœ“ | âœ“ |
+| Tri-Secret Secure, PrivateLink, HIPAA/PCI | | | âœ“ | âœ“ |
+| Dedicated isolated environment | | | | âœ“ |
+
+---
+
+## 15. Scenario-Based Interview Questions
+
+1. **"Lock the account down to the corporate VPN, but let the Fivetran service user connect from Fivetran's IPs."**
+   Create an account-level network policy for the VPN range and a user-level policy for `svc_fivetran` with Fivetran's IPs. The user-level policy overrides the account policy. Make the user `TYPE = SERVICE` with key-pair authentication.
+
+2. **"Analysts should see masked SSNs, and HR should see real values, across 500 tables."**
+   Classify the tables, apply a `pii_type` tag, and attach one masking policy to the tag (tag-based masking). Use `IS_ROLE_IN_SESSION('HR')` in the policy.
+
+3. **"Regional managers should only see their own region's rows."**
+   Use a row access policy backed by a mapping table. Keep the mapping table in a secured schema.
+
+4. **"A user is locked out after failed logins."**
+   `ALTER USER x SET MINS_TO_UNLOCK = 0;` Then check `LOGIN_HISTORY` for the cause.
+
+5. **"A user lost their MFA device."**
+   `ALTER USER x SET MINS_TO_BYPASS_MFA = 10;` Or have them re-enroll after an admin unsets MFA. Check the current commands in the docs.
+
+6. **"Stop object owners from granting access to their own tables."**
+   Use managed access schemas.
+
+7. **"Meet compliance with customer-controlled encryption keys."**
+   Use Business Critical edition with Tri-Secret Secure.
+
+8. **"Keep all traffic off the public internet."**
+   Use PrivateLink plus a network policy that allows the VPCE ID and blocks `0.0.0.0/0`. Add private connectivity for internal stages.
+
+9. **"How do you prevent data exfiltration?"**
+   Set `PREVENT_UNLOAD_TO_INLINE_URL` and require storage integrations. Restrict external access integrations, monitor `ACCESS_HISTORY` and large `COPY INTO @stage` queries, and restrict sharing and reader accounts.
+
+10. **"Who has access to table X, and who actually queried it?"**
+    `SHOW GRANTS ON TABLE X` (plus the role hierarchy) answers the first question. `ACCESS_HISTORY` filtered on `base_objects_accessed` answers the second.
+
+11. **"Difference between `CURRENT_ROLE()` and `IS_ROLE_IN_SESSION()` in policies?"**
+    `CURRENT_ROLE()` returns the primary role only. `IS_ROLE_IN_SESSION()` includes inherited and secondary roles.
+
+12. **"Why shouldn't ACCOUNTADMIN be anyone's default role?"**
+    Least privilege and accidental changes. Objects created by ACCOUNTADMIN also become orphaned from the SYSADMIN hierarchy.
+
+---
+
+## 16. Security Best-Practice Checklist
+
+- [ ] Enforce MFA for every human user; use SSO wherever possible
+- [ ] Create service users as `TYPE = SERVICE` with key-pair, OAuth or WIF, never passwords
+- [ ] Set an account-level network policy, plus user-level policies for service accounts
+- [ ] Apply authentication, password and session policies
+- [ ] Give ACCOUNTADMIN to 2â€“3 named users with MFA, and never make it a default role
+- [ ] Roll every custom role up to SYSADMIN; separate access roles from functional roles
+- [ ] Use managed access schemas for sensitive data
+- [ ] Combine classification, tag-based masking and row access policies
+- [ ] Require storage integrations and block inline credential URLs
+- [ ] Use PrivateLink and Tri-Secret Secure where compliance requires them
+- [ ] Enable Trust Center scanners and alert on failed logins and privilege changes
+- [ ] Review grants and unused users regularly
+*
+¶ …Ù 68c90db70014c95eed41c76a2904d4ab
+›T
+KInterview Prep/Snowflake Scenarios/semantic_model_vs_semantic_view_guide.mdŸS# Semantic Model vs Semantic View in Snowflake
+
+## 1. What is a Semantic Layer?
+A semantic layer sits on top of raw tables and describes them in business terms:
+- **Logical tables**: which physical tables are involved
+- **Relationships**: how tables join (foreign key â†’ primary key)
+- **Dimensions**: attributes you group or filter by (region, product, date)
+- **Facts**: row-level numeric values (amount, quantity)
+- **Metrics**: aggregated business measures (total sales, average order value)
+- **Synonyms and comments**: help Cortex Analyst map natural language to SQL
+
+Both a semantic model and a semantic view express this layer. They differ in how it is stored and managed.
+
+---
+
+## 2. Semantic Model (the older approach)
+- A **YAML file** uploaded to a Snowflake **stage** (e.g. `@my_stage/sales_model.yaml`).
+- Cortex Analyst reads it by file path.
+- It is **not a database object**: no object grants, no lineage, and it can't be queried with SQL.
+- Versioning is manual, usually with git and re-uploading the file.
+
+### Example YAML
+```yaml
+name: sales_model
+tables:
+  - name: orders
+    base_table:
+      database: SALES_DB
+      schema: PUBLIC
+      table: ORDERS
+    primary_key:
+      columns: [order_id]
+    dimensions:
+      - name: order_status
+        expr: status
+        data_type: VARCHAR
+    time_dimensions:
+      - name: order_date
+        expr: order_date
+        data_type: DATE
+    facts:
+      - name: order_amount
+        expr: amount
+        data_type: NUMBER
+    metrics:
+      - name: total_sales
+        expr: SUM(amount)
+relationships:
+  - name: orders_to_customers
+    left_table: orders
+    right_table: customers
+    relationship_columns:
+      - left_column: customer_id
+        right_column: customer_id
+```
+
+### Using it
+```bash
+# Cortex Analyst REST API request body (excerpt)
+{"semantic_model_file": "@SALES_DB.PUBLIC.MY_STAGE/sales_model.yaml", "messages": [...]}
+```
+
+---
+
+## 3. Semantic View (the current, recommended approach)
+- A **native schema-level object** created with `CREATE SEMANTIC VIEW`.
+- Governed with RBAC (`GRANT SELECT ON SEMANTIC VIEW ...`), ownership, sharing and Marketplace listings.
+- Appears in the catalog and in lineage.
+- **Queryable directly with SQL** using `SEMANTIC_VIEW(...)`.
+- Used by Cortex Analyst, Cortex Agents and BI tools.
+
+---
+
+## 4. Comparison
+
+| Aspect | Semantic Model | Semantic View |
+|---|---|---|
+| Form | YAML file on a stage | Native schema object |
+| Created by | File upload | `CREATE SEMANTIC VIEW` DDL |
+| Access control | Stage permissions | Object grants (RBAC) |
+| Direct SQL query | No | Yes (`SEMANTIC_VIEW(...)`) |
+| Lineage / catalog | No | Yes |
+| Sharing / listings | No | Yes |
+| Used by | Cortex Analyst | Cortex Analyst, Cortex Agents, SQL, BI tools |
+| Status | Legacy | Recommended |
+
+---
+
+## 5. Semantic View Scenarios
+
+### Scenario 1: Retail sales analytics
+**Business need:** Analysts and executives ask "What were total sales by region last quarter?" in plain English.
+
+```sql
+CREATE OR REPLACE SEMANTIC VIEW SALES_DB.ANALYTICS.SALES_SV
+  TABLES (
+    orders    AS SALES_DB.PUBLIC.ORDERS    PRIMARY KEY (order_id)
+              WITH SYNONYMS = ('sales', 'transactions')
+              COMMENT = 'One row per customer order',
+    customers AS SALES_DB.PUBLIC.CUSTOMERS PRIMARY KEY (customer_id)
+              WITH SYNONYMS = ('clients', 'buyers'),
+    products  AS SALES_DB.PUBLIC.PRODUCTS  PRIMARY KEY (product_id)
+  )
+  RELATIONSHIPS (
+    orders_to_customers AS orders (customer_id) REFERENCES customers,
+    orders_to_products  AS orders (product_id)  REFERENCES products
+  )
+  FACTS (
+    orders.order_amount AS amount,
+    orders.quantity     AS qty
+  )
+  DIMENSIONS (
+    customers.region   AS region   WITH SYNONYMS = ('territory', 'area'),
+    customers.segment  AS segment,
+    products.category  AS category,
+    orders.order_date  AS order_date
+  )
+  METRICS (
+    orders.total_sales     AS SUM(orders.order_amount) WITH SYNONYMS = ('revenue'),
+    orders.order_count     AS COUNT(orders.order_id),
+    orders.avg_order_value AS AVG(orders.order_amount)
+  )
+  COMMENT = 'Retail sales semantic view';
+```
+
+**Query it with SQL:**
+```sql
+SELECT * FROM SEMANTIC_VIEW(
+  SALES_DB.ANALYTICS.SALES_SV
+  DIMENSIONS customers.region, products.category
+  METRICS orders.total_sales, orders.order_count
+  WHERE orders.order_date >= '2026-07-01'
+)
+ORDER BY total_sales DESC;
+```
+
+**Ask in natural language (Cortex Analyst):**
+"Show revenue by territory for Q3" â†’ Analyst maps *revenue* to `total_sales` and *territory* to `region`.
+
+---
+
+### Scenario 2: Finance / P&L reporting
+**Business need:** One governed definition of "Gross Margin" so every team gets the same number.
+
+```sql
+CREATE OR REPLACE SEMANTIC VIEW FIN_DB.REPORTING.PNL_SV
+  TABLES (
+    gl   AS FIN_DB.CORE.GENERAL_LEDGER PRIMARY KEY (entry_id),
+    acct AS FIN_DB.CORE.ACCOUNTS       PRIMARY KEY (account_id)
+  )
+  RELATIONSHIPS (
+    gl_to_acct AS gl (account_id) REFERENCES acct
+  )
+  FACTS (
+    gl.revenue_amt AS IFF(acct_type = 'REVENUE', amount, 0),
+    gl.cogs_amt    AS IFF(acct_type = 'COGS',    amount, 0)
+  )
+  DIMENSIONS (
+    gl.fiscal_month   AS fiscal_month,
+    acct.business_unit AS business_unit
+  )
+  METRICS (
+    gl.revenue      AS SUM(gl.revenue_amt),
+    gl.cogs         AS SUM(gl.cogs_amt),
+    gl.gross_margin AS SUM(gl.revenue_amt) - SUM(gl.cogs_amt),
+    gl.gross_margin_pct AS DIV0(SUM(gl.revenue_amt) - SUM(gl.cogs_amt), SUM(gl.revenue_amt))
+  );
+
+-- Governance: only finance analysts can use it
+GRANT SELECT ON SEMANTIC VIEW FIN_DB.REPORTING.PNL_SV TO ROLE FINANCE_ANALYST;
+```
+
+---
+
+### Scenario 3: Customer support / operations KPIs
+**Business need:** Support managers track ticket volume and resolution time with a Cortex Agent.
+
+```sql
+CREATE OR REPLACE SEMANTIC VIEW OPS_DB.SUPPORT.TICKETS_SV
+  TABLES (
+    tickets AS OPS_DB.SUPPORT.TICKETS PRIMARY KEY (ticket_id),
+    agents  AS OPS_DB.SUPPORT.AGENTS  PRIMARY KEY (agent_id)
+  )
+  RELATIONSHIPS (
+    tickets_to_agents AS tickets (agent_id) REFERENCES agents
+  )
+  FACTS (
+    tickets.resolution_hours AS DATEDIFF('hour', created_at, resolved_at)
+  )
+  DIMENSIONS (
+    tickets.priority AS priority,
+    tickets.channel  AS channel WITH SYNONYMS = ('source'),
+    agents.team      AS team,
+    tickets.created_date AS TO_DATE(created_at)
+  )
+  METRICS (
+    tickets.ticket_count         AS COUNT(tickets.ticket_id),
+    tickets.avg_resolution_hours AS AVG(tickets.resolution_hours)
+  );
+```
+Attach this semantic view to a Cortex Agent as a Cortex Analyst tool. Users can then ask: *"Which team had the slowest resolution time for high-priority tickets last month?"*
+
+---
+
+### Scenario 4: Sharing data products externally
+**Business need:** A data provider shares curated metrics with partners through a Marketplace listing.
+- Build a semantic view over the shared tables.
+- Add it to the share or listing so consumers get business-ready metrics plus AI-ready natural-language querying.
+- This isn't possible with a YAML semantic model, because a file on a stage can't be shared as an object.
+
+---
+
+### Scenario 5: Migrating a YAML semantic model to a semantic view
+**Business need:** Move an existing Cortex Analyst YAML model to a governed object.
+```sql
+CALL SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML(
+  'SALES_DB.ANALYTICS',
+  $$ <paste YAML content here> $$
+);
+```
+Afterwards, point Cortex Analyst and Agents at `SALES_DB.ANALYTICS.<view_name>` instead of the stage file.
+
+---
+
+## 6. Useful Commands
+```sql
+SHOW SEMANTIC VIEWS IN SCHEMA SALES_DB.ANALYTICS;
+DESCRIBE SEMANTIC VIEW SALES_DB.ANALYTICS.SALES_SV;
+SHOW SEMANTIC METRICS    IN SEMANTIC VIEW SALES_DB.ANALYTICS.SALES_SV;
+SHOW SEMANTIC DIMENSIONS IN SEMANTIC VIEW SALES_DB.ANALYTICS.SALES_SV;
+SELECT GET_DDL('SEMANTIC_VIEW', 'SALES_DB.ANALYTICS.SALES_SV');
+DROP SEMANTIC VIEW IF EXISTS SALES_DB.ANALYTICS.SALES_SV;
+```
+
+## 7. Best Practices
+1. Add **synonyms** and **comments** generously, since they directly improve Cortex Analyst accuracy.
+2. Define **primary keys** and **relationships** so joins are generated correctly.
+3. Put complex business logic in **metrics** once, not in every report.
+4. Use **RBAC grants** to control who can query each semantic view.
+5. Keep the semantic view DDL in git, or manage it with dbt or DCM, for CI/CD.
+6. Prefer semantic views over YAML models for all new work.
+
+> Note: table, column and database names in these examples (SALES_DB, FIN_DB, OPS_DB) are illustrative. Replace them with your own objects.
+
+---
+
+## 8. Real Example: SF_SCENARIO_BASED_LEARNING (created and tested)
+
+Source tables: `SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS` and `.ORDERS`
+
+```sql
+CREATE OR REPLACE SEMANTIC VIEW SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMER_ORDERS_SV
+  TABLES (
+    customers AS SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS PRIMARY KEY (customer_id)
+      WITH SYNONYMS = ('clients','buyers') COMMENT = 'Customer master data',
+    orders AS SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS PRIMARY KEY (order_id)
+      WITH SYNONYMS = ('sales','transactions') COMMENT = 'One row per order'
+  )
+  RELATIONSHIPS (
+    orders_to_customers AS orders (customer_id) REFERENCES customers
+  )
+  FACTS (
+    orders.order_amount AS order_amount COMMENT = 'Order value'
+  )
+  DIMENSIONS (
+    customers.city AS city,
+    customers.state AS state WITH SYNONYMS = ('region'),
+    customers.customer_name AS first_name || ' ' || last_name,
+    customers.signup_date AS created_at,
+    orders.order_date AS order_date,
+    orders.order_status AS order_status WITH SYNONYMS = ('status'),
+    orders.order_month AS DATE_TRUNC('month', order_date)
+  )
+  METRICS (
+    orders.total_sales AS SUM(orders.order_amount) WITH SYNONYMS = ('revenue'),
+    orders.order_count AS COUNT(orders.order_id),
+    orders.avg_order_value AS AVG(orders.order_amount),
+    customers.customer_count AS COUNT(DISTINCT customers.customer_id)
+  )
+  COMMENT = 'Customer & order analytics demo';
+
+-- Query: sales by state and order status
+SELECT * FROM SEMANTIC_VIEW(SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMER_ORDERS_SV
+  DIMENSIONS customers.state, orders.order_status
+  METRICS orders.total_sales, orders.order_count, orders.avg_order_value)
+ORDER BY total_sales DESC NULLS LAST;
+```
+
+Sample result (top rows):
+
+| STATE | ORDER_STATUS | TOTAL_SALES | ORDER_COUNT | AVG_ORDER_VALUE |
+|---|---|---|---|---|
+| TX | DELIVERED | 15588 | 16 | 974.25 |
+| TX | SHIPPED | 15287 | 15 | 1019.13 |
+| TX | RETURNED | 14598 | 19 | 768.32 |
+
+Natural-language questions Cortex Analyst could answer with this view:
+- "What is the revenue by region?"
+- "How many returned orders per month?"
+- "Top 5 clients by total sales"
+*
+¶ …Ù 2682957fc2c4c31cac6cc6e4bb2b0b34
+¢«
+EInterview Prep/Snowflake Scenarios/snowflake_warehouse_types_guide.md«ª# Snowflake Warehouse Types: Reference Guide
+
+_Account region: AWS_EU_CENTRAL_1 (Frankfurt). Gen2 is available here._
+_Verify credit rates against the official [Credit Consumption Table](https://www.snowflake.com/legal-files/CreditConsumptionTable.pdf) before making budget decisions._
+
+---
+
+## 1. Overview
+
+| Type | `WAREHOUSE_TYPE` / clause | What it's for | You manage |
+|---|---|---|---|
+| **Standard Gen1** | `STANDARD`, `GENERATION='1'` | General SQL: BI, ELT, ad-hoc | Size, multi-cluster, QAS |
+| **Standard Gen2** | `STANDARD`, `GENERATION='2'` | The same work on faster hardware and software | Size, multi-cluster, QAS |
+| **Adaptive** | `ADAPTIVE` | General SQL with no sizing to manage | Performance cap and throughput multiplier only |
+| **Snowpark-optimized** | `SNOWPARK-OPTIMIZED` | Memory-heavy Python/Java: ML training, large UDFs and procs | Size, memory (`RESOURCE_CONSTRAINT`), CPU architecture |
+| **Interactive** | `CREATE INTERACTIVE WAREHOUSE` | Sub-second, high-concurrency serving: dashboards, APIs | Size, added (pre-warmed) tables |
+
+Gen1 and Gen2 are two **generations** of the same `STANDARD` type. Adaptive, Snowpark-optimized and Interactive are separate **types**.
+
+---
+
+## 2. Gen1 vs Gen2
+
+### What Gen2 is
+Gen2 is an upgraded version of the Standard warehouse. It is still the `STANDARD` type, but it uses faster hardware (CPU, memory, cache) and adds software optimizations.
+
+| | Gen1 | Gen2 |
+|---|---|---|
+| Hardware | Previous generation | Faster CPUs, memory and cache (varies by cloud) |
+| DML (DELETE / UPDATE / MERGE) | Baseline | Significantly faster ([engineering blog](https://www.snowflake.com/en/engineering-blog/dml-performance-snowflake-gen2-warehouses/)) |
+| Table scans | Baseline | Faster |
+| Concurrency | Baseline | Higher, so less queuing |
+| Sizes | XS â€“ 6XL | XS â€“ **4XL** only (no 5XL/6XL) |
+| Snowpark-optimized | Yes | **No** |
+| Resume | Cold start | Draws from a pool of warmed servers sized to your usage. Resume time can differ from Gen1 |
+| Set in Snowsight UI | n/a | **No.** You must use SQL |
+| Default for new orgs | Older orgs | AWS Frankfurt orgs created after 27 Jun 2025, and other regions after 15 Jul 2025 |
+
+### Credits per hour (AWS; Gen1 is the same on every cloud)
+
+| Size | Gen1 | Gen2 (AWS) | Gen2 (Azure) |
+|---|---|---|---|
+| XS | 1 | 1.35 | 1.25 |
+| S | 2 | 2.7 | 2.5 |
+| M | 4 | 5.4 | 5 |
+| L | 8 | 10.8 | 10 |
+| XL | 16 | 21.6 | 20 |
+| 2XL | 32 | 43.2 | 40 |
+| 3XL | 64 | 86.4 | 80 |
+| 4XL | 128 | 172.8 | 160 |
+
+### Why move to Gen2
+- **Performance.** Queries finish faster, and the gains are largest on MERGE, UPDATE and DELETE pipelines and large scans.
+- **Comparable cost.** The hourly rate is higher, but faster runtimes mean fewer billed seconds for the same work. **Gen2 is a performance upgrade, not a way to save money.** Measure the cost for your own workload.
+- **Less queuing.** Higher concurrency suits dashboards with many users.
+- **Low risk.** It is the same type and switches over live with no downtime. Rolling back takes one statement.
+- **Smaller sizes may be enough.** A Gen2 4XL may handle work that needed a Gen1 5XL/6XL, so benchmark it.
+
+**Gen2 may not pay off for:** very light workloads such as point lookups and tiny queries.
+
+### How to move
+```sql
+-- check the current generation (INFORMATION_SCHEMA does not show it)
+SHOW WAREHOUSES LIKE 'MY_WH';              -- see the "generation" column
+
+ALTER WAREHOUSE MY_WH SET GENERATION = '2'; -- live, no downtime
+ALTER WAREHOUSE MY_WH SET GENERATION = '1'; -- rollback
+
+CREATE WAREHOUSE NEW_WH GENERATION = '2' WAREHOUSE_SIZE = SMALL
+  AUTO_SUSPEND = 60 AUTO_RESUME = TRUE;
+```
+- If you convert while the warehouse is running, running queries finish on the old compute and new queries start on Gen2. You pay for both during that brief overlap. To avoid the overlap, suspend the warehouse first.
+- **Replication:** failover regions must also support Gen2, or Gen2 warehouses may fail to resume after failover.
+- **Benchmark:** run representative queries on Gen1 and Gen2 and compare elapsed time, credits and spilling.
+
+### 2.1 Concurrency and clustering on Standard (Gen1 / Gen2) warehouses
+
+There are two levels of concurrency: **within one cluster** and **across clusters**.
+
+**Within one cluster: `MAX_CONCURRENCY_LEVEL`**
+- By default a warehouse is **one cluster**. Its size (XS, S, Mâ€¦) sets how much compute that cluster has.
+- `MAX_CONCURRENCY_LEVEL` **defaults to 8**. It is the most queries one cluster runs at the same time.
+- 8 is a **ceiling, not a guarantee**. Light queries: up to about 8 run together. Heavy queries: fewer run, and the rest **queue** until resources free up.
+- A larger size gives each query more compute. **It does not raise the limit of 8.**
+
+```sql
+ALTER WAREHOUSE MY_WH SET MAX_CONCURRENCY_LEVEL = 4;          -- fewer queries, more resources each
+ALTER WAREHOUSE MY_WH SET STATEMENT_QUEUED_TIMEOUT_IN_SECONDS = 600; -- cancel queries that wait too long
+```
+Lowering the limit can speed up large, complex queries, but more queries will queue.
+
+**Across clusters: multi-cluster warehouses (Enterprise+)**
+
+When one cluster is full and queries queue, Snowflake can start **more clusters of the same size**.
+
+| Setting | Meaning |
+|---|---|
+| `MIN_CLUSTER_COUNT` | Clusters that stay running |
+| `MAX_CLUSTER_COUNT` | The most it can scale out to |
+| `SCALING_POLICY` | How quickly clusters are added or removed |
+
+| Mode | Configuration | Use when |
+|---|---|---|
+| **Maximized** | MIN = MAX (> 1) | Concurrency is steady and heavy, so all clusters run all the time |
+| **Auto-scale** | MIN < MAX | Load varies, so clusters start when queries queue and stop when load drops |
+
+| Scaling policy | Behaviour |
+|---|---|
+| **STANDARD** (default) | Favours performance. Starts a new cluster as soon as queries begin to queue |
+| **ECONOMY** | Favours saving credits. Adds a cluster only when there is enough sustained load to keep it busy, so expect more queuing |
+
+**Maximum clusters by size**
+
+| Size | Max clusters |
+|---|---|
+| XS / S / M | 300 |
+| L | 160 |
+| XL | 80 |
+| 2XL | 40 |
+| 3XL | 20 |
+| 4XL / 5XL / 6XL | 10 |
+
+Tip: start with auto-scale and small numbers (for example MIN = 1, MAX = 2â€“3), then raise them as you see how the load changes.
+
+**How many queries can run in parallel?**
+
+Rough ceiling â‰ˆ `MAX_CONCURRENCY_LEVEL` Ã— running clusters
+
+| Setup | Approximate parallel queries |
+|---|---|
+| Single cluster, default | up to ~8 |
+| Multi-cluster, MAX = 3 | up to ~24 |
+| Multi-cluster, MAX = 10 | up to ~80 |
+
+These are upper bounds. Heavy queries lower the real number.
+
+**Cost:** every running cluster bills at the warehouse size's rate. For example, a Medium Gen1 warehouse with 3 clusters costs up to 4 Ã— 3 = **12 credits/hour**.
+
+```sql
+CREATE WAREHOUSE BI_WH WAREHOUSE_SIZE = MEDIUM GENERATION = '2'
+  MIN_CLUSTER_COUNT = 1 MAX_CLUSTER_COUNT = 3 SCALING_POLICY = 'STANDARD'
+  AUTO_SUSPEND = 60 AUTO_RESUME = TRUE;
+```
+
+**Standard vs Adaptive concurrency**
+
+| | Gen1 / Gen2 Standard | Adaptive |
+|---|---|---|
+| Per-cluster limit | `MAX_CONCURRENCY_LEVEL` (default 8) | None for you to set |
+| Scaling out | Adds whole clusters (MIN/MAX) | `QUERY_THROUGHPUT_MULTIPLIER` raises capacity in a shared pool |
+| Predictability | You can estimate it (â‰ˆ 8 Ã— clusters) | No documented query count. Measure it in `WAREHOUSE_LOAD_HISTORY` |
+
+This is why Standard is easier to reason about for strict-SLA workloads. Adaptive trades that control for less tuning.
+
+Sources: [Multi-cluster warehouses](https://docs.snowflake.com/en/user-guide/warehouses-multicluster), [Limiting concurrent queries](https://docs.snowflake.com/en/user-guide/performance-query-warehouse-max-concurrency)
+
+---
+
+## 3. Adaptive warehouses
+
+### What it is
+Adaptive is a **new warehouse type** (`ADAPTIVE`). There is no warehouse size, no multi-cluster setup and no QAS to tune. Every adaptive warehouse in the account sends its queries to one **shared compute pool dedicated to your account**. That pool is not shared with other accounts or with your other warehouse types. Snowflake picks the resources for each query, up to a cap you set.
+
+| Parameter | Controls | Values | Default |
+|---|---|---|---|
+| `MAX_QUERY_PERFORMANCE_LEVEL` | The most resource a single query can get | XSMALL â€¦ X4LARGE | XLARGE |
+| `QUERY_THROUGHPUT_MULTIPLIER` | Peak concurrent capacity at the max level | Integer â‰¥ 2, or 0 = unlimited | 2 |
+
+### Gen2 vs Adaptive
+| | Gen2 | Adaptive |
+|---|---|---|
+| Compute model | Fixed size (XSâ€“4XL) | Resources chosen per query, up to the cap |
+| Concurrency | Multi-cluster min/max | `QUERY_THROUGHPUT_MULTIPLIER` |
+| Sizing | You | Snowflake |
+| QAS | Separate setting and charge | Included in compute credits |
+| Billing | Per second while running | **Per query.** Billing starts with the first query, not when the warehouse is created |
+| Per-query credits | Not directly | `ACCOUNT_USAGE.QUERY_METERING_HISTORY` |
+| Migration | Change the generation | Change the type (both Gen1 and Gen2 can convert) |
+
+Gen2 makes the familiar sizing model faster. Adaptive removes sizing altogether.
+
+### Requirements and limits
+- **Enterprise edition or higher.**
+- Cannot convert: Snowpark-optimized, Interactive, 5XL/6XL.
+- Not recommended for **hybrid-table** (HTAP) workloads, or for SLA-sensitive work that needs precise guarantees.
+- Adaptive is a performance and operations feature. **It does not guarantee lower spend.** Measure the cost for your workload.
+- You can keep several adaptive warehouses to separate workloads. Resource monitors and budgets still apply.
+
+```sql
+CREATE ADAPTIVE WAREHOUSE MY_ADAPTIVE_WH;   -- or convert an existing warehouse:
+ALTER WAREHOUSE MY_WH SET WAREHOUSE_TYPE = 'ADAPTIVE';
+ALTER WAREHOUSE MY_WH SET WAREHOUSE_TYPE = 'STANDARD';  -- revert, online
+```
+Docs: https://docs.snowflake.com/en/user-guide/warehouses-adaptive
+
+### 3.1 How `QUERY_THROUGHPUT_MULTIPLIER` (QTM) works
+
+- **What it is:** a scaling factor for how much work the warehouse can run at the same time, measured for queries running at the `MAX_QUERY_PERFORMANCE_LEVEL` cap.
+- **What it is not:** a count of queries, clusters or parallel statements. `QTM = 4` does **not** mean "4 queries at once". It multiplies the warehouse's concurrent capacity.
+- **Values:** an integer **â‰¥ 2**, or **0 = unlimited**. The default is **2**.
+- **Related setting:** QTM sets *how much runs in parallel*. `MAX_QUERY_PERFORMANCE_LEVEL` sets *how big a single query can get*. Together they set the peak capacity of the warehouse.
+- **Compared with Standard:** QTM takes the place of the multi-cluster `MIN/MAX_CLUSTER_COUNT` and scaling policy. You don't manage clusters, because Snowflake runs the shared account pool.
+- **Cost:** QTM is a **performance setting, not a spending limit**. Use resource monitors and budgets to control spend.
+
+**Starting points**
+
+| Workload | `MAX_QUERY_PERFORMANCE_LEVEL` | QTM |
+|---|---|---|
+| Latency-sensitive / critical | XLARGE or higher | Higher (4â€“8) |
+| Mixed / general purpose | MEDIUMâ€“LARGE | 2â€“4 |
+| Low-complexity / batch | SMALLâ€“MEDIUM | 2â€“4 |
+
+**When to change it**
+
+| Symptom | Evidence | Action |
+|---|---|---|
+| Queries are queuing | `AVG_QUEUED_LOAD` in `WAREHOUSE_LOAD_HISTORY` is consistently > 0, or peaks are high | Raise QTM. Conservative: `CEIL(current Ã— 1.2)`. If queuing is severe: `current Ã— 2` |
+| The workload is lighter than expected | Little or no queuing, low `AVG_RUNNING` | Lower QTM to match how much actually runs at once (minimum 2) |
+| A single query is slow or times out | Long `EXECUTION_TIME` in `QUERY_HISTORY` | QTM won't help. Raise `MAX_QUERY_PERFORMANCE_LEVEL` by one or two levels instead (max X4LARGE) |
+| QTM is already 0 and queries still queue | n/a | The cause is something other than QTM. Investigate further |
+| Credits went up | No evidence of queuing | Don't change QTM based on cost alone. Analyse the spend first |
+
+```sql
+-- diagnose queuing (last 7 days)
+SELECT DATE_TRUNC('hour', start_time) AS hour,
+       AVG(avg_running)      AS avg_running,
+       AVG(avg_queued_load)  AS avg_queued_load,
+       MAX(avg_queued_load)  AS peak_queued_load
+FROM SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_LOAD_HISTORY
+WHERE warehouse_name = 'MY_ADAPTIVE_WH'
+  AND start_time >= DATEADD(day, -7, CURRENT_DATE())
+GROUP BY 1 ORDER BY avg_queued_load DESC LIMIT 48;
+
+-- adjust
+ALTER WAREHOUSE MY_ADAPTIVE_WH SET QUERY_THROUGHPUT_MULTIPLIER = 4;
+SHOW WAREHOUSES LIKE 'MY_ADAPTIVE_WH';   -- check the current values
+```
+Change one setting at a time. Compare the same weekdays before and after, and watch for a week before tuning again.
+
+### 3.2 When to recommend Adaptive
+
+**Good fit**
+- Mixed workloads where query sizes vary widely. Each query is sized on its own.
+- Dashboards and high-concurrency workloads, especially those on multi-cluster today.
+- Warehouses that use QAS today (QAS is included in compute credits).
+- Analytics and transformation (ELT) pipelines, including steady ones.
+- Teams that keep resizing warehouses or can't agree on a size.
+- Teams that value low admin effort over fine-grained control.
+
+**Poor fit**
+- Hybrid tables and HTAP-style key-value access. Keep these on Standard.
+- Strict-SLA workloads that need precise, predictable performance. A fixed-size Standard warehouse gives more control.
+- Not supported: Snowpark-optimized, Interactive, and workloads that need 5XL/6XL.
+- Standard edition accounts (Enterprise or higher is required).
+
+### 3.3 Pros and cons
+
+| Pros | Cons |
+|---|---|
+| No warehouse sizing. Resources are picked per query, up to the cap | Lower cost is not guaranteed. Measure it for your workload |
+| No multi-cluster or QAS tuning. One setting (QTM) controls concurrency | Less explicit control than a fixed size, which matters for strict SLAs |
+| Right-sizing per query: small queries don't run on an oversized warehouse, and big queries aren't starved | No Snowpark-optimized memory, no 5XL/6XL, no Interactive |
+| Compute pool used only by your account | Not recommended for hybrid tables |
+| Per-query billing, with visibility in `QUERY_METERING_HISTORY` | Requires Enterprise edition or higher |
+| You can still keep several Adaptive warehouses to separate workloads | A new cost model: comparing before and after needs per-query views and care |
+| Resource monitors and budgets work the same as on Standard | The cap and QTM still need monitoring and tuning after migration |
+| Online conversion, and reverting to Standard is quick | n/a |
+
+### 3.4 Rollout approach
+1. Pick a pilot warehouse: one with mixed query sizes, or one that is often resized or multi-cluster tuned.
+2. Record a baseline: credits, elapsed time and queue time.
+3. Convert and start with the defaults (`XLARGE`, QTM `2`).
+4. Compare matched weekdays, then tune. If queries queue, raise QTM. If single queries are slow, raise the performance level.
+5. Keep hybrid-table, strict-SLA and Snowpark-memory workloads on Standard (Gen2 where available).
+
+---
+
+## 4. Snowpark-optimized warehouses
+
+- Built for **memory-heavy Snowpark work**: ML training in stored procedures, large UDFs/UDTFs, and code that depends on a specific CPU architecture. Ordinary SQL usually gains nothing from it.
+- Each node is a single instance with configurable memory. The default is **16x the memory of a standard node**.
+
+| `RESOURCE_CONSTRAINT` | Memory (up to) | Min size |
+|---|---|---|
+| `MEMORY_1X` / `_x86` | 16 GB | XSMALL |
+| `MEMORY_16X` / `_x86` (default) | 256 GB | MEDIUM |
+| `MEMORY_64X` / `_x86` (preview, AWS only) | 1 TB | LARGE |
+
+- Creating and resuming take longer than for Standard warehouses.
+- **Gen1 only.** Gen2 and Adaptive are not available for this type.
+- Converting to Gen2 Standard reduces memory to the `MEMORY_1X` level. Check your memory needs before you switch.
+
+```sql
+CREATE WAREHOUSE SO_WH WAREHOUSE_SIZE='MEDIUM'
+  WAREHOUSE_TYPE='SNOWPARK-OPTIMIZED' RESOURCE_CONSTRAINT='MEMORY_16X';
+```
+Docs: https://docs.snowflake.com/en/user-guide/warehouses-snowpark-optimized
+
+---
+
+## 5. Interactive warehouses
+
+- A query engine tuned for **sub-second latency and high concurrency**. Use it for real-time dashboards, data APIs with repeated query shapes, alerting, and selective agent/AI queries.
+- Works with standard, dynamic, interactive and Iceberg tables. Hybrid tables are supported only for compatibility and are not recommended.
+- Tables you add to the warehouse are **pre-warmed when it resumes**. Queries are slow until warming finishes, which runs at about 300â€“400 MB/s on XS and faster on larger sizes.
+- Cannot be converted to Gen2 or Adaptive.
+
+```sql
+CREATE OR REPLACE INTERACTIVE WAREHOUSE INTERACTIVE_DEMO WAREHOUSE_SIZE = 'XSMALL';
+ALTER WAREHOUSE INTERACTIVE_DEMO RESUME;
+```
+Docs: https://docs.snowflake.com/en/user-guide/interactive
+
+---
+
+## 6. Serverless compute (not a warehouse type)
+
+Snowflake has **no "serverless warehouse" type**. "Serverless" means **Snowflake-managed compute**: Snowflake provides and sizes the compute for certain features, and you never create, size or suspend a warehouse for them. They don't run on your virtual warehouses.
+
+### Main serverless features
+
+| Feature | What it does |
+|---|---|
+| **Serverless tasks** | Scheduled or triggered tasks with no `WAREHOUSE =` clause |
+| **Snowpipe / Snowpipe Streaming** | Continuous file and row ingestion |
+| **Automatic clustering** | Background reclustering of tables with clustering keys |
+| **Materialized view maintenance** | Keeps materialized views up to date |
+| **Search optimization service** | Builds and maintains search access paths |
+| **Query Acceleration Service** | Offloads parts of large queries. Billed separately on Standard, included in Adaptive |
+| **Replication / failover** | Copies data between accounts and regions |
+| **Data metric functions** | Data quality checks |
+| **Snowflake App Runtime serverless apps** (preview) | Apps that start on request and stop after an idle period (1 hour by default) |
+
+### Serverless tasks
+
+```sql
+-- no WAREHOUSE clause = serverless
+CREATE TASK nightly_load
+  SCHEDULE = 'USING CRON 0 2 * * * UTC'
+  USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE = 'SMALL'   -- size for the first runs only
+AS
+  CALL load_proc();
+```
+- Snowflake picks the compute size from the task's run history, and resizes to try to finish each run within the schedule interval. For example, a task that runs every minute is aimed at finishing in about 54 seconds.
+- A Community KB article says the initial-size setting only governs the first run. A newer setting, `SERVERLESS_TASK_MIN/MAX_STATEMENT_SIZE`, may cap the size. **It hasn't been checked in the docs yet**, so confirm it in the [CREATE TASK docs](https://docs.snowflake.com/en/sql-reference/sql/create-task) before relying on it.
+- If you need fixed, predictable compute, give the task a `WAREHOUSE =` and it uses your own warehouse instead.
+
+### Serverless vs a virtual warehouse
+
+| | Virtual warehouse (Standard / Gen2 / Adaptive) | Serverless |
+|---|---|---|
+| Who sizes and manages it | You (or Adaptive within caps you set) | Snowflake |
+| Idle cost | Billed while running, with a 60-second minimum on each resume | You pay only for the compute used |
+| Billing | Warehouse credits by size and runtime | Per-feature serverless credits. Rates are in the [Credit Consumption Table](https://www.snowflake.com/legal-files/CreditConsumptionTable.pdf), Serverless Features table |
+| Best for | Interactive SQL, BI, ELT you control | Short or frequent tasks, ingestion, background maintenance |
+| Control | Full control of size and concurrency | Little or none |
+
+### When to use serverless
+- **Good fit:** short tasks that run often, where a warehouse would bill its 60-second minimum or sit idle; continuous ingestion; background maintenance features.
+- **Less suitable:** long, heavy jobs (a warehouse you already keep busy is often cheaper), and work that needs exact sizing or a guaranteed SLA.
+
+### Monitoring serverless cost
+```sql
+SELECT service_type, SUM(credits_billed) AS credits
+FROM SNOWFLAKE.ACCOUNT_USAGE.METERING_DAILY_HISTORY
+WHERE usage_date >= DATEADD(day, -30, CURRENT_DATE())
+GROUP BY 1 ORDER BY 2 DESC;
+```
+Per-feature views:
+- `SERVERLESS_TASK_HISTORY`
+- `PIPE_USAGE_HISTORY`
+- `AUTOMATIC_CLUSTERING_HISTORY`
+- `MATERIALIZED_VIEW_REFRESH_HISTORY`
+- `SEARCH_OPTIMIZATION_HISTORY`
+
+> **Adaptive vs serverless:** Adaptive is still a warehouse you create, just without sizing. Serverless features don't use a warehouse you own at all.
+
+---
+
+## 7. Features that apply across types
+
+- **Multi-cluster** (Enterprise+): Standard warehouses scale out for concurrency, with min/max clusters and a scaling policy. On Adaptive, `QUERY_THROUGHPUT_MULTIPLIER` does this job.
+- **Query Acceleration Service (QAS):** offloads parts of large scans on Standard warehouses. It is included automatically on Adaptive.
+- **Auto-suspend / auto-resume, resource monitors, budgets:** available for all types.
+
+---
+
+## 8. Choosing a type
+
+| Workload | Recommendation |
+|---|---|
+| ETL/ELT with heavy MERGE/UPDATE/DELETE | **Gen2 Standard** |
+| BI dashboards with many users and a known size | **Gen2 Standard** (multi-cluster) |
+| Mixed or unpredictable SQL, and you don't want to manage sizing | **Adaptive** |
+| ML training, memory-heavy Python/Java | **Snowpark-optimized** |
+| Sub-second serving for APIs or dashboards at high concurrency | **Interactive** |
+| Hybrid tables / HTAP | **Standard** (not Adaptive) |
+| Short or frequent scheduled tasks, continuous ingestion | **Serverless** (serverless tasks / Snowpipe) |
+| Needs 5XL/6XL | Gen1 today; benchmark a Gen2 4XL first |
+
+**Suggested path:** Gen1 â†’ **Gen2** (low risk, quick to roll back) â†’ trial **Adaptive** on selected warehouses where removing sizing work is valuable. Measure credits and latency before and after each step.
+*
+¶ …Ù 13a082285b3f9a97353049f03b9a2480
+Ìë
+,Interview Prep/data_warehousing_refresher.mdîê# Data Warehousing Refresher (Interview Prep, Senior Level)
+
+---
+
+## 1. Core Concepts
+
+| Term | Definition |
+|---|---|
+| **OLTP** | Online Transaction Processing. Normalized (3NF), row-oriented, many small reads and writes (e.g., an order-entry app). |
+| **OLAP** | Online Analytical Processing. Denormalized, columnar, large scans and aggregations (e.g., a sales dashboard). |
+| **Data Warehouse (DW)** | Central, integrated, **subject-oriented, non-volatile, time-variant** store of curated data for analytics (Inmon's definition). |
+| **Data Mart** | A subset of the DW for one business area (Sales mart, Finance mart). It can be **dependent** (fed from the DW) or **independent** (fed straight from sources). |
+| **Data Lake** | Stores raw data of **any format** (structured, semi-structured, unstructured) at low cost. **Schema-on-read.** |
+| **Lakehouse** | Lake storage plus warehouse features: ACID, schema enforcement, time travel. Built on open table formats (Iceberg, Delta, Hudi). |
+| **ODS** | Operational Data Store. Near-real-time, integrated, current-state data that is lightly transformed and used for operational reporting. |
+| **Staging Area** | Landing zone for raw extracts before transformation. |
+| **ETL vs ELT** | ETL transforms data before loading it (classic tools like Informatica). ELT loads raw data first, then transforms it inside the warehouse (Snowflake + dbt). |
+| **Schema-on-write vs read** | With schema-on-write (DW), the structure is enforced at load. With schema-on-read (lake), the structure is applied at query time. |
+| **Metadata** | Data about data. *Technical* metadata covers schemas and lineage. *Business* metadata covers definitions and owners. *Operational* metadata covers load stats. |
+| **Data Lineage** | Traces where data came from and how it was transformed. |
+| **Grain** | The level of detail of one fact row (e.g., "one row per order line per day"). **Declare the grain first, always.** |
+| **Surrogate Key (SK)** | A system-generated key (integer or hash) in a dimension. It is independent of the source and enables SCD history. |
+| **Natural / Business Key** | The source system identifier (customer_id, SKU). |
+| **Conformed Dimension** | A dimension shared with identical meaning across multiple facts or marts (Date, Customer). It enables drill-across. |
+| **Bus Matrix** | Kimball's grid with business processes (facts) as rows and conformed dimensions as columns. |
+| **Drill down / up / across** | Drill down and up move between hierarchy levels (Year â†’ Quarter â†’ Month). Drill across combines facts through conformed dimensions. |
+| **Slice / Dice / Pivot** | OLAP cube operations: filter one dimension (slice), filter several (dice), or rotate the axes (pivot). |
+| **MOLAP / ROLAP / HOLAP** | Cube storage types: multidimensional, relational, or hybrid. |
+
+### OLTP vs OLAP
+
+**Everyday examples**
+| Domain | OLTP (runs the business) | OLAP (analyzes the business) |
+|---|---|---|
+| Banking | ATM withdrawal, fund transfer, balance check | Monthly deposit trends by branch, fraud pattern analysis |
+| E-commerce | Add to cart, place order, update address | Top 10 products by region last quarter, cart-abandonment rate |
+| Airline | Book seat, check in, cancel ticket | Route profitability, seasonal load factor |
+| Retail POS | Scan item, take payment at the counter | Basket analysis, same-store sales YoY |
+| Telecom | Recharge, activate SIM | Churn prediction, ARPU by plan |
+| Healthcare | Book appointment, update patient record | Readmission rates by department |
+| HR | Apply leave, update salary | Attrition trend by department and tenure |
+
+Typical technologies:
+- **OLTP:** Oracle, MySQL, PostgreSQL, SQL Server, Snowflake Hybrid Tables.
+- **OLAP:** Snowflake, Redshift, BigQuery, Teradata, SSAS cubes.
+
+**Same business, two models**
+
+OLTP (normalized, 3NF):
+```sql
+customers(customer_id PK, name, email, address_id FK)
+addresses(address_id PK, street, city_id FK)
+cities(city_id PK, city_name, state_id FK)
+orders(order_id PK, customer_id FK, order_ts, status)
+order_items(order_id FK, product_id FK, qty, price)
+products(product_id PK, name, category_id FK)
+```
+
+OLAP (denormalized star):
+```sql
+fact_sales(date_sk, customer_sk, product_sk, store_sk, order_no, qty, amount)
+dim_customer(customer_sk, customer_id, name, city, state, country, segment, eff_start, eff_end)
+dim_product(product_sk, sku, name, brand, category, subcategory)
+dim_date(date_sk, date, month, quarter, year, is_weekend)
+```
+
+**Typical queries**
+
+OLTP: short queries that touch a few rows, use an index, and need answers in milliseconds.
+```sql
+UPDATE orders SET status = 'SHIPPED' WHERE order_id = 98431;
+SELECT name, email FROM customers WHERE customer_id = 1001;
+INSERT INTO order_items VALUES (98431, 55, 2, 499.00);
+```
+
+OLAP: queries that scan millions to billions of rows and aggregate them, taking seconds.
+```sql
+SELECT d.year, d.quarter, c.state, p.category,
+       SUM(f.amount) AS revenue,
+       COUNT(DISTINCT f.customer_sk) AS buyers
+FROM fact_sales f
+JOIN dim_date d     ON f.date_sk = d.date_sk
+JOIN dim_customer c ON f.customer_sk = c.customer_sk
+JOIN dim_product p  ON f.product_sk = p.product_sk
+WHERE d.year BETWEEN 2024 AND 2026
+GROUP BY 1, 2, 3, 4
+ORDER BY revenue DESC;
+```
+
+**Key differences**
+| Aspect | OLTP | OLAP |
+|---|---|---|
+| Purpose | Day-to-day operations | Decision support and BI |
+| Operations | INSERT, UPDATE, DELETE | Mostly SELECT and aggregate |
+| Rows per query | 1 to 10s | Millions or more |
+| Schema | Normalized (3NF) | Star or snowflake (denormalized) |
+| Storage | Row-oriented | Column-oriented |
+| Data | Current state | Historical (SCD2, snapshots) |
+| Users | Thousands of app users | Analysts, executives, data scientists |
+| Performance metric | Transactions per second, latency | Query throughput, scan speed |
+| Concurrency control | ACID, row locks are critical | Read-heavy, batch or micro-batch loads |
+| Size | GBs to low TBs | TBs to PBs |
+| Backup | Continuous, very critical | Can usually be reloaded from source |
+
+**How they connect**
+```
+OLTP apps (orders DB, CRM, ERP)
+      â”‚  CDC / ETL / ELT (Snowpipe, Fivetran, Streams)
+      â–¼
+Staging (bronze) â†’ Cleansed (silver) â†’ Star schemas (gold)  = OLAP
+      â–¼
+BI dashboards (Tableau, Power BI, Streamlit)
+```
+
+**Why not run reports directly on OLTP?** (common interview follow-up)
+- Heavy scans slow down transactions.
+- OLTP keeps no history: an update overwrites the old value.
+- Joining many normalized tables is complex and slow.
+- Data from many separate source systems isn't integrated.
+
+**HTAP** (hybrid transactional/analytical processing, e.g., Snowflake Unistore Hybrid Tables or SingleStore) combines both workloads in one system.
+
+### Data Warehouse vs Data Lake vs Lakehouse
+
+| Aspect | Data Warehouse | Data Lake | Lakehouse |
+|---|---|---|---|
+| Data | Structured, curated | Any (raw) | Any |
+| Schema | On write | On read | Both |
+| Users | BI analysts | Data scientists, engineers | Both |
+| Cost | Higher | Low (object storage) | Low |
+| Quality/ACID | Strong | Weak ("data swamp" risk) | Strong (table formats) |
+| Examples | Snowflake, Redshift, Teradata | S3/ADLS + Hive | Iceberg/Delta on S3, Snowflake + Iceberg |
+
+### Data Warehouse, Data Lake, Data Lake 2.0, and Data Mart (easy explanation)
+
+**Analogy:** think of water.
+- **Data Lake** = a natural lake. Water from every river flows in as-is: clean, muddy, fish, leaves. Cheap to collect, but you must filter it before drinking.
+- **Data Warehouse** = a bottled-water factory. Water is filtered, tested, and packaged in standard bottles. It's ready to drink but costs more to produce.
+- **Data Mart** = the bottled-water shelf in one store department. It's a small, ready-made selection for one group of customers.
+- **Data Lake 2.0** = the lake with a treatment plant, quality checks, and a catalog. You still collect everything cheaply, but now it's safe and organized enough to drink straight from the tap.
+
+#### Data Warehouse
+A central store of **cleaned, integrated, structured, historical** data, modelled for reporting and analytics. Schema-on-write: data must fit the model before it's loaded.
+
+Bill Inmon's four properties:
+- **Subject-oriented:** organized by business subject (Sales, Customer).
+- **Integrated:** consistent codes and keys across sources.
+- **Non-volatile:** loaded and read, not updated in place.
+- **Time-variant:** keeps history.
+
+**Example (retail chain):** sales from 500 store POS systems, the e-commerce site, and SAP finance are loaded nightly into Snowflake. They are cleaned, customer IDs are matched, and the data is modelled as `fact_sales` + `dim_customer` / `dim_product` / `dim_date`. The CFO's dashboard of "revenue by region vs last year" reads from it.
+
+**Use it when:** you need trusted KPIs, regulatory reporting, or BI dashboards.
+**Technologies:** Snowflake, Teradata, Redshift, BigQuery, Azure Synapse.
+
+#### Data Lake
+A low-cost repository that stores **raw data in any format** (CSV, JSON, Parquet, logs, images, video, audio) in its native form. Schema-on-read: the structure is applied only when someone reads the data.
+
+**Example (ride-hailing company):** GPS pings, app clickstream JSON, driver photos, support-call recordings, and DB dumps all land in S3 under folders like `s3://lake/raw/gps/2026/11/24/`. Data scientists use Spark to build an ETA prediction model from it.
+
+**Use it when:** you have huge volumes, unstructured or semi-structured data, ML or data-science exploration, or you want to keep everything because you might need it later.
+
+**Problems with first-generation lakes:**
+- No ACID transactions, so partial writes can leave corrupt data.
+- No updates or deletes, which makes GDPR "right to be forgotten" requests hard.
+- Weak governance and catalog, so it becomes a **"data swamp"** where nobody knows what's there or whether it can be trusted.
+- Slow, inconsistent BI performance.
+
+**Technologies:** AWS S3, Azure ADLS Gen2, Google Cloud Storage, HDFS (Hadoop).
+
+#### Data Lake 2.0 (modern lake / lakehouse foundation)
+Not a formal standard; the term is used loosely for the **next generation of the data lake** that fixes the "swamp" problems. It still uses cheap object storage, adding:
+
+| Capability | How it's done |
+|---|---|
+| ACID transactions, updates, deletes, MERGE | Open table formats: **Apache Iceberg, Delta Lake, Hudi** |
+| Schema enforcement and evolution | Table format metadata |
+| Time travel and versioning | Snapshots in the table format |
+| Catalog and governance | Unity Catalog, AWS Glue, Polaris/Horizon, Apache Atlas |
+| Zoned layers | Raw â†’ curated â†’ consumption (medallion: bronze/silver/gold) |
+| Security | Fine-grained access, masking, lineage |
+| Streaming + batch | Same tables serve both |
+| Separation of storage and compute | Any engine (Spark, Snowflake, Trino) reads the same data |
+
+**Example (same ride-hailing company, modernized):** raw GPS JSON still lands in S3 (bronze), but it's converted into **Iceberg tables** (silver) with a catalog entry, owner, and quality checks. A driver deletion request is a simple `DELETE`. Finance queries the gold Iceberg tables directly from **Snowflake**, and data scientists query the same tables from Spark, with no copies.
+
+Data Lake 2.0 is essentially the step toward the **lakehouse**, which combines lake flexibility with warehouse reliability.
+
+#### Data Mart
+A **subset of the data warehouse focused on one department or subject**: smaller, simpler, and faster for its users.
+
+| Type | Fed from | Example |
+|---|---|---|
+| **Dependent** | The enterprise DW (Inmon style) | Sales mart built from the EDW |
+| **Independent** | Directly from sources, no central DW | Marketing team's own campaign DB (risks inconsistent numbers, or "data silos") |
+| **Hybrid** | DW plus some direct sources | Finance mart = DW data + budget spreadsheets |
+
+**Example (bank):** the enterprise DW holds everything. The bank also has three marts:
+- **Loans mart:** `fact_loan_disbursement`, `dim_borrower`, `dim_loan_product`. Used by the credit team.
+- **Cards mart:** `fact_card_transaction`, `dim_merchant`. Used by the cards business.
+- **HR mart:** `fact_payroll`, `dim_employee`. Used only by HR, with restricted access.
+
+In Kimball's approach, the DW *is* the collection of marts joined by **conformed dimensions** (`dim_customer`, `dim_date` shared across marts).
+In Snowflake, a mart is often a separate schema or database (e.g., `ANALYTICS.SALES_MART`) with its own role-based access.
+
+#### Side-by-side summary
+| Aspect | Data Lake | Data Lake 2.0 | Data Warehouse | Data Mart |
+|---|---|---|---|---|
+| Data | Raw, any format | Raw + curated, any format | Cleaned, structured | Cleaned, one subject |
+| Schema | On read | On read + enforced tables | On write | On write |
+| Scope | Enterprise, everything | Enterprise, everything | Enterprise | One department |
+| Size | PBs | PBs | TBs to PBs | GBs to TBs |
+| Users | Data scientists, engineers | Everyone | Analysts, BI, management | A department's business users |
+| ACID / updates | No | Yes (Iceberg/Delta/Hudi) | Yes | Yes |
+| Governance | Weak (swamp risk) | Strong (catalog, lineage) | Strong | Strong |
+| Cost | Lowest | Low | Higher | Lower (smaller) |
+| Example | S3 folder of raw JSON logs | Iceberg tables on S3 + catalog | Snowflake EDW | `SALES_MART` schema |
+
+#### How they fit together (typical modern flow)
+```
+Sources (apps, DBs, IoT, files, SaaS)
+        â”‚
+        â–¼
+Data Lake / Lake 2.0  (bronze: raw â†’ silver: cleaned, Iceberg tables)
+        â”‚
+        â–¼
+Data Warehouse        (gold: integrated star schemas, conformed dimensions)
+        â”‚
+        â”œâ”€â”€â–º Sales Mart     â”€â”€â–º Sales dashboards
+        â”œâ”€â”€â–º Finance Mart   â”€â”€â–º Finance reports
+        â””â”€â”€â–º HR Mart        â”€â”€â–º HR analytics
+```
+
+**Interview one-liners**
+- *Lake vs warehouse:* a lake stores everything raw and cheaply for exploration. A warehouse stores curated, trusted data for reporting.
+- *Warehouse vs mart:* the warehouse is enterprise-wide; a mart is a departmental slice of it.
+- *What is Data Lake 2.0?* A lake with ACID tables, a catalog, governance, and layered zones, so it's no longer a swamp. It's the foundation of the lakehouse.
+
+---
+
+## 2. Facts
+
+A **fact table** stores measurements of a business process. It holds foreign keys to dimensions plus numeric measures.
+
+### 2.1 Types of Measures (Additivity)
+| Type | Meaning | Example |
+|---|---|---|
+| **Additive** | Can be summed across **all** dimensions | sales_amount, quantity |
+| **Semi-additive** | Can be summed across some dimensions but **not time** | account_balance, inventory_on_hand (use AVG or the last value over time) |
+| **Non-additive** | Cannot be summed at all | ratios, percentages, unit_price. Store the numerator and denominator instead. |
+
+### 2.2 Types of Fact Tables
+| Type | Description | Example |
+|---|---|---|
+| **Transaction Fact** | One row per event at the atomic grain. This is the most common type. | One row per order line |
+| **Periodic Snapshot** | One row per entity per period. Captures state at regular intervals. | Daily account balance, monthly inventory |
+| **Accumulating Snapshot** | One row per process instance, **updated** as milestones happen. Has multiple date FKs. | Order lifecycle: order_date, ship_date, deliver_date, lag days |
+| **Factless Fact** | No measures, only FKs. It records that an event or coverage happened. | Student attendance; products on promotion (coverage) |
+| **Aggregate Fact** | A pre-summarized rollup built for performance | Sales by month by region |
+| **Consolidated Fact** | Combines multiple processes at the same grain | Actual vs forecast in one table |
+| **Cumulative Fact** | Running totals (sometimes listed separately) | YTD sales |
+
+**Example: accumulating snapshot**
+```sql
+CREATE TABLE fact_order_fulfillment (
+  order_sk        NUMBER,
+  customer_sk     NUMBER,
+  order_date_sk   NUMBER,
+  ship_date_sk    NUMBER,      -- updated when shipped
+  deliver_date_sk NUMBER,      -- updated when delivered
+  order_amount    NUMBER(12,2),
+  days_to_ship    NUMBER,
+  days_to_deliver NUMBER
+);
+```
+
+**Example: factless fact (attendance)**
+```sql
+CREATE TABLE fact_attendance (date_sk NUMBER, student_sk NUMBER, class_sk NUMBER);
+-- COUNT(*) = attendance; anti-join with the enrollment table = absentees
+```
+
+### 2.3 Other Fact Terms
+- **Degenerate Dimension:** a dimension attribute stored directly in the fact with no dimension table, for example `invoice_number` or `order_number`.
+- **Fact grain types:** atomic (lowest level) vs aggregated.
+- **Late-arriving fact:** a fact arrives after its dimension version changed. Look up the SK that was valid on the event date.
+
+---
+
+## 3. Dimensions
+
+A **dimension** gives the context of a fact (who, what, where, when, why). It is wide, denormalized, and descriptive.
+
+### 3.1 Types of Dimensions (structural/role)
+| Type | Description | Example |
+|---|---|---|
+| **Conformed** | Shared across facts and marts with identical keys and attributes | dim_date, dim_customer used by Sales and Returns |
+| **Role-playing** | One physical dimension used multiple times in different roles | dim_date as order_date, ship_date, due_date (via views or aliases) |
+| **Junk** | Combines low-cardinality flags and indicators into one table to avoid many tiny dimensions | is_gift, payment_type, is_online â†’ dim_order_flags |
+| **Degenerate** | A dimension key living in the fact with no table | invoice_no |
+| **Outrigger** | A dimension referencing another dimension (secondary snowflaking) | dim_customer â†’ dim_geography |
+| **Shrunken** | A subset of a dimension's rows or columns, used for aggregate facts | dim_month (from dim_date), dim_brand (from dim_product) |
+| **Mini-dimension** | Splits rapidly changing attributes out of a large dimension | dim_customer_demographics (age band, income band) |
+| **Static** | Fixed reference data that never changes | Country codes, gender, calendar |
+| **Inferred / Placeholder** | Row created when a fact arrives before its dimension (late-arriving dimension). Updated later. | Customer "Unknown â€“ pending" |
+| **Slowly Changing (SCD)** | Attributes change slowly over time (see below) | Customer address |
+| **Rapidly Changing** | Changes frequently. Handle with a mini-dimension or Type 4. | Credit score, age band |
+| **Multi-valued / Bridge** | Many-to-many between a fact and a dimension via a bridge table with a weighting factor | Account â†” multiple account holders; patient â†” multiple diagnoses |
+| **Hierarchical (ragged/unbalanced)** | Variable-depth hierarchies, handled with a bridge or closure table | Org chart, bill of materials |
+| **Swappable** | Alternate versions of a dimension for different audiences | dim_customer_internal vs dim_customer_partner |
+| **Audit Dimension** | ETL metadata attached to each fact row | batch_id, load_ts, source_system |
+| **Step Dimension** | Position in a sequential process | Step 3 of 5 in a web session |
+
+### 3.2 Slowly Changing Dimensions (SCD) â€” **the most-asked topic**
+
+Scenario: customer C101 moves from **Chennai** to **Bangalore**.
+
+| Type | Behavior | Result |
+|---|---|---|
+| **Type 0** | Retain original. Never update. | Stays Chennai (e.g., date_of_birth, original_signup_date) |
+| **Type 1** | Overwrite. No history. | Row updated to Bangalore |
+| **Type 2** | Add a new row with a new SK, effective dates, and a current flag. **Full history.** | Two rows (see below) |
+| **Type 3** | Add a column for the previous value. Limited history. | current_city = Bangalore, previous_city = Chennai |
+| **Type 4** | History table / mini-dimension. Current values in the main dimension, history in a separate table. | dim_customer + dim_customer_history |
+| **Type 5** | Type 4 mini-dimension + Type 1 outrigger (current mini-dimension key stored in the base dimension) | Rarely implemented |
+| **Type 6** | Hybrid of 1+2+3. Type 2 rows plus a current-value column overwritten on all rows. | Report "as was" and "as is" together |
+| **Type 7** | Dual keys in the fact: SK (as-was) plus the durable natural key (as-is via a current view) | Flexible reporting |
+
+**Type 2 example**
+| customer_sk | customer_id | city | eff_start | eff_end | is_current |
+|---|---|---|---|---|---|
+| 1 | C101 | Chennai | 2020-01-01 | 2026-03-14 | N |
+| 2 | C101 | Bangalore | 2026-03-15 | 9999-12-31 | Y |
+
+**Type 6 example** (adds `current_city`, overwritten on every row)
+| customer_sk | customer_id | city (historical) | current_city | is_current |
+|---|---|---|---|---|
+| 1 | C101 | Chennai | Bangalore | N |
+| 2 | C101 | Bangalore | Bangalore | Y |
+
+**SCD2 in Snowflake (MERGE pattern)**
+```sql
+-- 1. Expire changed rows
+MERGE INTO dim_customer d
+USING stg_customer s
+  ON d.customer_id = s.customer_id AND d.is_current = 'Y'
+WHEN MATCHED AND d.city <> s.city THEN
+  UPDATE SET d.eff_end = CURRENT_DATE - 1, d.is_current = 'N';
+
+-- 2. Insert new versions and brand-new customers
+INSERT INTO dim_customer (customer_id, city, eff_start, eff_end, is_current)
+SELECT s.customer_id, s.city, CURRENT_DATE, '9999-12-31', 'Y'
+FROM stg_customer s
+LEFT JOIN dim_customer d
+  ON d.customer_id = s.customer_id AND d.is_current = 'Y'
+WHERE d.customer_id IS NULL;      -- new, or just expired in step 1
+```
+(dbt `snapshots` implement SCD2 out of the box. Snowflake Streams + Tasks can automate this.)
+
+---
+
+## 4. Modeling Architectures / Schemas
+
+### 4.1 Star Schema
+A central fact table joined directly to **denormalized** dimensions.
+```
+            dim_date
+               |
+dim_product â€” FACT_SALES â€” dim_customer
+               |
+            dim_store
+```
+- **Pros:** simple, fewest joins, fast queries, BI-friendly.
+- **Cons:** redundancy in dimensions (e.g., category repeated per product).
+
+### 4.2 Snowflake Schema
+Dimensions are **normalized** into sub-dimensions.
+```
+dim_category â€” dim_subcategory â€” dim_product â€” FACT_SALES â€” dim_customer â€” dim_city â€” dim_country
+```
+- **Pros:** less redundancy, easier dimension maintenance, smaller storage.
+- **Cons:** more joins, more complex SQL, usually slower.
+- *(Not the same thing as the Snowflake database product.)*
+
+### 4.3 Galaxy / Fact Constellation Schema
+**Multiple fact tables sharing conformed dimensions** (e.g., fact_sales and fact_shipments both use dim_date and dim_product). This is the shape of most real enterprise DWs.
+
+### 4.4 Star vs Snowflake (quick answer)
+| | Star | Snowflake |
+|---|---|---|
+| Dimension normalization | Denormalized | Normalized (3NF-ish) |
+| Joins | Fewer | More |
+| Query performance | Faster | Slower |
+| Storage | More | Less |
+| Maintenance | Harder updates | Easier updates |
+| Preferred for | BI/reporting (default choice) | Very large or deep hierarchies |
+
+### 4.5 Medallion Architecture (Bronze / Silver / Gold)
+A **layered data-quality pattern** popularized by Databricks and common in lakehouses and Snowflake.
+
+| Layer | Contents | Example |
+|---|---|---|
+| **Bronze (Raw)** | As-is ingestion, append-only, plus load metadata | Raw JSON orders from Kafka, Snowpipe landing |
+| **Silver (Cleansed/Conformed)** | Deduplicated, typed, validated, joined, conformed entities | Clean `orders`, `customers` tables |
+| **Gold (Curated/Business)** | Aggregated, business-ready star schemas, KPIs, ML features | `fact_sales`, `dim_customer`, `agg_daily_revenue` |
+
+Key point: **Medallion is a data-flow layering pattern. Star and snowflake are modeling patterns.** They complement each other, and the Gold layer is typically modeled as star schemas.
+
+In Snowflake: Snowpipe â†’ RAW (bronze) â†’ Streams/Tasks, Dynamic Tables, or dbt â†’ STAGING/SILVER â†’ MARTS/GOLD.
+
+### 4.6 Other Architectures / Methodologies
+| Approach | Summary |
+|---|---|
+| **Kimball (bottom-up)** | Build dimensional data marts per business process, integrated through conformed dimensions (bus architecture). Faster delivery. |
+| **Inmon (top-down)** | Build an enterprise DW in 3NF first (Corporate Information Factory), then derive dependent marts. Strong integration, slower start. |
+| **Data Vault 2.0** | Hubs (business keys), Links (relationships), Satellites (descriptive attributes + history). Insert-only, auditable, agile for many changing sources. Usually the raw/integration layer, with star schemas on top. |
+| **One Big Table (OBT)** | A fully flattened wide table. Simple for columnar engines, but costly to maintain. |
+| **Lambda** | Batch layer + speed (streaming) layer + serving layer. |
+| **Kappa** | Streaming only; reprocess by replaying the log. |
+| **Data Mesh** | Organizational paradigm: domain-owned data products, self-serve platform, federated governance. |
+| **Data Fabric** | Metadata- and automation-driven integration layer across distributed sources. |
+
+**Kimball vs Inmon**
+| | Kimball | Inmon |
+|---|---|---|
+| Approach | Bottom-up | Top-down |
+| Core model | Dimensional (star) | 3NF enterprise model |
+| Time to value | Fast | Slow |
+| Integration | Conformed dimensions | Central EDW |
+
+**Data Vault mini example**
+```
+hub_customer(customer_hk, customer_id, load_dts, record_src)
+sat_customer_details(customer_hk, load_dts, hash_diff, name, city, ...)
+link_customer_order(link_hk, customer_hk, order_hk, load_dts, record_src)
+```
+
+---
+
+## 5. Dimensional Modeling Process (Kimball's 4 steps)
+1. **Select the business process** (e.g., retail sales).
+2. **Declare the grain** (one row per product per POS transaction line).
+3. **Identify the dimensions** (date, product, store, customer, promotion).
+4. **Identify the facts** (quantity, sales_amount, discount, cost).
+
+---
+
+## 6. Worked Example: Retail Star Schema
+```sql
+CREATE TABLE dim_date (
+  date_sk NUMBER PRIMARY KEY,     -- 20261124
+  full_date DATE, day_name STRING, month NUMBER, quarter NUMBER,
+  year NUMBER, is_weekend BOOLEAN, fiscal_period STRING
+);
+
+CREATE TABLE dim_product (
+  product_sk NUMBER PRIMARY KEY, sku STRING, product_name STRING,
+  brand STRING, category STRING, subcategory STRING,     -- denormalized = star
+  eff_start DATE, eff_end DATE, is_current CHAR(1)       -- SCD2
+);
+
+CREATE TABLE dim_customer (... SCD2 columns ...);
+CREATE TABLE dim_store (...);
+
+CREATE TABLE fact_sales (
+  date_sk NUMBER, product_sk NUMBER, customer_sk NUMBER, store_sk NUMBER,
+  invoice_no STRING,               -- degenerate dimension
+  quantity NUMBER,                 -- additive
+  sales_amount NUMBER(12,2),       -- additive
+  unit_price NUMBER(10,2)          -- non-additive
+);
+
+-- Typical query
+SELECT d.year, p.category, SUM(f.sales_amount) AS revenue
+FROM fact_sales f
+JOIN dim_date d    ON f.date_sk = d.date_sk
+JOIN dim_product p ON f.product_sk = p.product_sk
+GROUP BY 1, 2;
+```
+
+---
+
+## 7. Other Frequently Asked Terms
+- **CDC (Change Data Capture):** captures inserts, updates, and deletes from source systems (log-based with Debezium, or Snowflake Streams).
+- **Full vs Incremental load:** reload everything vs only the delta (watermark or CDC).
+- **Idempotency:** re-running a load produces the same result. Critical for pipelines.
+- **Late-arriving dimension:** a fact comes first, so insert an inferred dimension row and update it later.
+- **Unknown member:** SK = -1 row ("Unknown") so fact FKs never go null.
+- **Hash keys:** MD5 or SHA of the business key. Used in Data Vault and parallel loads.
+- **Hash diff:** hash of attribute columns, used to detect changes cheaply for SCD2.
+- **Bitemporal:** tracks both valid time (business) and transaction time (system).
+- **Columnar storage / micro-partitions / pruning / clustering:** physical performance concepts (Snowflake).
+- **Materialized views / Dynamic Tables / Aggregates:** pre-computation for performance.
+- **Semantic layer:** business definitions of metrics on top of models (Snowflake Semantic Views, dbt metrics, LookML).
+- **Data quality dimensions:** accuracy, completeness, consistency, timeliness, validity, uniqueness.
+- **MDM (Master Data Management):** a single golden record for core entities. Feeds conformed dimensions.
+- **Normalization (1NF/2NF/3NF/BCNF)** vs **denormalization**: OLTP vs OLAP trade-off.
+- **Open table formats:** Apache Iceberg, Delta Lake, Hudi. Provide ACID on the lake.
+
+---
+
+## 8. Quick Interview Q&A
+1. **SCD2 vs SCD3?** SCD2 keeps unlimited history in rows. SCD3 keeps limited history (usually one previous value) in columns.
+2. **Why surrogate keys?** They support SCD2 versions, isolate the DW from source key changes, integrate multiple sources, and make joins faster with integers.
+3. **Factless fact use case?** Events without measures (attendance, registrations) or coverage (products on promotion that didn't sell).
+4. **Semi-additive example and how to aggregate?** Bank balance: SUM across accounts, but take the last value or AVG across time.
+5. **What is a junk dimension?** Groups miscellaneous low-cardinality flags into one dimension, reducing fact width and dimension count.
+6. **Role-playing dimension?** One date dimension used as order, ship, and delivery date through aliases or views.
+7. **Star vs snowflake, which would you choose?** Star by default for BI performance and simplicity. Snowflake only when dimensions are huge or hierarchies are deep and shared.
+8. **Medallion vs star?** Medallion is data layering (raw â†’ clean â†’ curated). Star is how you model the Gold layer.
+9. **Data Vault vs Kimball?** Data Vault is for an auditable, agile integration layer with many sources. Kimball is for consumption. They are often combined (DV in silver, star in gold).
+10. **Accumulating vs periodic snapshot?** Accumulating has one row per process instance that gets updated through milestones. Periodic has one row per entity per period and is insert-only.
+11. **Handling a rapidly changing dimension?** Split the volatile attributes into a mini-dimension (Type 4), or use banding.
+12. **Grain mismatch?** Never mix grains in one fact. Build separate facts or aggregate to a common grain.
+13. **Lake vs warehouse?** A lake holds raw, any-format, schema-on-read data cheaply. A warehouse holds curated, schema-on-write data that is optimized for BI.
+*
+½í¿Ø 5fe01bb76829e95536d092a758407f19
+¢–
+0Interview Prep/SQL/data_warehousing_refresher.mdÀ•# Data Warehousing Refresher (Interview Prep, Senior Level)
+
+---
+
+## 1. Core Concepts
+
+| Term | Definition |
+|---|---|
+| **OLTP** | Online Transaction Processing. Normalized (3NF), row-oriented, many small reads and writes (e.g., an order-entry app). |
+| **OLAP** | Online Analytical Processing. Denormalized, columnar, large scans and aggregations (e.g., a sales dashboard). |
+| **Data Warehouse (DW)** | Central, integrated, **subject-oriented, non-volatile, time-variant** store of curated data for analytics (Inmon's definition). |
+| **Data Mart** | A subset of the DW for one business area (Sales mart, Finance mart). It can be **dependent** (fed from the DW) or **independent** (fed straight from sources). |
+| **Data Lake** | Stores raw data of **any format** (structured, semi-structured, unstructured) at low cost. **Schema-on-read.** |
+| **Lakehouse** | Lake storage plus warehouse features: ACID, schema enforcement, time travel. Built on open table formats (Iceberg, Delta, Hudi). |
+| **ODS** | Operational Data Store. Near-real-time, integrated, current-state data that is lightly transformed and used for operational reporting. |
+| **Staging Area** | Landing zone for raw extracts before transformation. |
+| **ETL vs ELT** | ETL transforms data before loading it (classic tools like Informatica). ELT loads raw data first, then transforms it inside the warehouse (Snowflake + dbt). |
+| **Schema-on-write vs read** | With schema-on-write (DW), the structure is enforced at load. With schema-on-read (lake), the structure is applied at query time. |
+| **Metadata** | Data about data. *Technical* metadata covers schemas and lineage. *Business* metadata covers definitions and owners. *Operational* metadata covers load stats. |
+| **Data Lineage** | Traces where data came from and how it was transformed. |
+| **Grain** | The level of detail of one fact row (e.g., "one row per order line per day"). **Declare the grain first, always.** |
+| **Surrogate Key (SK)** | A system-generated key (integer or hash) in a dimension. It is independent of the source and enables SCD history. |
+| **Natural / Business Key** | The source system identifier (customer_id, SKU). |
+| **Conformed Dimension** | A dimension shared with identical meaning across multiple facts or marts (Date, Customer). It enables drill-across. |
+| **Bus Matrix** | Kimball's grid with business processes (facts) as rows and conformed dimensions as columns. |
+| **Drill down / up / across** | Drill down and up move between hierarchy levels (Year â†’ Quarter â†’ Month). Drill across combines facts through conformed dimensions. |
+| **Slice / Dice / Pivot** | OLAP cube operations: filter one dimension (slice), filter several (dice), or rotate the axes (pivot). |
+| **MOLAP / ROLAP / HOLAP** | Cube storage types: multidimensional, relational, or hybrid. |
+
+### Data Warehouse vs Data Lake vs Lakehouse
+
+| Aspect | Data Warehouse | Data Lake | Lakehouse |
+|---|---|---|---|
+| Data | Structured, curated | Any (raw) | Any |
+| Schema | On write | On read | Both |
+| Users | BI analysts | Data scientists, engineers | Both |
+| Cost | Higher | Low (object storage) | Low |
+| Quality/ACID | Strong | Weak ("data swamp" risk) | Strong (table formats) |
+| Examples | Snowflake, Redshift, Teradata | S3/ADLS + Hive | Iceberg/Delta on S3, Snowflake + Iceberg |
+
+---
+
+## 2. Facts
+
+A **fact table** stores measurements of a business process. It holds foreign keys to dimensions plus numeric measures.
+
+### 2.1 Types of Measures (Additivity)
+| Type | Meaning | Example |
+|---|---|---|
+| **Additive** | Can be summed across **all** dimensions | sales_amount, quantity |
+| **Semi-additive** | Can be summed across some dimensions but **not time** | account_balance, inventory_on_hand (use AVG or the last value over time) |
+| **Non-additive** | Cannot be summed at all | ratios, percentages, unit_price. Store the numerator and denominator instead. |
+
+### 2.2 Types of Fact Tables
+| Type | Description | Example |
+|---|---|---|
+| **Transaction Fact** | One row per event at the atomic grain. This is the most common type. | One row per order line |
+| **Periodic Snapshot** | One row per entity per period. Captures state at regular intervals. | Daily account balance, monthly inventory |
+| **Accumulating Snapshot** | One row per process instance, **updated** as milestones happen. Has multiple date FKs. | Order lifecycle: order_date, ship_date, deliver_date, lag days |
+| **Factless Fact** | No measures, only FKs. It records that an event or coverage happened. | Student attendance; products on promotion (coverage) |
+| **Aggregate Fact** | A pre-summarized rollup built for performance | Sales by month by region |
+| **Consolidated Fact** | Combines multiple processes at the same grain | Actual vs forecast in one table |
+| **Cumulative Fact** | Running totals (sometimes listed separately) | YTD sales |
+
+**Example: accumulating snapshot**
+```sql
+CREATE TABLE fact_order_fulfillment (
+  order_sk        NUMBER,
+  customer_sk     NUMBER,
+  order_date_sk   NUMBER,
+  ship_date_sk    NUMBER,      -- updated when shipped
+  deliver_date_sk NUMBER,      -- updated when delivered
+  order_amount    NUMBER(12,2),
+  days_to_ship    NUMBER,
+  days_to_deliver NUMBER
+);
+```
+
+**Example: factless fact (attendance)**
+```sql
+CREATE TABLE fact_attendance (date_sk NUMBER, student_sk NUMBER, class_sk NUMBER);
+-- COUNT(*) = attendance; anti-join with the enrollment table = absentees
+```
+
+### 2.3 Other Fact Terms
+- **Degenerate Dimension:** a dimension attribute stored directly in the fact with no dimension table, for example `invoice_number` or `order_number`.
+- **Fact grain types:** atomic (lowest level) vs aggregated.
+- **Late-arriving fact:** a fact arrives after its dimension version changed. Look up the SK that was valid on the event date.
+
+---
+
+## 3. Dimensions
+
+A **dimension** gives the context of a fact (who, what, where, when, why). It is wide, denormalized, and descriptive.
+
+### 3.1 Types of Dimensions (structural/role)
+| Type | Description | Example |
+|---|---|---|
+| **Conformed** | Shared across facts and marts with identical keys and attributes | dim_date, dim_customer used by Sales and Returns |
+| **Role-playing** | One physical dimension used multiple times in different roles | dim_date as order_date, ship_date, due_date (via views or aliases) |
+| **Junk** | Combines low-cardinality flags and indicators into one table to avoid many tiny dimensions | is_gift, payment_type, is_online â†’ dim_order_flags |
+| **Degenerate** | A dimension key living in the fact with no table | invoice_no |
+| **Outrigger** | A dimension referencing another dimension (secondary snowflaking) | dim_customer â†’ dim_geography |
+| **Shrunken** | A subset of a dimension's rows or columns, used for aggregate facts | dim_month (from dim_date), dim_brand (from dim_product) |
+| **Mini-dimension** | Splits rapidly changing attributes out of a large dimension | dim_customer_demographics (age band, income band) |
+| **Static** | Fixed reference data that never changes | Country codes, gender, calendar |
+| **Inferred / Placeholder** | Row created when a fact arrives before its dimension (late-arriving dimension). Updated later. | Customer "Unknown â€“ pending" |
+| **Slowly Changing (SCD)** | Attributes change slowly over time (see below) | Customer address |
+| **Rapidly Changing** | Changes frequently. Handle with a mini-dimension or Type 4. | Credit score, age band |
+| **Multi-valued / Bridge** | Many-to-many between a fact and a dimension via a bridge table with a weighting factor | Account â†” multiple account holders; patient â†” multiple diagnoses |
+| **Hierarchical (ragged/unbalanced)** | Variable-depth hierarchies, handled with a bridge or closure table | Org chart, bill of materials |
+| **Swappable** | Alternate versions of a dimension for different audiences | dim_customer_internal vs dim_customer_partner |
+| **Audit Dimension** | ETL metadata attached to each fact row | batch_id, load_ts, source_system |
+| **Step Dimension** | Position in a sequential process | Step 3 of 5 in a web session |
+
+### 3.2 Slowly Changing Dimensions (SCD) â€” **the most-asked topic**
+
+Scenario: customer C101 moves from **Chennai** to **Bangalore**.
+
+| Type | Behavior | Result |
+|---|---|---|
+| **Type 0** | Retain original. Never update. | Stays Chennai (e.g., date_of_birth, original_signup_date) |
+| **Type 1** | Overwrite. No history. | Row updated to Bangalore |
+| **Type 2** | Add a new row with a new SK, effective dates, and a current flag. **Full history.** | Two rows (see below) |
+| **Type 3** | Add a column for the previous value. Limited history. | current_city = Bangalore, previous_city = Chennai |
+| **Type 4** | History table / mini-dimension. Current values in the main dimension, history in a separate table. | dim_customer + dim_customer_history |
+| **Type 5** | Type 4 mini-dimension + Type 1 outrigger (current mini-dimension key stored in the base dimension) | Rarely implemented |
+| **Type 6** | Hybrid of 1+2+3. Type 2 rows plus a current-value column overwritten on all rows. | Report "as was" and "as is" together |
+| **Type 7** | Dual keys in the fact: SK (as-was) plus the durable natural key (as-is via a current view) | Flexible reporting |
+
+**Type 2 example**
+| customer_sk | customer_id | city | eff_start | eff_end | is_current |
+|---|---|---|---|---|---|
+| 1 | C101 | Chennai | 2020-01-01 | 2026-03-14 | N |
+| 2 | C101 | Bangalore | 2026-03-15 | 9999-12-31 | Y |
+
+**Type 6 example** (adds `current_city`, overwritten on every row)
+| customer_sk | customer_id | city (historical) | current_city | is_current |
+|---|---|---|---|---|
+| 1 | C101 | Chennai | Bangalore | N |
+| 2 | C101 | Bangalore | Bangalore | Y |
+
+**SCD2 in Snowflake (MERGE pattern)**
+```sql
+-- 1. Expire changed rows
+MERGE INTO dim_customer d
+USING stg_customer s
+  ON d.customer_id = s.customer_id AND d.is_current = 'Y'
+WHEN MATCHED AND d.city <> s.city THEN
+  UPDATE SET d.eff_end = CURRENT_DATE - 1, d.is_current = 'N';
+
+-- 2. Insert new versions and brand-new customers
+INSERT INTO dim_customer (customer_id, city, eff_start, eff_end, is_current)
+SELECT s.customer_id, s.city, CURRENT_DATE, '9999-12-31', 'Y'
+FROM stg_customer s
+LEFT JOIN dim_customer d
+  ON d.customer_id = s.customer_id AND d.is_current = 'Y'
+WHERE d.customer_id IS NULL;      -- new, or just expired in step 1
+```
+(dbt `snapshots` implement SCD2 out of the box. Snowflake Streams + Tasks can automate this.)
+
+---
+
+## 4. Modeling Architectures / Schemas
+
+### 4.1 Star Schema
+A central fact table joined directly to **denormalized** dimensions.
+```
+            dim_date
+               |
+dim_product â€” FACT_SALES â€” dim_customer
+               |
+            dim_store
+```
+- **Pros:** simple, fewest joins, fast queries, BI-friendly.
+- **Cons:** redundancy in dimensions (e.g., category repeated per product).
+
+### 4.2 Snowflake Schema
+Dimensions are **normalized** into sub-dimensions.
+```
+dim_category â€” dim_subcategory â€” dim_product â€” FACT_SALES â€” dim_customer â€” dim_city â€” dim_country
+```
+- **Pros:** less redundancy, easier dimension maintenance, smaller storage.
+- **Cons:** more joins, more complex SQL, usually slower.
+- *(Not the same thing as the Snowflake database product.)*
+
+### 4.3 Galaxy / Fact Constellation Schema
+**Multiple fact tables sharing conformed dimensions** (e.g., fact_sales and fact_shipments both use dim_date and dim_product). This is the shape of most real enterprise DWs.
+
+### 4.4 Star vs Snowflake (quick answer)
+| | Star | Snowflake |
+|---|---|---|
+| Dimension normalization | Denormalized | Normalized (3NF-ish) |
+| Joins | Fewer | More |
+| Query performance | Faster | Slower |
+| Storage | More | Less |
+| Maintenance | Harder updates | Easier updates |
+| Preferred for | BI/reporting (default choice) | Very large or deep hierarchies |
+
+### 4.5 Medallion Architecture (Bronze / Silver / Gold)
+A **layered data-quality pattern** popularized by Databricks and common in lakehouses and Snowflake.
+
+| Layer | Contents | Example |
+|---|---|---|
+| **Bronze (Raw)** | As-is ingestion, append-only, plus load metadata | Raw JSON orders from Kafka, Snowpipe landing |
+| **Silver (Cleansed/Conformed)** | Deduplicated, typed, validated, joined, conformed entities | Clean `orders`, `customers` tables |
+| **Gold (Curated/Business)** | Aggregated, business-ready star schemas, KPIs, ML features | `fact_sales`, `dim_customer`, `agg_daily_revenue` |
+
+Key point: **Medallion is a data-flow layering pattern. Star and snowflake are modeling patterns.** They complement each other, and the Gold layer is typically modeled as star schemas.
+
+In Snowflake: Snowpipe â†’ RAW (bronze) â†’ Streams/Tasks, Dynamic Tables, or dbt â†’ STAGING/SILVER â†’ MARTS/GOLD.
+
+### 4.6 Other Architectures / Methodologies
+| Approach | Summary |
+|---|---|
+| **Kimball (bottom-up)** | Build dimensional data marts per business process, integrated through conformed dimensions (bus architecture). Faster delivery. |
+| **Inmon (top-down)** | Build an enterprise DW in 3NF first (Corporate Information Factory), then derive dependent marts. Strong integration, slower start. |
+| **Data Vault 2.0** | Hubs (business keys), Links (relationships), Satellites (descriptive attributes + history). Insert-only, auditable, agile for many changing sources. Usually the raw/integration layer, with star schemas on top. |
+| **One Big Table (OBT)** | A fully flattened wide table. Simple for columnar engines, but costly to maintain. |
+| **Lambda** | Batch layer + speed (streaming) layer + serving layer. |
+| **Kappa** | Streaming only; reprocess by replaying the log. |
+| **Data Mesh** | Organizational paradigm: domain-owned data products, self-serve platform, federated governance. |
+| **Data Fabric** | Metadata- and automation-driven integration layer across distributed sources. |
+
+**Kimball vs Inmon**
+| | Kimball | Inmon |
+|---|---|---|
+| Approach | Bottom-up | Top-down |
+| Core model | Dimensional (star) | 3NF enterprise model |
+| Time to value | Fast | Slow |
+| Integration | Conformed dimensions | Central EDW |
+
+**Data Vault mini example**
+```
+hub_customer(customer_hk, customer_id, load_dts, record_src)
+sat_customer_details(customer_hk, load_dts, hash_diff, name, city, ...)
+link_customer_order(link_hk, customer_hk, order_hk, load_dts, record_src)
+```
+
+---
+
+## 5. Dimensional Modeling Process (Kimball's 4 steps)
+1. **Select the business process** (e.g., retail sales).
+2. **Declare the grain** (one row per product per POS transaction line).
+3. **Identify the dimensions** (date, product, store, customer, promotion).
+4. **Identify the facts** (quantity, sales_amount, discount, cost).
+
+---
+
+## 6. Worked Example: Retail Star Schema
+```sql
+CREATE TABLE dim_date (
+  date_sk NUMBER PRIMARY KEY,     -- 20261124
+  full_date DATE, day_name STRING, month NUMBER, quarter NUMBER,
+  year NUMBER, is_weekend BOOLEAN, fiscal_period STRING
+);
+
+CREATE TABLE dim_product (
+  product_sk NUMBER PRIMARY KEY, sku STRING, product_name STRING,
+  brand STRING, category STRING, subcategory STRING,     -- denormalized = star
+  eff_start DATE, eff_end DATE, is_current CHAR(1)       -- SCD2
+);
+
+CREATE TABLE dim_customer (... SCD2 columns ...);
+CREATE TABLE dim_store (...);
+
+CREATE TABLE fact_sales (
+  date_sk NUMBER, product_sk NUMBER, customer_sk NUMBER, store_sk NUMBER,
+  invoice_no STRING,               -- degenerate dimension
+  quantity NUMBER,                 -- additive
+  sales_amount NUMBER(12,2),       -- additive
+  unit_price NUMBER(10,2)          -- non-additive
+);
+
+-- Typical query
+SELECT d.year, p.category, SUM(f.sales_amount) AS revenue
+FROM fact_sales f
+JOIN dim_date d    ON f.date_sk = d.date_sk
+JOIN dim_product p ON f.product_sk = p.product_sk
+GROUP BY 1, 2;
+```
+
+---
+
+## 7. Other Frequently Asked Terms
+- **CDC (Change Data Capture):** captures inserts, updates, and deletes from source systems (log-based with Debezium, or Snowflake Streams).
+- **Full vs Incremental load:** reload everything vs only the delta (watermark or CDC).
+- **Idempotency:** re-running a load produces the same result. Critical for pipelines.
+- **Late-arriving dimension:** a fact comes first, so insert an inferred dimension row and update it later.
+- **Unknown member:** SK = -1 row ("Unknown") so fact FKs never go null.
+- **Hash keys:** MD5 or SHA of the business key. Used in Data Vault and parallel loads.
+- **Hash diff:** hash of attribute columns, used to detect changes cheaply for SCD2.
+- **Bitemporal:** tracks both valid time (business) and transaction time (system).
+- **Columnar storage / micro-partitions / pruning / clustering:** physical performance concepts (Snowflake).
+- **Materialized views / Dynamic Tables / Aggregates:** pre-computation for performance.
+- **Semantic layer:** business definitions of metrics on top of models (Snowflake Semantic Views, dbt metrics, LookML).
+- **Data quality dimensions:** accuracy, completeness, consistency, timeliness, validity, uniqueness.
+- **MDM (Master Data Management):** a single golden record for core entities. Feeds conformed dimensions.
+- **Normalization (1NF/2NF/3NF/BCNF)** vs **denormalization**: OLTP vs OLAP trade-off.
+- **Open table formats:** Apache Iceberg, Delta Lake, Hudi. Provide ACID on the lake.
+
+---
+
+## 8. Quick Interview Q&A
+1. **SCD2 vs SCD3?** SCD2 keeps unlimited history in rows. SCD3 keeps limited history (usually one previous value) in columns.
+2. **Why surrogate keys?** They support SCD2 versions, isolate the DW from source key changes, integrate multiple sources, and make joins faster with integers.
+3. **Factless fact use case?** Events without measures (attendance, registrations) or coverage (products on promotion that didn't sell).
+4. **Semi-additive example and how to aggregate?** Bank balance: SUM across accounts, but take the last value or AVG across time.
+5. **What is a junk dimension?** Groups miscellaneous low-cardinality flags into one dimension, reducing fact width and dimension count.
+6. **Role-playing dimension?** One date dimension used as order, ship, and delivery date through aliases or views.
+7. **Star vs snowflake, which would you choose?** Star by default for BI performance and simplicity. Snowflake only when dimensions are huge or hierarchies are deep and shared.
+8. **Medallion vs star?** Medallion is data layering (raw â†’ clean â†’ curated). Star is how you model the Gold layer.
+9. **Data Vault vs Kimball?** Data Vault is for an auditable, agile integration layer with many sources. Kimball is for consumption. They are often combined (DV in silver, star in gold).
+10. **Accumulating vs periodic snapshot?** Accumulating has one row per process instance that gets updated through milestones. Periodic has one row per entity per period and is insert-only.
+11. **Handling a rapidly changing dimension?** Split the volatile attributes into a mini-dimension (Type 4), or use banding.
+12. **Grain mismatch?** Never mix grains in one fact. Build separate facts or aggregate to a common grain.
+13. **Lake vs warehouse?** A lake holds raw, any-format, schema-on-read data cheaply. A warehouse holds curated, schema-on-write data that is optimized for BI.
+*
+ÞÎ–Ø 65aa92bd463f2e3a7ea74e0efd16407c
 ¤/
 /CSTM Asset schema/DT Proposal - Flow Diagram.mdÄ.# Proposal: WPA_CSTM_ASSET_SCHEMA_CATG as Snowflake Dynamic Tables
 
@@ -3045,6 +8968,90 @@ Good luck!
 Z
 Others/README.md# Snowflake_Trail_Acc_Sync*
 æ«÷× 5eb092e0327b28635fce71ee49d11eb7
+Š
+$Interview Prep/Python Prep/data.jsonµ[
+  {
+    "emp_id":101,
+    "name":"Arun Kumar",
+    "dept":"Engineering",
+    "salary":85000,
+    "hire_date":"2021-03-15",
+    "city":"Chennai"
+  },
+  {
+    "emp_id":102,
+    "name":"Priya Sharma",
+    "dept":"HR",
+    "salary":52000,
+    "hire_date":"2019-07-01",
+    "city":"Bangalore"
+  },
+  {
+    "emp_id":103,
+    "name":"John Smith",
+    "dept":"Engineering",
+    "salary":98000,
+    "hire_date":"2018-11-20",
+    "city":"Hyderabad"
+  },
+  {
+    "emp_id":104,
+    "name":"Meena Ravi",
+    "dept":"Finance",
+    "salary":67000,
+    "hire_date":"2020-01-10",
+    "city":"Chennai"
+  },
+  {
+    "emp_id":105,
+    "name":"David Lee",
+    "dept":"Sales",
+    "salary":45000,
+    "hire_date":"2022-05-25",
+    "city":"Mumbai"
+  },
+  {
+    "emp_id":106,
+    "name":"Kavya Nair",
+    "dept":"Engineering",
+    "salary":105000,
+    "hire_date":"2017-09-12",
+    "city":"Bangalore"
+  },
+  {
+    "emp_id":107,
+    "name":"Rahul Verma",
+    "dept":"Sales",
+    "salary":48000,
+    "hire_date":"2023-02-01",
+    "city":"Delhi"
+  },
+  {
+    "emp_id":108,
+    "name":"Sneha Iyer",
+    "dept":"Finance",
+    "salary":72000,
+    "hire_date":"2019-12-05",
+    "city":"Chennai"
+  },
+  {
+    "emp_id":109,
+    "name":"Fernandes, Maria",
+    "dept":"HR",
+    "salary":55000,
+    "hire_date":"2021-08-30",
+    "city":"Goa"
+  },
+  {
+    "emp_id":110,
+    "name":"Vikram Singh",
+    "dept":"Engineering",
+    "salary":91000,
+    "hire_date":"2020-06-18",
+    "city":"Pune"
+  }
+]*
+Ç …Ù 3717ad9fae0310dd37aa05989717c274
 Ž
 (retail_project/target/graph_summary.jsonµ{"_invocation_id": "9fb06cdb-d571-4f15-94d8-b18190d70f70", "linked": {"0": {"name": "source.retail_project.retail.customers", "type": "source", "succ": [13, 16]}, "1": {"name": "source.retail_project.retail.orders", "type": "source", "succ": [11, 17]}, "2": {"name": "source.retail_project.retail.lineitems", "type": "source", "succ": [6]}, "3": {"name": "source.retail_project.retail.nations", "type": "source", "succ": [14]}, "4": {"name": "source.retail_project.retail.regions", "type": "source", "succ": [14]}, "5": {"name": "model.retail_project.int_order_items", "type": "model", "succ": [8]}, "6": {"name": "model.retail_project.stg_lineitems", "type": "model", "succ": [5]}, "7": {"name": "model.retail_project.mart_sales_by_region", "type": "model"}, "8": {"name": "model.retail_project.fct_orders", "type": "model", "succ": [7, 18, 27, 28, 29, 30]}, "9": {"name": "model.retail_project.dim_customers", "type": "model", "succ": [7, 24, 25, 26, 30]}, "10": {"name": "model.retail_project.dt_daily_revenue", "type": "model"}, "11": {"name": "model.retail_project.stg_orders", "type": "model", "succ": [10, 8, 21, 22, 23]}, "12": {"name": "seed.retail_project.order_status_lookup", "type": "seed", "succ": [8, 33, 34]}, "13": {"name": "model.retail_project.stg_customers", "type": "model", "succ": [9, 19, 20]}, "14": {"name": "model.retail_project.stg_nations", "type": "model", "succ": [9]}, "15": {"name": "seed.retail_project.region_managers", "type": "seed", "succ": [9, 31, 32]}, "16": {"name": "snapshot.retail_project.scd_customers", "type": "snapshot"}, "17": {"name": "snapshot.retail_project.scd_orders", "type": "snapshot"}, "18": {"name": "test.retail_project.assert_no_negative_revenue", "type": "test"}, "19": {"name": "test.retail_project.unique_stg_customers_customer_key.4b41940a28", "type": "test"}, "20": {"name": "test.retail_project.not_null_stg_customers_customer_key.1484680b2f", "type": "test"}, "21": {"name": "test.retail_project.unique_stg_orders_order_key.93561928ed", "type": "test"}, "22": {"name": "test.retail_project.not_null_stg_orders_order_key.6dbbb0203d", "type": "test"}, "23": {"name": "test.retail_project.accepted_values_stg_orders_order_status__F__O__P.ab2f441db0", "type": "test"}, "24": {"name": "test.retail_project.unique_dim_customers_customer_key.ad8156656e", "type": "test"}, "25": {"name": "test.retail_project.not_null_dim_customers_customer_key.4bebfb3411", "type": "test"}, "26": {"name": "test.retail_project.not_null_dim_customers_region_manager.3f6d44c3c9", "type": "test"}, "27": {"name": "test.retail_project.unique_fct_orders_order_key.f5e7a90273", "type": "test"}, "28": {"name": "test.retail_project.not_null_fct_orders_order_key.6a6f83ab15", "type": "test"}, "29": {"name": "test.retail_project.not_null_fct_orders_customer_key.af098eeeef", "type": "test"}, "30": {"name": "test.retail_project.relationships_fct_orders_customer_key__customer_key__ref_dim_customers_.018eb0a60b", "type": "test"}, "31": {"name": "test.retail_project.unique_region_managers_region_name.cfb1dadb63", "type": "test"}, "32": {"name": "test.retail_project.not_null_region_managers_region_name.6d2e49b261", "type": "test"}, "33": {"name": "test.retail_project.unique_order_status_lookup_status_code.5c03e8ec17", "type": "test"}, "34": {"name": "test.retail_project.not_null_order_status_lookup_status_code.98b06d2f2d", "type": "test"}}}*
 æ«÷× a36e0e9c51c3c92351dd9146d64bc614
@@ -3057,6 +9064,45 @@ Z
 Ú
 ,retail_project/target/semantic_manifest.jsoný{"semantic_models": [], "metrics": [], "project_configuration": {"time_spine_table_configurations": [], "metadata": null, "dsi_package_version": {"major_version": "0", "minor_version": "7", "patch_version": "4"}, "time_spines": []}, "saved_queries": []}*
 æ«÷× 98951adf465559f661482f793e87f3fc
+å
+"Interview Prep/Python Prep/emp.csv’emp_id,name,dept,salary,hire_date,city
+101,Arun Kumar,Engineering,85000,2021-03-15,Chennai
+102,Priya Sharma,HR,52000,2019-07-01,Bangalore
+103,John Smith,Engineering,98000,2018-11-20,Hyderabad
+104,Meena Ravi,Finance,67000,2020-01-10,Chennai
+105,David Lee,Sales,45000,2022-05-25,Mumbai
+106,Kavya Nair,Engineering,105000,2017-09-12,Bangalore
+107,Rahul Verma,Sales,48000,2023-02-01,Delhi
+108,Sneha Iyer,Finance,72000,2019-12-05,Chennai
+109,"Fernandes, Maria",HR,55000,2021-08-30,Goa
+110,Vikram Singh,Engineering,91000,2020-06-18,Pune
+*
+Ç …Ù 625d79c7715b80f32cf7e867ec6b74bb
+þ
+EInterview Prep/Snowflake Scenarios/snowpipe_test_files/orders_001.csvˆorder_id,customer,amount,order_ts
+1,Alice,120.50,2026-11-22 10:00:00
+2,Bob,75.00,2026-11-22 10:05:00
+3,Carol,310.99,2026-11-22 10:10:00
+*
+¶ …Ù 53659930364140f6247b9b8337646d74
+Ù
+EInterview Prep/Snowflake Scenarios/snowpipe_test_files/orders_002.csvdorder_id,customer,amount,order_ts
+4,David,45.25,2026-11-22 11:00:00
+5,Eva,99.99,2026-11-22 11:15:00
+*
+¶ …Ù 83263b33cfb163ceb3a7922dc64b01ba
+Ý
+IInterview Prep/Snowflake Scenarios/snowpipe_test_files/orders_003_bad.csvdorder_id,customer,amount,order_ts
+6,Frank,abc,2026-11-22 12:00:00
+7,Grace,20.00,2026-11-22 12:05:00
+*
+¶ …Ù c61ebf91819d3148afe9c004c7153133
+Þ
+JInterview Prep/Snowflake Scenarios/snowpipe_test_files/orders_004_edge.csvdorder_id,customer,amount,order_ts
+8,"Hari, K",150.00,2026-11-22 13:00:00
+9,Ivy,,2026-11-22 13:10:00
+*
+¶ …Ù ea5ff923774b8cb064e2d9aae14336e2
 ¤
 ,retail_project/seeds/order_status_lookup.csvHstatus_code,status_description
 F,Fulfilled
@@ -3105,14 +9151,14 @@ Bretail_project/target/run/retail_project/seeds/region_managers.csvŸ
 ;
   *
 æ«÷× 30c6b58b799ca276562d7dea766ab5b2
-¸
-(Interview Prep/CTF SF Architect Ques.sqlß-- Snowflake Architect Interview Questions
+Ú
+<Interview Prep/Snowflake Scenarios/CTF SF Architect Ques.sqlí-- Snowflake Architect Interview Questions
 -- 1.  How to create an Agent in Snowflake?
 -- 2.  What's Cortex Search?
 -- 3.  What's Cortex Analyst?
--- 4.  Semantic Model
--- 5.  Semantic View
--- 6.  Difference between Semantic Model vs Semantic View
+-- 4.  Semantic Model - Completed
+-- 5.  Semantic View - Completed
+-- 6.  Difference between Semantic Model vs Semantic View - Completed
 -- 7.  Use case: some data in files and some data in tables - how do I share it with a chatbot?
 -- 8.  What else is there other than Streamlit app in Snowflake for front end?
 -- 9.  What's CoWork?
@@ -3124,16 +9170,2648 @@ Bretail_project/target/run/retail_project/seeds/region_managers.csvŸ
 -- 15. Difference between Gen1 vs Gen2 warehouse; why should we move?
 -- 16. What's CoWork? (duplicate of #9)
 -- 17. What benefit can we get from Openflow compared to ETL?
--- 18. What's a network policy in Snowflake and how does it need to be configured?
+-- 18. What's a network policy in Snowflake and how does it need to be configured? ok
 -- 19. For Cortex Agents cost, what factors are involved?
 -- 20. How do you identify PII columns in Snowflake and know who accessed those tables?
 -- 21. Warehouse optimisation techniques; how to create a warehouse and on what basis?
 -- 22. If queries are queuing, how can we optimise - when already using a dedicated multi-cluster warehouse?
 -- 23. What latest features have you learned about recently?
--- 24. Data quality and data freshness checks in Snowflake
--- 25. How to create a Snowpipe and what steps are involved?
+-- 24. Data quality and data freshness checks in Snowflake -- Completed
+-- 25. How to create a Snowpipe and what steps are involved? -- Partially completed.
+--26 . How to get that PII columns info   -- completed Fully
+--27.  MCP connectiovity and testing
+---28 Create One Skill and share across the team
+---29. QAS and SOS with example 
+---30.Data Modelling and Types of Dimensions and Facts Theory
+---31. Dynamic table Initial WH alone bigger and then next refresh on smaller WH.
+--32 . JSON file - File exceed issue in one col
+---33. Iceberg concepts with examples
+
+
+----Interview Prep/Snowflake Scenarios*
+¶ …Ù 5bc5704b442d48ed52c0291c9063e201
+»à
+2Interview Prep/Snowflake Scenarios/PII columns.sql×ß/*==============================================================================
+  SCENARIO: How do you find PII columns using Snowflake metadata?
+================================================================================
+  Snowflake does NOT flag PII on its own in INFORMATION_SCHEMA. PII info comes
+  from one of these sources:
+
+    1. Sensitive Data Classification (SYSTEM$CLASSIFY / auto-classification)
+       -> writes system tags SNOWFLAKE.CORE.SEMANTIC_CATEGORY and
+          SNOWFLAKE.CORE.PRIVACY_CATEGORY on columns
+    2. Your own custom tags (e.g. SF_SCENARIO_BASED_LEARNING.GOVERNANCE.PII = 'EMAIL')
+    3. Masking policies attached to columns (a strong sign of PII)
+    4. Heuristic: column-name pattern search in INFORMATION_SCHEMA.COLUMNS
+
+  Metadata views to remember:
+    - SNOWFLAKE.ACCOUNT_USAGE.TAG_REFERENCES        (account-wide, ~2h latency)
+    - SNOWFLAKE.ACCOUNT_USAGE.DATA_CLASSIFICATION_LATEST (latest classify result)
+    - SNOWFLAKE.ACCOUNT_USAGE.POLICY_REFERENCES     (masking / row access)
+    - SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY        (who read PII columns)
+    - <db>.INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS(table, 'table') (real-time)
+    - <db>.INFORMATION_SCHEMA.COLUMNS               (name-based heuristic)
+
+  PRIVACY_CATEGORY values : IDENTIFIER, QUASI_IDENTIFIER, SENSITIVE
+  SEMANTIC_CATEGORY e.g.  : EMAIL, NAME, PHONE_NUMBER, US_SSN, DATE_OF_BIRTH,
+                            STREET_ADDRESS, CREDIT_CARD, IP_ADDRESS, GENDER,
+                            AGE, PASSPORT, BANK_ACCOUNT, NATIONAL_IDENTIFIER ...
+
+  Required privileges:
+    - ACCOUNT_USAGE views: IMPORTED PRIVILEGES on SNOWFLAKE db
+      (or database roles SNOWFLAKE.GOVERNANCE_VIEWER / OBJECT_VIEWER)
+    - Classification: SNOWFLAKE.CORE.CLASSIFICATION_ADMIN database role,
+      SELECT on the table, APPLY TAG (to set tags)
+==============================================================================*/
+
+USE ROLE ACCOUNTADMIN;          -- or a role with the grants above
+USE WAREHOUSE COMPUTE_WH;
+USE DATABASE SF_SCENARIO_BASED_LEARNING;
+
+-- Sandbox used in every step below:
+--   SF_SCENARIO_BASED_LEARNING.PII_DATA   -> CUSTOMERS, ORDERS, EMPLOYEES, PAYROLL, LEADS, CONTACTS,
+--                                     INVOICES, PAYMENTS, TICKETS, SUBSCRIBERS
+--   SF_SCENARIO_BASED_LEARNING.GOVERNANCE -> tags, masking policies, classification profile
+
+/*------------------------------------------------------------------------------
+  STEP 0 (one-time): grant access for a governance role
+------------------------------------------------------------------------------*/
+CREATE ROLE IF NOT EXISTS DATA_GOV_ROLE;
+GRANT DATABASE ROLE SNOWFLAKE.GOVERNANCE_VIEWER      TO ROLE DATA_GOV_ROLE;
+GRANT DATABASE ROLE SNOWFLAKE.CORE.CLASSIFICATION_ADMIN TO ROLE DATA_GOV_ROLE;
+GRANT APPLY TAG ON ACCOUNT TO ROLE DATA_GOV_ROLE;
+GRANT USAGE ON DATABASE SF_SCENARIO_BASED_LEARNING TO ROLE DATA_GOV_ROLE;
+GRANT USAGE ON ALL SCHEMAS IN DATABASE SF_SCENARIO_BASED_LEARNING TO ROLE DATA_GOV_ROLE;
+GRANT SELECT ON ALL TABLES IN SCHEMA SF_SCENARIO_BASED_LEARNING.PII_DATA TO ROLE DATA_GOV_ROLE;
+
+
+USE ROLE ACCOUNTADMIN;
+GRANT APPLY TAG ON ACCOUNT TO ROLE PII_READER;     -- allows setting tags, including SNOWFLAKE.CORE system tags
+
+USE ROLE PII_READER;
+CALL SYSTEM$CLASSIFY('SF_SCENARIO_BASED_LEARNING.PII_DATA.CUSTOMERS', {'auto_tag': true});
+USE ROLE ACCOUNTADMIN;
+
+/*------------------------------------------------------------------------------
+  STEP 1: Classify a table to DETECT PII
+------------------------------------------------------------------------------*/
+-- 1a. Classify only (returns JSON, no tags applied)
+CALL SYSTEM$CLASSIFY('SF_SCENARIO_BASED_LEARNING.PII_DATA.CUSTOMERS', NULL);
+
+-- 1b. Classify AND auto-apply SEMANTIC_CATEGORY / PRIVACY_CATEGORY tags
+CALL SYSTEM$CLASSIFY('SF_SCENARIO_BASED_LEARNING.PII_DATA.CUSTOMERS', {'auto_tag': true});
+
+-- 1c. Classify with a bigger sample
+CALL SYSTEM$CLASSIFY('SF_SCENARIO_BASED_LEARNING.PII_DATA.CUSTOMERS',
+                     {'sample_count': 10000, 'auto_tag': true});
+
+-- 1d. Classify every table in a schema
+CALL SYSTEM$CLASSIFY_SCHEMA('SF_SCENARIO_BASED_LEARNING.PII_DATA', {'auto_tag': true});
+
+-- 1e. Read back the last classification result of a table
+SELECT SYSTEM$GET_CLASSIFICATION_RESULT('SF_SCENARIO_BASED_LEARNING.PII_DATA.CUSTOMERS');
+
+-- 1f. Parse the JSON result into rows (column, category, confidence)
+WITH r AS (
+    SELECT PARSE_JSON(SYSTEM$GET_CLASSIFICATION_RESULT('SF_SCENARIO_BASED_LEARNING.PII_DATA.CUSTOMERS')) AS j
+)
+SELECT f.key                                        AS column_name,
+       f.value:recommendation:semantic_category::STRING AS semantic_category,
+       f.value:recommendation:privacy_category::STRING  AS privacy_category,
+       f.value:recommendation:confidence::STRING        AS confidence
+FROM r, LATERAL FLATTEN(input => r.j:classification_result) f;
+
+-- WHY SOME ROWS SHOW NULL?
+--   Every column of the table is returned. NULL semantic/privacy category =
+--   classifier found NO sensitive data in that column (e.g. CUSTOMER_ID,
+--   CREATED_AT, status codes, amounts). It is NOT an error.
+--   Filter them out:  WHERE f.value:recommendation:privacy_category IS NOT NULL
+--   If EVERY column is NULL, check:
+--     - Table is empty / mostly NULL values (classifier samples data, not names)
+--     - Columns hold codes/IDs only (e.g. catalog/config tables)
+--     - SYSTEM$CLASSIFY was not run yet for that table (result is empty)
+--   Also look at f.value:alternates (weaker candidate categories).
+
+-- 1g. MULTIPLE TABLES / SCHEMA LEVEL
+--   NOTE: SYSTEM$GET_CLASSIFICATION_RESULT('...') accepts ONLY a constant name.
+--   Passing a column (t.table_name) fails with
+--   "Invalid table name ... Only constant is supported". Use one of these:
+
+-- Option A: Schema level - schedules every table in the schema (async)
+CALL SYSTEM$CLASSIFY_SCHEMA('SF_SCENARIO_BASED_LEARNING.PII_DATA', NULL);
+--   ...then read all tables at once (ACCOUNT_USAGE, can lag up to ~2-3h):
+SELECT d.schema_name, d.table_name, f.key AS column_name,
+       f.value:recommendation:semantic_category::STRING AS semantic_category,
+       f.value:recommendation:privacy_category::STRING  AS privacy_category,
+       f.value:recommendation:confidence::STRING        AS confidence
+FROM SNOWFLAKE.ACCOUNT_USAGE.DATA_CLASSIFICATION_LATEST d,
+     LATERAL FLATTEN(input => d.result) f
+WHERE d.database_name = 'SF_SCENARIO_BASED_LEARNING'
+  AND d.schema_name   = 'PII_DATA'
+  AND f.value:recommendation:privacy_category IS NOT NULL
+ORDER BY 1, 2, 3;
+
+-- Option A2: DATABASE level (one-off). There is no SYSTEM$CLASSIFY_DATABASE,
+--   so loop SYSTEM$CLASSIFY_SCHEMA over every schema. NULL = no tags, no changes.
+--   Returns succeeded/failed tables per schema. (Tested on sandbox: 7 schemas.)
+EXECUTE IMMEDIATE $$
+DECLARE
+  c CURSOR FOR SELECT catalog_name||'.'||schema_name AS sch
+               FROM SF_SCENARIO_BASED_LEARNING.INFORMATION_SCHEMA.SCHEMATA
+               WHERE schema_name <> 'INFORMATION_SCHEMA';
+  res VARIANT;
+  out ARRAY DEFAULT ARRAY_CONSTRUCT();
+BEGIN
+  FOR r IN c DO
+    LET s STRING := r.sch;
+    CALL SYSTEM$CLASSIFY_SCHEMA(:s, NULL) INTO :res;
+    out := ARRAY_APPEND(out, OBJECT_CONSTRUCT('schema', s, 'result', res));
+  END FOR;
+  RETURN out;
+END;
+$$;
+--   Read results: same DATA_CLASSIFICATION_LATEST query as above,
+--   just drop the "AND d.schema_name = ..." filter.
+
+-- Option A3: DATABASE level (ongoing / automatic) via classification profile.
+--   This IS a change: creates a profile object + sets it on the database.
+--   Starts ~1h after setting; keeps classifying new/changed tables (ongoing cost).
+--   Keep 'auto_tag': false to only detect, not tag.
+-- CREATE OR REPLACE SNOWFLAKE.DATA_PRIVACY.CLASSIFICATION_PROFILE
+--     SF_SCENARIO_BASED_LEARNING.GOVERNANCE.DETECT_ONLY_PROFILE(
+--     {'minimum_object_age_for_classification_days': 0,
+--      'maximum_classification_validity_days': 30,
+--      'auto_tag': false});
+-- ALTER DATABASE SF_SCENARIO_BASED_LEARNING
+--     SET CLASSIFICATION_PROFILE = 'SF_SCENARIO_BASED_LEARNING.GOVERNANCE.DETECT_ONLY_PROFILE';
+-- SELECT SYSTEM$SHOW_SENSITIVE_DATA_MONITORED_ENTITIES('DATABASE');   -- verify
+-- ALTER DATABASE SF_SCENARIO_BASED_LEARNING UNSET CLASSIFICATION_PROFILE; -- stop
+
+-- Option B: Loop over selected tables, store results immediately (no lag)
+--   Change the WHERE to pick a schema or a list of tables.
+EXECUTE IMMEDIATE $$
+DECLARE
+  c CURSOR FOR SELECT table_catalog||'.'||table_schema||'.'||table_name AS fqn
+               FROM SF_SCENARIO_BASED_LEARNING.INFORMATION_SCHEMA.TABLES
+               WHERE table_schema = 'PII_DATA' AND table_type = 'BASE TABLE';
+               -- AND table_name IN ('CUSTOMERS','EMPLOYEES','PAYROLL')
+  res VARIANT;
+  n INTEGER DEFAULT 0;
+BEGIN
+  CREATE OR REPLACE TABLE SF_SCENARIO_BASED_LEARNING.GOVERNANCE.CLASSIFICATION_RAW
+    (table_fqn STRING, result VARIANT, classified_at TIMESTAMP_LTZ);
+  FOR r IN c DO
+    LET t STRING := r.fqn;
+    CALL SYSTEM$CLASSIFY(:t, NULL) INTO :res;     -- use {'auto_tag': true} to also tag
+    INSERT INTO SF_SCENARIO_BASED_LEARNING.GOVERNANCE.CLASSIFICATION_RAW
+      SELECT :t, PARSE_JSON(:res), CURRENT_TIMESTAMP();
+    n := n + 1;
+  END FOR;
+  RETURN n || ' tables classified';
+END;
+$$;
+
+-- All tables, sensitive columns only (tested: 39 columns across 10 tables)
+SELECT SPLIT_PART(r.table_fqn, '.', 3)                   AS table_name,
+       f.key                                             AS column_name,
+       f.value:recommendation:semantic_category::STRING  AS semantic_category,
+       f.value:recommendation:privacy_category::STRING   AS privacy_category,
+       f.value:recommendation:confidence::STRING         AS confidence
+FROM SF_SCENARIO_BASED_LEARNING.GOVERNANCE.CLASSIFICATION_RAW r,
+     LATERAL FLATTEN(input => r.result:classification_result) f
+WHERE f.value:recommendation:privacy_category IS NOT NULL
+ORDER BY 1, 2;
+
+
+/*------------------------------------------------------------------------------
+  STEP 1 (alternative): AUTOMATIC classification via Classification Profile
+  -> Snowflake keeps classifying new/changed tables in the schema/database
+------------------------------------------------------------------------------*/
+CREATE OR REPLACE SNOWFLAKE.DATA_PRIVACY.CLASSIFICATION_PROFILE
+    SF_SCENARIO_BASED_LEARNING.GOVERNANCE.PII_PROFILE(
+    {
+      'minimum_object_age_for_classification_days': 0,
+      'maximum_classification_validity_days': 30,
+      'auto_tag': true
+    });
+
+ALTER SCHEMA SF_SCENARIO_BASED_LEARNING.PII_DATA
+    SET CLASSIFICATION_PROFILE = 'SF_SCENARIO_BASED_LEARNING.GOVERNANCE.PII_PROFILE';
+-- (or ALTER DATABASE SF_SCENARIO_BASED_LEARNING SET CLASSIFICATION_PROFILE = ...)
+
+
+/*------------------------------------------------------------------------------
+  STEP 2: List ALL PII columns in the account (system classification tags)
+------------------------------------------------------------------------------*/
+SELECT object_database   AS database_name,
+       object_schema     AS schema_name,
+       object_name       AS table_name,
+       column_name,
+       tag_name,                 -- SEMANTIC_CATEGORY / PRIVACY_CATEGORY
+       tag_value                 -- e.g. EMAIL / IDENTIFIER
+FROM SNOWFLAKE.ACCOUNT_USAGE.TAG_REFERENCES
+WHERE tag_database = 'SNOWFLAKE'
+  AND tag_schema   = 'CORE'
+  AND tag_name IN ('SEMANTIC_CATEGORY', 'PRIVACY_CATEGORY')
+  AND domain       = 'COLUMN'
+  AND object_deleted IS NULL
+  AND object_database = 'SF_SCENARIO_BASED_LEARNING'      -- remove to see whole account
+ORDER BY 1, 2, 3, 4;
+
+-- 2b. One row per column: semantic + privacy category side by side
+SELECT object_database, object_schema, object_name, column_name,
+       MAX(IFF(tag_name = 'SEMANTIC_CATEGORY', tag_value, NULL)) AS semantic_category,
+       MAX(IFF(tag_name = 'PRIVACY_CATEGORY',  tag_value, NULL)) AS privacy_category
+FROM SNOWFLAKE.ACCOUNT_USAGE.TAG_REFERENCES
+WHERE tag_database = 'SNOWFLAKE' AND tag_schema = 'CORE'
+  AND tag_name IN ('SEMANTIC_CATEGORY', 'PRIVACY_CATEGORY')
+  AND domain = 'COLUMN' AND object_deleted IS NULL
+  AND object_database = 'SF_SCENARIO_BASED_LEARNING'
+GROUP BY 1, 2, 3, 4
+ORDER BY privacy_category, 1, 2, 3;
+
+-- 2c. Only direct identifiers (highest risk)
+SELECT object_database, object_schema, object_name, column_name
+FROM SNOWFLAKE.ACCOUNT_USAGE.TAG_REFERENCES
+WHERE tag_name = 'PRIVACY_CATEGORY' AND tag_value = 'IDENTIFIER'
+  AND domain = 'COLUMN' AND object_deleted IS NULL
+  AND object_database = 'SF_SCENARIO_BASED_LEARNING';
+
+-- 2d. PII count per table / schema (summary for reporting)
+SELECT object_database, object_schema, object_name,
+       COUNT(DISTINCT column_name) AS pii_column_count,
+       LISTAGG(DISTINCT column_name, ', ') AS pii_columns
+FROM SNOWFLAKE.ACCOUNT_USAGE.TAG_REFERENCES
+WHERE tag_name = 'PRIVACY_CATEGORY'
+  AND domain = 'COLUMN' AND object_deleted IS NULL
+  AND object_database = 'SF_SCENARIO_BASED_LEARNING'
+GROUP BY 1, 2, 3
+ORDER BY pii_column_count DESC;
+
+
+/*------------------------------------------------------------------------------
+  STEP 3: Latest classification results (includes un-tagged recommendations)
+------------------------------------------------------------------------------*/
+SELECT database_name, schema_name, table_name,
+       status, trigger_type, last_classified_on,
+       result                                    -- VARIANT JSON per column
+FROM SNOWFLAKE.ACCOUNT_USAGE.DATA_CLASSIFICATION_LATEST
+WHERE database_name = 'SF_SCENARIO_BASED_LEARNING'
+ORDER BY last_classified_on DESC;
+
+-- Flatten it to column level
+SELECT d.database_name, d.schema_name, d.table_name,
+       c.key                                             AS column_name,
+       c.value:recommendation:semantic_category::STRING  AS semantic_category,
+       c.value:recommendation:privacy_category::STRING   AS privacy_category,
+       c.value:recommendation:confidence::STRING         AS confidence
+FROM SNOWFLAKE.ACCOUNT_USAGE.DATA_CLASSIFICATION_LATEST d,
+     LATERAL FLATTEN(input => d.result) c
+WHERE c.value:recommendation:privacy_category IS NOT NULL
+  AND d.database_name = 'SF_SCENARIO_BASED_LEARNING';
+
+
+/*------------------------------------------------------------------------------
+  STEP 4: REAL-TIME check for one table (no ACCOUNT_USAGE latency)
+------------------------------------------------------------------------------*/
+SELECT *
+FROM TABLE(SF_SCENARIO_BASED_LEARNING.INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS(
+           'SF_SCENARIO_BASED_LEARNING.PII_DATA.CUSTOMERS', 'table'));
+
+-- Tag value of a single column
+SELECT SYSTEM$GET_TAG('SNOWFLAKE.CORE.SEMANTIC_CATEGORY',
+                      'SF_SCENARIO_BASED_LEARNING.PII_DATA.CUSTOMERS.EMAIL', 'column');
+
+
+/*------------------------------------------------------------------------------
+  STEP 5: CUSTOM PII tags (if your team tags manually)
+------------------------------------------------------------------------------*/
+-- Same tag the 10-table scenario uses. No ALLOWED_VALUES, because the scenario
+-- writes classifier values (US_SSN, CREDIT_CARD, ...). To restrict values:
+--   ALTER TAG ... ADD ALLOWED_VALUES 'EMAIL', 'PHONE', ...;
+CREATE TAG IF NOT EXISTS SF_SCENARIO_BASED_LEARNING.GOVERNANCE.PII
+    COMMENT = 'Sensitive column - masked';
+
+ALTER TABLE SF_SCENARIO_BASED_LEARNING.PII_DATA.CUSTOMERS
+    MODIFY COLUMN EMAIL SET TAG SF_SCENARIO_BASED_LEARNING.GOVERNANCE.PII = 'EMAIL';
+
+SELECT object_database, object_schema, object_name, column_name, tag_value
+FROM SNOWFLAKE.ACCOUNT_USAGE.TAG_REFERENCES
+WHERE tag_database = 'SF_SCENARIO_BASED_LEARNING' AND tag_name = 'PII'
+  AND domain = 'COLUMN' AND object_deleted IS NULL;
+
+-- Real-time alternative (no ~2h latency)
+SELECT SYSTEM$GET_TAG('SF_SCENARIO_BASED_LEARNING.GOVERNANCE.PII', 'SF_SCENARIO_BASED_LEARNING.PII_DATA.CUSTOMERS.EMAIL', 'column');
+
+
+/*------------------------------------------------------------------------------
+  STEP 6: HEURISTIC name-based search (when nothing is classified/tagged yet)
+  -> fast but can give false positives/negatives; confirm with SYSTEM$CLASSIFY
+------------------------------------------------------------------------------*/
+-- Sandbox database (real-time)
+SELECT table_catalog, table_schema, table_name, column_name, data_type
+FROM SF_SCENARIO_BASED_LEARNING.INFORMATION_SCHEMA.COLUMNS
+WHERE table_schema = 'PII_DATA'
+  AND REGEXP_LIKE(column_name,
+      '.*(EMAIL|PHONE|MOBILE|SSN|SOCIAL|PASSPORT|DOB|BIRTH|FIRST_NAME|LAST_NAME|FULL_NAME'
+      || '|ADDRESS|STREET|ZIP|POSTAL|CREDIT|CARD|IBAN|ACCOUNT_NO|TAX|PAN|AADHAAR'
+      || '|LICENSE|GENDER|IP_ADDR|SALARY).*', 'i');
+
+-- Whole account
+SELECT table_catalog, table_schema, table_name, column_name, data_type
+FROM SNOWFLAKE.ACCOUNT_USAGE.COLUMNS
+WHERE deleted IS NULL
+  --AND table_catalog = 'SF_SCENARIO_BASED_LEARNING'          -- remove to scan whole account
+  AND REGEXP_LIKE(column_name,
+      '.*(EMAIL|PHONE|SSN|PASSPORT|DOB|BIRTH|NAME|ADDRESS|ZIP|CREDIT|CARD|IBAN|TAX|GENDER|IP_ADDR).*', 'i');
+
+
+/*------------------------------------------------------------------------------
+  STEP 7: Is the PII PROTECTED? (PII columns with / without masking policy)
+------------------------------------------------------------------------------*/
+WITH pii AS (
+    SELECT DISTINCT object_database, object_schema, object_name, column_name, tag_value
+    FROM SNOWFLAKE.ACCOUNT_USAGE.TAG_REFERENCES
+    WHERE tag_name = 'SEMANTIC_CATEGORY' AND domain = 'COLUMN' AND object_deleted IS NULL
+      AND object_database = 'SF_SCENARIO_BASED_LEARNING'
+),
+masked AS (
+    SELECT ref_database_name, ref_schema_name, ref_entity_name, ref_column_name,
+           policy_name
+    FROM SNOWFLAKE.ACCOUNT_USAGE.POLICY_REFERENCES
+    WHERE policy_kind = 'MASKING_POLICY'
+      AND ref_database_name = 'SF_SCENARIO_BASED_LEARNING'
+)
+SELECT p.object_database, p.object_schema, p.object_name, p.column_name,
+       p.tag_value AS pii_type,
+       m.policy_name,
+       IFF(m.policy_name IS NULL, 'UNPROTECTED', 'MASKED') AS protection_status
+FROM pii p
+LEFT JOIN masked m
+  ON  m.ref_database_name = p.object_database
+  AND m.ref_schema_name   = p.object_schema
+  AND m.ref_entity_name   = p.object_name
+  AND m.ref_column_name   = p.column_name
+ORDER BY protection_status DESC, 1, 2, 3;
+
+-- Fixing UNPROTECTED columns -> tag-based masking. The full, runnable version
+-- is in the 10-table scenario below (S4-S6), which creates
+-- SF_SCENARIO_BASED_LEARNING.GOVERNANCE.MASK_PII_STRING / _NUMBER / _DATE and attaches
+-- them to SF_SCENARIO_BASED_LEARNING.GOVERNANCE.PII. Pattern:
+--   CREATE MASKING POLICY ... AS (val STRING) RETURNS STRING ->
+--     CASE WHEN IS_ROLE_IN_SESSION('PII_READER') THEN val ELSE '***MASKED***' END;
+--   ALTER TAG SF_SCENARIO_BASED_LEARNING.GOVERNANCE.PII SET MASKING POLICY ...;
+-- (System tags like SNOWFLAKE.CORE.SEMANTIC_CATEGORY are owned by SNOWFLAKE,
+--  so attach policies to your own tag.)
+
+-- Real-time policy check for one table
+SELECT policy_name, ref_column_name, tag_name, policy_status
+FROM TABLE(SF_SCENARIO_BASED_LEARNING.INFORMATION_SCHEMA.POLICY_REFERENCES(
+       REF_ENTITY_NAME => 'SF_SCENARIO_BASED_LEARNING.PII_DATA.CUSTOMERS', REF_ENTITY_DOMAIN => 'table'));
+
+
+/*------------------------------------------------------------------------------
+  STEP 8: WHO accessed PII columns (audit) - ACCESS_HISTORY (Enterprise+)
+------------------------------------------------------------------------------*/
+WITH pii AS (
+    SELECT DISTINCT object_database || '.' || object_schema || '.' || object_name AS fqn,
+           column_name
+    FROM SNOWFLAKE.ACCOUNT_USAGE.TAG_REFERENCES
+    WHERE tag_name = 'PRIVACY_CATEGORY' AND domain = 'COLUMN' AND object_deleted IS NULL
+      AND object_database = 'SF_SCENARIO_BASED_LEARNING'
+)
+SELECT ah.user_name,
+       ah.query_start_time,
+       obj.value:objectName::STRING AS table_name,
+       col.value:columnName::STRING AS column_name,
+       ah.query_id
+FROM SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY ah,
+     LATERAL FLATTEN(ah.base_objects_accessed) obj,
+     LATERAL FLATTEN(obj.value:columns)        col
+JOIN pii
+  ON  pii.fqn         = obj.value:objectName::STRING
+  AND pii.column_name = col.value:columnName::STRING
+WHERE ah.query_start_time >= DATEADD(day, -7, CURRENT_TIMESTAMP())
+ORDER BY ah.query_start_time DESC;
+
+
+/*==============================================================================
+  SCENARIO: 10 tables contain sensitive data -> find those columns -> mask them
+================================================================================
+  NOTE: Tag queries (STEP 2-4) return ALL classified/tagged columns, whether
+  masked or not. Masking info lives only in POLICY_REFERENCES (STEP 7).
+  Flow: classify -> extract sensitive columns -> tag -> tag-based masking -> verify
+==============================================================================*/
+
+-- Sandbox already created:
+--   SF_SCENARIO_BASED_LEARNING.PII_DATA   -> 10 tables x 200 rows of fake PII
+--     CUSTOMERS, ORDERS, EMPLOYEES, PAYROLL, LEADS, CONTACTS,
+--     INVOICES, PAYMENTS, TICKETS, SUBSCRIBERS
+--   SF_SCENARIO_BASED_LEARNING.GOVERNANCE -> PII_SCOPE (already loaded), tags, policies
+USE ROLE ACCOUNTADMIN;
+USE WAREHOUSE COMPUTE_WH;
+USE DATABASE SF_SCENARIO_BASED_LEARNING;
+CREATE ROLE IF NOT EXISTS PII_READER;   -- role allowed to see unmasked values
+
+-- S1. Control list of the 10 tables (already populated)
+SELECT * FROM GOVERNANCE.PII_SCOPE;
+
+-- S2. Classify all 10 tables (auto_tag puts SEMANTIC/PRIVACY_CATEGORY tags on columns)
+EXECUTE IMMEDIATE $$
+DECLARE
+  c CURSOR FOR SELECT table_fqn FROM GOVERNANCE.PII_SCOPE;
+BEGIN
+  FOR r IN c DO
+    LET t VARCHAR := r.table_fqn;
+    CALL SYSTEM$CLASSIFY(:t, OBJECT_CONSTRUCT('auto_tag', true));
+  END FOR;
+  RETURN 'Classified';
+END;
+$$;
+
+SELECT 'SF_SCENARIO_BASED_LEARNING.PII_DATA.CUSTOMERS' AS table_fqn,
+       f.key                                            AS column_name,
+       f.value:recommendation:semantic_category::STRING AS semantic_category,
+       f.value:recommendation:privacy_category::STRING  AS privacy_category,
+       f.value:recommendation:confidence::STRING        AS confidence
+FROM LATERAL FLATTEN(input => PARSE_JSON(
+       SYSTEM$GET_CLASSIFICATION_RESULT('SF_SCENARIO_BASED_LEARNING.PII_DATA.CUSTOMERS')
+      --SYSTEM$GET_CLASSIFICATION_RESULT('SF_SCENARIO_BASED_LEARNING.PII_DATA.PAYROLL')
+     ):classification_result) f
+WHERE f.value:recommendation:privacy_category IS NOT NULL
+ORDER BY column_name;
+
+-- S3. Extract sensitive columns into a table (results come straight from
+--     classification, so there is no ACCOUNT_USAGE delay)
+--     SYSTEM$GET_CLASSIFICATION_RESULT only accepts a constant table name,
+--     so loop over the scope table instead of calling it per row.
+EXECUTE IMMEDIATE $$
+DECLARE
+  c CURSOR FOR SELECT table_fqn FROM GOVERNANCE.PII_SCOPE;
+BEGIN
+  CREATE OR REPLACE TABLE GOVERNANCE.PII_COLUMNS (
+    table_fqn STRING, column_name STRING, semantic_category STRING,
+    privacy_category STRING, confidence STRING);
+  FOR r IN c DO
+    LET t VARCHAR := r.table_fqn;
+    LET res VARCHAR := SYSTEM$GET_CLASSIFICATION_RESULT(:t);
+    INSERT INTO GOVERNANCE.PII_COLUMNS
+    SELECT :t,
+           f.key,
+           f.value:recommendation:semantic_category::STRING,
+           f.value:recommendation:privacy_category::STRING,
+           f.value:recommendation:confidence::STRING
+    FROM LATERAL FLATTEN(input => PARSE_JSON(:res):classification_result) f
+    WHERE f.value:recommendation:privacy_category IS NOT NULL;
+  END FOR;
+  RETURN 'PII_COLUMNS built';
+END;
+$$;
+
+-- Review / adjust (remove false positives, add missed columns manually)
+SELECT * FROM GOVERNANCE.PII_COLUMNS ORDER BY table_fqn, column_name;
+-- DELETE FROM GOVERNANCE.PII_COLUMNS WHERE column_name = 'CITY';
+-- INSERT INTO GOVERNANCE.PII_COLUMNS VALUES ('SF_SCENARIO_BASED_LEARNING.PII_DATA.PAYROLL','SALARY','SALARY','SENSITIVE','MANUAL');
+
+-- S4. Custom tag first: MASK_PII_STRING references it, so it must exist
+--     (no ALLOWED_VALUES so any semantic category value is accepted)
+CREATE TAG IF NOT EXISTS GOVERNANCE.PII COMMENT = 'Sensitive column - masked';
+SHOW TAGS;
+-- Masking policies per data type (one tag can hold one policy per data type)
+CREATE OR REPLACE MASKING POLICY GOVERNANCE.MASK_PII_STRING
+  AS (val STRING) RETURNS STRING ->
+  CASE WHEN IS_ROLE_IN_SESSION('PII_READER') THEN val
+       WHEN SYSTEM$GET_TAG_ON_CURRENT_COLUMN('GOVERNANCE.PII') = 'EMAIL'
+            THEN REGEXP_REPLACE(val, '.+@', '*****@')          -- partial mask
+       ELSE '***MASKED***' END;
+
+CREATE OR REPLACE MASKING POLICY GOVERNANCE.MASK_PII_NUMBER
+  AS (val NUMBER) RETURNS NUMBER ->
+  CASE WHEN IS_ROLE_IN_SESSION('PII_READER') THEN val ELSE NULL END;
+
+CREATE OR REPLACE MASKING POLICY GOVERNANCE.MASK_PII_DATE
+  AS (val DATE) RETURNS DATE ->
+  CASE WHEN IS_ROLE_IN_SESSION('PII_READER') THEN val ELSE DATE_FROM_PARTS(1900,1,1) END;
+
+ALTER TAG GOVERNANCE.PII SET
+  MASKING POLICY GOVERNANCE.MASK_PII_STRING,
+  MASKING POLICY GOVERNANCE.MASK_PII_NUMBER,
+  MASKING POLICY GOVERNANCE.MASK_PII_DATE;
+
+-- S5. Generate the ALTER statements (review the output before running)
+SELECT 'ALTER TABLE ' || table_fqn ||
+       ' MODIFY COLUMN "' || column_name || '" SET TAG GOVERNANCE.PII = ''' ||
+       COALESCE(semantic_category, privacy_category) || ''';' AS ddl
+FROM GOVERNANCE.PII_COLUMNS;
+
+ALTER TABLE SF_SCENARIO_BASED_LEARNING.PII_DATA.CUSTOMERS MODIFY COLUMN "EMAIL" SET TAG GOVERNANCE.PII = 'EMAIL';
+
+-- S6. Or apply them all in one go
+EXECUTE IMMEDIATE $$
+DECLARE
+  c CURSOR FOR
+    SELECT 'ALTER TABLE ' || table_fqn || ' MODIFY COLUMN "' || column_name ||
+           '" SET TAG GOVERNANCE.PII = ''' ||
+           COALESCE(semantic_category, privacy_category) || '''' AS ddl
+    FROM GOVERNANCE.PII_COLUMNS;
+  n INTEGER DEFAULT 0;
+BEGIN
+  FOR r IN c DO
+    EXECUTE IMMEDIATE r.ddl;
+    n := n + 1;
+  END FOR;
+  RETURN n || ' columns tagged & masked';
+END;
+$$;
+
+-- S7. Verify (real-time, per table): policy should show on each PII column
+SELECT * FROM TABLE(SF_SCENARIO_BASED_LEARNING.INFORMATION_SCHEMA.POLICY_REFERENCES(
+         REF_ENTITY_NAME => 'SF_SCENARIO_BASED_LEARNING.PII_DATA.CUSTOMERS', REF_ENTITY_DOMAIN => 'table'));
+
+SELECT * FROM SF_SCENARIO_BASED_LEARNING.PII_DATA.CUSTOMERS;   -- as ACCOUNTADMIN -> masked
+
+-- Grant PII_READER to yourself + the access it needs to query the tables
+GRANT ROLE PII_READER TO USER THAZHAISELVAN;
+GRANT USAGE ON WAREHOUSE COMPUTE_WH TO ROLE PII_READER;
+GRANT USAGE ON DATABASE SF_SCENARIO_BASED_LEARNING TO ROLE PII_READER;
+GRANT USAGE ON SCHEMA SF_SCENARIO_BASED_LEARNING.PII_DATA TO ROLE PII_READER;
+GRANT SELECT ON ALL TABLES IN SCHEMA SF_SCENARIO_BASED_LEARNING.PII_DATA TO ROLE PII_READER;
+
+USE ROLE PII_READER;
+USE WAREHOUSE COMPUTE_WH;
+USE SECONDARY ROLES NONE;
+SELECT * FROM SF_SCENARIO_BASED_LEARNING.PII_DATA.CUSTOMERS;   -- as PII_READER -> unmasked
+USE ROLE ACCOUNTADMIN;
+-- Test as a role without PII_READER -> values should come back masked
+-- USE ROLE SYSADMIN;  (needs SELECT grant) SELECT * FROM SF_SCENARIO_BASED_LEARNING.PII_DATA.CUSTOMERS LIMIT 5;
+
+-- S8. Ongoing: run STEP 7 query to catch new UNPROTECTED columns, or schedule
+--     S2-S6 as a task / use a classification profile for new tables.
+
+
+/*==============================================================================
+  INTERVIEW TALKING POINTS
+================================================================================
+  * Detection   : SYSTEM$CLASSIFY / SYSTEM$CLASSIFY_SCHEMA or a classification
+                  profile on schema/database for automatic, ongoing classification.
+  * Storage     : results become system tags SNOWFLAKE.CORE.SEMANTIC_CATEGORY &
+                  PRIVACY_CATEGORY on columns (when auto_tag = true).
+  * Discovery   : ACCOUNT_USAGE.TAG_REFERENCES (account-wide, up to ~2h latency)
+                  vs INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS (real-time,
+                  single table).
+  * Protection  : tag-based masking policies -> any new column tagged PII is
+                  masked automatically. Verify via POLICY_REFERENCES.
+  * Auditing    : ACCESS_HISTORY shows column-level reads of PII.
+  * Edition     : classification, tags, masking, ACCESS_HISTORY need
+                  Enterprise Edition or higher.
+  * Heuristics  : column-name regex is only a first pass; data may be in
+                  generic columns (e.g. NOTES, ATTR1) - classification samples
+                  actual values, so it is more reliable.
+  * Custom PII  : CUSTOM_CLASSIFIER (SNOWFLAKE.DATA_PRIVACY.CUSTOM_CLASSIFIER)
+                  for org-specific patterns like EMPLOYEE_ID formats.
+==============================================================================*/
 *
-×¬÷× 266cae53d2699bb892e3cdef92fc730f
+¶ …Ù d25c424d1e3927f64419185e05cee30c
+‡‚
+CInterview Prep/Snowflake Scenarios/Snowpipe_S3_AutoIngest_Setup.sql’-- =====================================================================
+-- SNOWPIPE (AUTO-INGEST) FROM AWS S3 - BEGINNER STEP-BY-STEP SHEET
+-- Folder : Interview Prep / Snowflake Scenarios
+-- Goal   : A file dropped into S3 is loaded into a Snowflake table
+--          automatically within about a minute, without a warehouse or a scheduler.
+--
+-- HOW IT WORKS (big picture)
+--   S3 bucket --(event: new file)--> SQS queue (owned by Snowflake)
+--             --> PIPE runs its COPY INTO --> TARGET TABLE
+--   Access to the bucket = STORAGE INTEGRATION + AWS IAM ROLE (no keys stored)
+--
+-- WHERE EACH STEP HAPPENS
+--   [SF]  = run in Snowflake (this worksheet)
+--   [AWS] = do in the AWS Console (free tier is enough)
+--
+-- PROGRESS LEGEND
+--   [DONE] = already completed      [TODO] = still to do
+--
+-- MY ENVIRONMENT (actual values used in this lab)
+--   Snowflake account / region : OB04393 / AWS_EU_CENTRAL_1 (Frankfurt)
+--   S3 bucket                  : my-snowpipe-demo-thazhaiselvan   (folder: orders/, region eu-north-1)
+--   Snowpipe SQS queue ARN     : arn:aws:sqs:eu-north-1:241227970269:sf-snowpipe-AIDATQKSOW3O6X4EHGDF4-ZDQpSYrf6VeL_uM1yI4Lzg
+--   AWS account                : 717279725946
+--   IAM policy / role          : snowflake_s3_read_policy / snowflake_s3_role
+--   IAM role ARN               : arn:aws:iam::717279725946:role/snowflake_s3_role
+--   Snowflake database.schema  : SF_SCENARIO_BASED_LEARNING.SNOWPIPE
+--   Storage integration        : S3_DEMO_INT   (account-level object, not inside a schema)
+--   Warehouse (testing only)   : DEMO_WH (XSMALL, auto-suspend 60s)
+--
+-- ORDER AND STATUS
+--   A1  [AWS] S3 bucket + orders/ folder ............... [DONE]
+--   A2  [AWS] IAM policy + role ........................ [DONE]
+--   SF0 [SF]  Schema + warehouse ....................... [DONE]
+--   SF1 [SF]  Storage integration ...................... [DONE]
+--   SF2 [SF]  DESC integration (get ARN + external ID) . [DONE]
+--   A3  [AWS] Update the role's trust policy ........... [DONE]
+--   SF3 [SF]  File format .............................. [DONE]
+--   SF4 [SF]  External stage + LIST test ............... [DONE]
+--   SF5 [SF]  Target table ............................. [DONE]
+--   SF6 [SF]  Pipe + get the SQS ARN ................... [DONE]
+--   A4  [AWS] S3 event notification -> SQS ............. [TODO]  <-- YOU ARE HERE
+--   T   Test: upload a CSV and check the table ......... [TODO]
+--   M   Monitor / troubleshoot ......................... [TODO]
+-- =====================================================================
+
+
+-- =====================================================================
+-- A1 [AWS] CREATE AN S3 BUCKET                                   [DONE]
+-- =====================================================================
+--   S3 > Create bucket
+--     Name   : my-snowpipe-demo-thazhaiselvan
+--     Region : eu-north-1 (Snowflake account is eu-central-1; same region is best
+--              to avoid data transfer cost - check with SELECT CURRENT_REGION();)
+--     "Block all public access" left ON (Snowflake uses the IAM role, not public access)
+--   Bucket > Create folder > orders
+
+
+-- =====================================================================
+-- A2 [AWS] CREATE AN IAM POLICY + ROLE                           [DONE]
+-- =====================================================================
+--   IAM > Policies > Create policy > JSON tab:
+--   {
+--     "Version": "2012-10-17",
+--     "Statement": [
+--       { "Effect": "Allow",
+--         "Action": ["s3:GetObject","s3:GetObjectVersion"],
+--         "Resource": "arn:aws:s3:::my-snowpipe-demo-thazhaiselvan/orders/*" },
+--       { "Effect": "Allow",
+--         "Action": ["s3:ListBucket","s3:GetBucketLocation"],
+--         "Resource": "arn:aws:s3:::my-snowpipe-demo-thazhaiselvan",
+--         "Condition": { "StringLike": { "s3:prefix": ["orders/*"] } } }
+--     ]
+--   }
+--   Name: snowflake_s3_read_policy
+--
+--   IAM > Roles > Create role
+--     Trusted entity : AWS account > "This account"   (placeholder, replaced in A3)
+--     "Require external ID" = 0000                     (placeholder, replaced in A3)
+--     Policy         : snowflake_s3_read_policy
+--     Name           : snowflake_s3_role
+--   Role ARN: arn:aws:iam::717279725946:role/snowflake_s3_role
+
+
+-- =====================================================================
+-- SF0 [SF] SCHEMA + WAREHOUSE                                    [DONE]
+-- =====================================================================
+USE ROLE ACCOUNTADMIN;   -- CREATE INTEGRATION needs ACCOUNTADMIN (or that privilege)
+
+CREATE SCHEMA IF NOT EXISTS SF_SCENARIO_BASED_LEARNING.SNOWPIPE;
+
+-- Only for running test queries; the pipe itself is serverless
+CREATE WAREHOUSE IF NOT EXISTS DEMO_WH
+  WAREHOUSE_SIZE = XSMALL AUTO_SUSPEND = 60 AUTO_RESUME = TRUE INITIALLY_SUSPENDED = TRUE;
+
+USE WAREHOUSE DEMO_WH;
+USE SCHEMA SF_SCENARIO_BASED_LEARNING.SNOWPIPE;
+
+
+-- =====================================================================
+-- SF1 [SF] STORAGE INTEGRATION (Snowflake <-> your IAM role)     [DONE]
+-- =====================================================================
+-- WARNING: do NOT run CREATE OR REPLACE on this again. Recreating it
+--          generates a NEW external ID, and then A3 has to be redone.
+CREATE STORAGE INTEGRATION IF NOT EXISTS S3_DEMO_INT
+  TYPE = EXTERNAL_STAGE
+  STORAGE_PROVIDER = 'S3'
+  ENABLED = TRUE
+  STORAGE_AWS_ROLE_ARN = 'arn:aws:iam::717279725946:role/snowflake_s3_role'
+  STORAGE_ALLOWED_LOCATIONS = ('s3://my-snowpipe-demo-thazhaiselvan/orders/');
+
+
+-- =====================================================================
+-- SF2 [SF] GET SNOWFLAKE'S IDENTITY FOR THE TRUST POLICY         [DONE]
+-- =====================================================================
+DESC STORAGE INTEGRATION S3_DEMO_INT;
+-- Values returned:
+--   STORAGE_AWS_IAM_USER_ARN : arn:aws:iam::241227970269:user/e28c2000-s
+--   STORAGE_AWS_EXTERNAL_ID  : OB04393_SFCRole=4_S55Qsq545puQqGba6iCkrwPsvz8=
+--   (The ARN is the AWS user Snowflake uses for this account. The external ID
+--    makes sure only THIS Snowflake account can use the role.)
+
+
+-- =====================================================================
+-- A3 [AWS] UPDATE THE ROLE'S TRUST POLICY                        [DONE]
+-- =====================================================================
+--   IAM > Roles > snowflake_s3_role > Trust relationships > Edit trust policy
+--   Replace everything with:
+--   {
+--     "Version": "2012-10-17",
+--     "Statement": [{
+--       "Effect": "Allow",
+--       "Principal": { "AWS": "arn:aws:iam::241227970269:user/e28c2000-s" },
+--       "Action": "sts:AssumeRole",
+--       "Condition": { "StringEquals": {
+--         "sts:ExternalId": "OB04393_SFCRole=4_S55Qsq545puQqGba6iCkrwPsvz8=" } }
+--     }]
+--   }
+--   Click "Update policy".
+
+
+-- =====================================================================
+-- SF3 [SF] FILE FORMAT                                           [DONE]
+-- =====================================================================
+CREATE OR REPLACE FILE FORMAT SF_SCENARIO_BASED_LEARNING.SNOWPIPE.CSV_FMT
+  TYPE = CSV
+  SKIP_HEADER = 1
+  FIELD_OPTIONALLY_ENCLOSED_BY = '"'
+  NULL_IF = ('', 'NULL')
+  EMPTY_FIELD_AS_NULL = TRUE;
+-- Note: MULTI_LINE defaults to FALSE, which lets Snowflake split large files and
+-- load them in parallel. If a field contains a line break, that file fails to load
+-- (Load failed in COPY_HISTORY). If your fields can contain line breaks, set MULTI_LINE = TRUE.
+
+
+-- =====================================================================
+-- SF4 [SF] EXTERNAL STAGE (pointer to the S3 folder)             [DONE]
+-- =====================================================================
+CREATE OR REPLACE STAGE SF_SCENARIO_BASED_LEARNING.SNOWPIPE.S3_ORDERS_STAGE
+  URL = 's3://my-snowpipe-demo-thazhaiselvan/orders/'
+  STORAGE_INTEGRATION = S3_DEMO_INT
+  FILE_FORMAT = SF_SCENARIO_BASED_LEARNING.SNOWPIPE.CSV_FMT;
+
+-- Test the connection: an empty result is fine, an error means A2/A3 is wrong
+LIST @SF_SCENARIO_BASED_LEARNING.SNOWPIPE.S3_ORDERS_STAGE;
+
+
+-- =====================================================================
+-- SF5 [SF] TARGET TABLE                                          [DONE]
+-- =====================================================================
+CREATE OR REPLACE TABLE SF_SCENARIO_BASED_LEARNING.SNOWPIPE.ORDERS (
+  ORDER_ID     INT,
+  CUSTOMER     STRING,
+  AMOUNT       NUMBER(10,2),
+  ORDER_TS     TIMESTAMP_NTZ,
+  FILE_NAME    STRING,                                   -- audit: which file
+  LOADED_AT    TIMESTAMP_LTZ DEFAULT CURRENT_TIMESTAMP() -- audit: when
+);
+
+-- Optional dry run before creating the pipe (needs a file in S3):
+-- COPY INTO SF_SCENARIO_BASED_LEARNING.SNOWPIPE.ORDERS (ORDER_ID, CUSTOMER, AMOUNT, ORDER_TS)
+--   FROM @SF_SCENARIO_BASED_LEARNING.SNOWPIPE.S3_ORDERS_STAGE VALIDATION_MODE = RETURN_ERRORS;
+
+
+-- =====================================================================
+-- SF6 [SF] THE PIPE                                              [DONE]
+-- =====================================================================
+CREATE OR REPLACE PIPE SF_SCENARIO_BASED_LEARNING.SNOWPIPE.ORDERS_PIPE
+  AUTO_INGEST = TRUE
+  COMMENT = 'Loads CSV files from s3://my-snowpipe-demo-thazhaiselvan/orders/ into ORDERS'
+AS
+  COPY INTO SF_SCENARIO_BASED_LEARNING.SNOWPIPE.ORDERS (ORDER_ID, CUSTOMER, AMOUNT, ORDER_TS, FILE_NAME)
+  FROM (
+    SELECT $1, $2, $3, $4, METADATA$FILENAME
+    FROM @SF_SCENARIO_BASED_LEARNING.SNOWPIPE.S3_ORDERS_STAGE
+  )
+  FILE_FORMAT = (FORMAT_NAME = 'SF_SCENARIO_BASED_LEARNING.SNOWPIPE.CSV_FMT')
+  ON_ERROR = 'SKIP_FILE';
+
+-- Get the SQS queue ARN that S3 must notify
+SHOW PIPES LIKE 'ORDERS_PIPE' IN SCHEMA SF_SCENARIO_BASED_LEARNING.SNOWPIPE;
+-- Copy the "notification_channel" column (arn:aws:sqs:eu-central-1:...:sf-snowpipe-...)
+--   SQS ARN: arn:aws:sqs:eu-north-1:241227970269:sf-snowpipe-AIDATQKSOW3O6X4EHGDF4-ZDQpSYrf6VeL_uM1yI4Lzg
+--   (The queue is created in the BUCKET's region - eu-north-1 here - even though
+--    the Snowflake account is in eu-central-1. Cross-region is OK but adds transfer cost.)
+
+
+-- =====================================================================
+-- A4 [AWS] S3 EVENT NOTIFICATION -> SNOWFLAKE'S SQS              [TODO]
+-- =====================================================================
+--   S3 > my-snowpipe-demo-thazhaiselvan > Properties > Event notifications > Create
+--     Name        : snowpipe-orders
+--     Prefix      : orders/
+--     Suffix      : .csv
+--     Event types : All object create events
+--     Destination : SQS queue > "Enter SQS queue ARN" > paste the notification_channel
+--   (You do NOT create the SQS queue - Snowflake owns it.
+--    All auto-ingest pipes in one account+region share the same queue ARN.)
+
+
+-- =====================================================================
+-- T  TEST                                                        [TODO]
+-- =====================================================================
+-- [AWS] Create orders_001.csv on your computer and upload it to the orders/ folder:
+--   order_id,customer,amount,order_ts
+--   1,Alice,120.50,2026-11-18 10:00:00
+--   2,Bob,75.00,2026-11-18 10:05:00
+--   3,Carol,310.99,2026-11-18 10:10:00
+--
+-- Wait about 30-60 seconds, then:
+SELECT * FROM SF_SCENARIO_BASED_LEARNING.SNOWPIPE.ORDERS ORDER BY LOADED_AT DESC;
+
+-- Load files that were already in S3 BEFORE the notification existed
+-- (only files modified in the last 7 days are picked up)
+ALTER PIPE SF_SCENARIO_BASED_LEARNING.SNOWPIPE.ORDERS_PIPE REFRESH;
+
+-- Extra tests to try:
+--   * Upload orders_002.csv with new rows -> loads automatically
+--   * Re-upload orders_001.csv unchanged  -> NOT loaded again (14-day load history)
+--   * Overwrite orders_001.csv WITH CHANGES (same name) -> ALSO NOT loaded.
+--     Tested: the S3 event arrived and was forwarded, but the pipe skipped the file.
+--     Snowpipe tracks files by PATH/NAME. (A manual COPY INTO compares a checksum too
+--     and would reload a changed file.) Fix: use a new file name, or
+--     COPY INTO ... FILES=('orders_001.csv') FORCE=TRUE (reloads ALL rows -> duplicates).
+--   * Upload a file with a bad amount ('abc') -> skipped; see COPY_HISTORY below
+
+
+-- =====================================================================
+-- M  MONITOR AND TROUBLESHOOT                                    [TODO]
+-- =====================================================================
+-- Pipe health: executionState should be RUNNING; check pendingFileCount and lastIngestedTimestamp
+SELECT SYSTEM$PIPE_STATUS('SF_SCENARIO_BASED_LEARNING.SNOWPIPE.ORDERS_PIPE');
+
+-- Per-file load result (status, rows loaded, first error)
+SELECT FILE_NAME, STATUS, ROW_COUNT, FIRST_ERROR_MESSAGE, LAST_LOAD_TIME
+FROM TABLE(SF_SCENARIO_BASED_LEARNING.INFORMATION_SCHEMA.COPY_HISTORY(
+       TABLE_NAME => 'SF_SCENARIO_BASED_LEARNING.SNOWPIPE.ORDERS',
+       START_TIME => DATEADD(HOUR, -24, CURRENT_TIMESTAMP())))
+ORDER BY LAST_LOAD_TIME DESC;
+
+-- Errors for files the pipe rejected
+SELECT * FROM TABLE(SF_SCENARIO_BASED_LEARNING.INFORMATION_SCHEMA.VALIDATE_PIPE_LOAD(
+       PIPE_NAME  => 'SF_SCENARIO_BASED_LEARNING.SNOWPIPE.ORDERS_PIPE',
+       START_TIME => DATEADD(HOUR, -24, CURRENT_TIMESTAMP())));
+
+-- Pause / resume (for example, before changing the table)
+-- ALTER PIPE SF_SCENARIO_BASED_LEARNING.SNOWPIPE.ORDERS_PIPE SET PIPE_EXECUTION_PAUSED = TRUE;
+-- ALTER PIPE SF_SCENARIO_BASED_LEARNING.SNOWPIPE.ORDERS_PIPE SET PIPE_EXECUTION_PAUSED = FALSE;
+
+-- COMMON PROBLEMS
+--  * LIST @stage fails "access denied"   -> trust policy (A3) ARN / external ID wrong,
+--                                           or the S3 path is not in STORAGE_ALLOWED_LOCATIONS
+--  * File uploaded but nothing loads     -> event notification (A4) missing, wrong prefix/suffix,
+--                                           or wrong SQS ARN; check SYSTEM$PIPE_STATUS
+--  * Same file re-uploaded is not loaded -> by design: the pipe keeps 14 days of load history
+--                                           (rename the file to reload it)
+--  * Status LOAD_FAILED in COPY_HISTORY  -> data/format issue; read FIRST_ERROR_MESSAGE
+--  * Changed the COPY logic?             -> recreate the pipe (CREATE OR REPLACE PIPE),
+--                                           then ALTER PIPE ... REFRESH if needed
+
+
+-- =====================================================================
+-- INTERVIEW QUICK NOTES
+-- =====================================================================
+--  * Snowpipe = serverless, event-driven micro-batch COPY. Billed per second of compute
+--    plus a small per-file overhead. No warehouse needed.
+--  * Latency is usually under a minute. Files of about 100-250 MB compressed are most cost-efficient.
+--  * Dedup: file-level load metadata kept for 14 days for pipes (64 days for bulk COPY).
+--    Snowpipe skips a file whose path/name was already loaded, even if its contents changed
+--    -> always write files with unique names (e.g. timestamps).
+--  * AUTO_INGEST works only with EXTERNAL stages (S3/GCS/Azure).
+--    For internal stages, call the REST API insertFiles endpoint instead.
+--  * Snowpipe vs COPY INTO: continuous and serverless vs on-demand on your warehouse.
+--  * Snowpipe vs Snowpipe Streaming: files vs row-level streaming via SDK/Kafka (no files).
+--  * Loads are not guaranteed to happen in file order.
+--  * Typical downstream pattern: PIPE -> RAW table -> STREAM -> TASK / Dynamic Table -> curated.
+--  * The pipe owner role needs USAGE on DB/schema/stage/format and INSERT+SELECT on the table.
+--  * Storage integration = no AWS keys stored in Snowflake; AWS trusts Snowflake's
+--    IAM user through an IAM role + external ID.
+
+
+-- =====================================================================
+-- CLEANUP (stop costs when you are done)
+-- =====================================================================
+-- [AWS] delete the S3 event notification, the objects in the bucket, the bucket,
+--       the role snowflake_s3_role and the policy snowflake_s3_read_policy
+-- DROP PIPE IF EXISTS SF_SCENARIO_BASED_LEARNING.SNOWPIPE.ORDERS_PIPE;
+-- DROP STAGE IF EXISTS SF_SCENARIO_BASED_LEARNING.SNOWPIPE.S3_ORDERS_STAGE;
+-- DROP TABLE IF EXISTS SF_SCENARIO_BASED_LEARNING.SNOWPIPE.ORDERS;
+-- DROP FILE FORMAT IF EXISTS SF_SCENARIO_BASED_LEARNING.SNOWPIPE.CSV_FMT;
+-- DROP STORAGE INTEGRATION IF EXISTS S3_DEMO_INT;
+-- DROP SCHEMA IF EXISTS SF_SCENARIO_BASED_LEARNING.SNOWPIPE;
+-- DROP WAREHOUSE IF EXISTS DEMO_WH;
+*
+¶ …Ù 6de12dda4618290836e544498bc19062
+¿j
+5Interview Prep/Snowflake Scenarios/Snowpipe_Setup.sqlÙi/*=====================================================================================
+  SNOWPIPE END-TO-END SETUP (AWS S3 -> SNOWFLAKE)  |  Beginner-friendly walkthrough
+=======================================================================================
+
+WHAT IS SNOWPIPE?
+  - Serverless, continuous ingestion service. When a new file lands in a stage (S3),
+    Snowpipe automatically runs a COPY INTO statement to load it into a table.
+  - Near real-time: files are typically loaded within about a minute of arriving.
+  - No warehouse needed: Snowflake-managed compute, billed per second of compute
+    plus a small per-file overhead charge.
+
+HOW AUTO-INGEST WORKS
+  File uploaded to S3  ->  S3 Event Notification  ->  SQS queue (owned by Snowflake)
+        ->  Snowpipe picks up the event  ->  runs COPY INTO  ->  rows appear in table
+
+OVERALL STEPS
+  AWS  1. Create S3 bucket + folder (prefix)
+  AWS  2. Create IAM policy (S3 read access)
+  AWS  3. Create IAM role (temporary trust, fixed in step 6)
+  SF   4. Create STORAGE INTEGRATION (Snowflake <-> IAM role link)
+  SF   5. DESC INTEGRATION -> copy STORAGE_AWS_IAM_USER_ARN + STORAGE_AWS_EXTERNAL_ID
+  AWS  6. Update IAM role trust policy with those 2 values
+  SF   7. Create database/schema, target table, file format
+  SF   8. Create EXTERNAL STAGE and test with LIST
+  SF   9. Test a manual COPY INTO (validate before automating)
+  SF  10. Create PIPE with AUTO_INGEST = TRUE
+  SF  11. SHOW PIPES -> copy notification_channel (SQS ARN)
+  AWS 12. Add S3 Event Notification -> SQS ARN
+  BOTH 13. Upload a file and verify / monitor
+=====================================================================================*/
+
+
+/*-------------------------------------------------------------------------------------
+  STEP 1 (AWS) - Create S3 bucket
+---------------------------------------------------------------------------------------
+  AWS Console -> S3 -> Create bucket
+    Bucket name : my-snowpipe-demo-bucket   (globally unique)
+    Region      : ideally the SAME region as your Snowflake account (avoids egress cost)
+  Create a folder (prefix):  orders/
+  Sample file orders_001.csv:
+      order_id,customer_id,amount,order_date
+      1,C001,250.50,2026-11-01
+      2,C002,99.99,2026-11-02
+-------------------------------------------------------------------------------------*/
+
+
+/*-------------------------------------------------------------------------------------
+  STEP 2 (AWS) - Create IAM policy
+---------------------------------------------------------------------------------------
+  IAM -> Policies -> Create policy -> JSON. Name it: snowflake_s3_read_policy
+  {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Effect": "Allow",
+        "Action": ["s3:GetObject", "s3:GetObjectVersion"],
+        "Resource": "arn:aws:s3:::my-snowpipe-demo-bucket/orders/*"
+      },
+      {
+        "Effect": "Allow",
+        "Action": ["s3:ListBucket", "s3:GetBucketLocation"],
+        "Resource": "arn:aws:s3:::my-snowpipe-demo-bucket",
+        "Condition": { "StringLike": { "s3:prefix": ["orders/*"] } }
+      }
+    ]
+  }
+  (Add s3:PutObject / s3:DeleteObject only if you plan to unload or PURGE files.)
+-------------------------------------------------------------------------------------*/
+
+
+/*-------------------------------------------------------------------------------------
+  STEP 3 (AWS) - Create IAM role
+---------------------------------------------------------------------------------------
+  IAM -> Roles -> Create role -> "AWS account" -> "This account" (temporary)
+    Tick "Require external ID" and enter 0000 (temporary placeholder)
+    Attach policy: snowflake_s3_read_policy
+    Role name   : snowflake_s3_role
+  Copy the Role ARN, e.g.  arn:aws:iam::123456789012:role/snowflake_s3_role
+-------------------------------------------------------------------------------------*/
+
+
+/*-------------------------------------------------------------------------------------
+  STEP 4 (SNOWFLAKE) - Create storage integration
+  Needs ACCOUNTADMIN (or a role with CREATE INTEGRATION privilege)
+-------------------------------------------------------------------------------------*/
+USE ROLE ACCOUNTADMIN;
+
+CREATE OR REPLACE STORAGE INTEGRATION S3_SNOWPIPE_INT
+  TYPE = EXTERNAL_STAGE
+  STORAGE_PROVIDER = 'S3'
+  ENABLED = TRUE
+  STORAGE_AWS_ROLE_ARN = 'arn:aws:iam::123456789012:role/snowflake_s3_role'
+  STORAGE_ALLOWED_LOCATIONS = ('s3://my-snowpipe-demo-bucket/orders/');
+
+
+/*-------------------------------------------------------------------------------------
+  STEP 5 (SNOWFLAKE) - Get the values AWS needs
+  Copy: STORAGE_AWS_IAM_USER_ARN and STORAGE_AWS_EXTERNAL_ID
+-------------------------------------------------------------------------------------*/
+DESC INTEGRATION S3_SNOWPIPE_INT;
+
+
+/*-------------------------------------------------------------------------------------
+  STEP 6 (AWS) - Update IAM role trust relationship
+---------------------------------------------------------------------------------------
+  IAM -> Roles -> snowflake_s3_role -> Trust relationships -> Edit
+  {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Effect": "Allow",
+        "Principal": { "AWS": "<STORAGE_AWS_IAM_USER_ARN>" },
+        "Action": "sts:AssumeRole",
+        "Condition": { "StringEquals": { "sts:ExternalId": "<STORAGE_AWS_EXTERNAL_ID>" } }
+      }
+    ]
+  }
+  NOTE: CREATE OR REPLACE on the integration generates a NEW external ID, and you
+  then have to update this trust policy again.
+-------------------------------------------------------------------------------------*/
+
+
+/*-------------------------------------------------------------------------------------
+  STEP 7 (SNOWFLAKE) - Database, schema, table, file format
+-------------------------------------------------------------------------------------*/
+CREATE DATABASE IF NOT EXISTS SNOWPIPE_DEMO;
+CREATE SCHEMA IF NOT EXISTS SNOWPIPE_DEMO.RAW;
+
+CREATE OR REPLACE TABLE SNOWPIPE_DEMO.RAW.ORDERS (
+    ORDER_ID      NUMBER,
+    CUSTOMER_ID   VARCHAR,
+    AMOUNT        NUMBER(10,2),
+    ORDER_DATE    DATE,
+    FILE_NAME     VARCHAR,                                   -- audit: source file
+    LOAD_TS       TIMESTAMP_LTZ DEFAULT CURRENT_TIMESTAMP()  -- audit: load time
+);
+
+CREATE OR REPLACE FILE FORMAT SNOWPIPE_DEMO.RAW.CSV_FF
+  TYPE = CSV
+  SKIP_HEADER = 1
+  FIELD_OPTIONALLY_ENCLOSED_BY = '"'
+  NULL_IF = ('', 'NULL')
+  EMPTY_FIELD_AS_NULL = TRUE;
+
+
+/*-------------------------------------------------------------------------------------
+  STEP 8 (SNOWFLAKE) - External stage + connectivity test
+-------------------------------------------------------------------------------------*/
+CREATE OR REPLACE STAGE SNOWPIPE_DEMO.RAW.ORDERS_STAGE
+  URL = 's3://my-snowpipe-demo-bucket/orders/'
+  STORAGE_INTEGRATION = S3_SNOWPIPE_INT
+  FILE_FORMAT = SNOWPIPE_DEMO.RAW.CSV_FF;
+
+LIST @SNOWPIPE_DEMO.RAW.ORDERS_STAGE;      -- should list orders_001.csv
+-- Error "not authorized to perform sts:AssumeRole" => re-check the step 6 trust policy
+
+-- Preview the file contents before loading
+SELECT $1, $2, $3, $4, METADATA$FILENAME
+FROM @SNOWPIPE_DEMO.RAW.ORDERS_STAGE (FILE_FORMAT => 'SNOWPIPE_DEMO.RAW.CSV_FF');
+
+
+/*-------------------------------------------------------------------------------------
+  STEP 9 (SNOWFLAKE) - Manual COPY test (always validate before automating)
+-------------------------------------------------------------------------------------*/
+COPY INTO SNOWPIPE_DEMO.RAW.ORDERS (ORDER_ID, CUSTOMER_ID, AMOUNT, ORDER_DATE, FILE_NAME)
+FROM (SELECT $1, $2, $3, $4, METADATA$FILENAME FROM @SNOWPIPE_DEMO.RAW.ORDERS_STAGE)
+VALIDATION_MODE = RETURN_ERRORS;           -- dry run: returns errors only, loads nothing
+
+-- Optional: clear test data so the pipe can be tested from a clean table
+-- TRUNCATE TABLE SNOWPIPE_DEMO.RAW.ORDERS;
+
+
+/*-------------------------------------------------------------------------------------
+  STEP 10 (SNOWFLAKE) - Create the pipe
+-------------------------------------------------------------------------------------*/
+CREATE OR REPLACE PIPE SNOWPIPE_DEMO.RAW.ORDERS_PIPE
+  AUTO_INGEST = TRUE
+  COMMENT = 'Auto-load order CSVs from S3'
+AS
+COPY INTO SNOWPIPE_DEMO.RAW.ORDERS (ORDER_ID, CUSTOMER_ID, AMOUNT, ORDER_DATE, FILE_NAME)
+FROM (SELECT $1, $2, $3, $4, METADATA$FILENAME FROM @SNOWPIPE_DEMO.RAW.ORDERS_STAGE)
+FILE_FORMAT = (FORMAT_NAME = 'SNOWPIPE_DEMO.RAW.CSV_FF')
+ON_ERROR = CONTINUE;                       -- skip bad rows instead of failing the file
+
+
+/*-------------------------------------------------------------------------------------
+  STEP 11 (SNOWFLAKE) - Get the SQS ARN
+  Copy the "notification_channel" column, e.g. arn:aws:sqs:us-east-1:xxxx:sf-snowpipe-...
+-------------------------------------------------------------------------------------*/
+SHOW PIPES LIKE 'ORDERS_PIPE' IN SCHEMA SNOWPIPE_DEMO.RAW;
+
+
+/*-------------------------------------------------------------------------------------
+  STEP 12 (AWS) - S3 event notification
+---------------------------------------------------------------------------------------
+  S3 -> my-snowpipe-demo-bucket -> Properties -> Event notifications -> Create
+    Name         : snowpipe-orders-event
+    Prefix       : orders/
+    Suffix       : .csv                    (optional)
+    Event types  : All object create events (s3:ObjectCreated:*)
+    Destination  : SQS queue -> "Enter SQS queue ARN" -> paste notification_channel
+  NOTE: Every pipe in the same account and region shares ONE SQS queue, so a single
+  notification can serve many pipes (each pipe filters on its own stage path).
+  ALTERNATIVE: SNS topic -> SQS, used when the bucket already has an event for the same prefix.
+-------------------------------------------------------------------------------------*/
+
+
+/*-------------------------------------------------------------------------------------
+  STEP 13 (BOTH) - Test and monitor
+  Upload orders_002.csv to s3://my-snowpipe-demo-bucket/orders/ , wait ~1 min
+-------------------------------------------------------------------------------------*/
+-- Pipe health: executionState should be RUNNING; pendingFileCount should be 0
+SELECT SYSTEM$PIPE_STATUS('SNOWPIPE_DEMO.RAW.ORDERS_PIPE');
+
+-- Data arrived?
+SELECT * FROM SNOWPIPE_DEMO.RAW.ORDERS ORDER BY LOAD_TS DESC;
+
+-- File-level load history (last 24 hours)
+SELECT FILE_NAME, STATUS, ROW_COUNT, ROW_PARSED, FIRST_ERROR_MESSAGE, LAST_LOAD_TIME
+FROM TABLE(SNOWPIPE_DEMO.INFORMATION_SCHEMA.COPY_HISTORY(
+       TABLE_NAME => 'SNOWPIPE_DEMO.RAW.ORDERS',
+       START_TIME => DATEADD(HOUR, -24, CURRENT_TIMESTAMP())));
+
+-- Errors for files the pipe has processed
+SELECT * FROM TABLE(VALIDATE_PIPE_LOAD(
+       PIPE_NAME  => 'SNOWPIPE_DEMO.RAW.ORDERS_PIPE',
+       START_TIME => DATEADD(HOUR, -24, CURRENT_TIMESTAMP())));
+
+-- Cost / credits (ACCOUNT_USAGE has up to ~3 hours of latency)
+SELECT PIPE_NAME, START_TIME, CREDITS_USED, FILES_INSERTED, BYTES_INSERTED
+FROM SNOWFLAKE.ACCOUNT_USAGE.PIPE_USAGE_HISTORY
+WHERE PIPE_NAME = 'ORDERS_PIPE'
+ORDER BY START_TIME DESC;
+
+
+/*-------------------------------------------------------------------------------------
+  USEFUL OPERATIONS
+-------------------------------------------------------------------------------------*/
+-- Load files that were already in S3 BEFORE the pipe/event existed (last 7 days only)
+ALTER PIPE SNOWPIPE_DEMO.RAW.ORDERS_PIPE REFRESH;
+
+-- Pause / resume the pipe
+ALTER PIPE SNOWPIPE_DEMO.RAW.ORDERS_PIPE SET PIPE_EXECUTION_PAUSED = TRUE;
+ALTER PIPE SNOWPIPE_DEMO.RAW.ORDERS_PIPE SET PIPE_EXECUTION_PAUSED = FALSE;
+
+-- Grants for a non-admin role that owns/operates pipes
+-- GRANT USAGE ON INTEGRATION S3_SNOWPIPE_INT TO ROLE DATA_ENG;
+-- GRANT CREATE STAGE, CREATE PIPE ON SCHEMA SNOWPIPE_DEMO.RAW TO ROLE DATA_ENG;
+-- GRANT INSERT, SELECT ON TABLE SNOWPIPE_DEMO.RAW.ORDERS TO ROLE DATA_ENG;
+
+
+/*-------------------------------------------------------------------------------------
+  TROUBLESHOOTING CHECKLIST
+---------------------------------------------------------------------------------------
+  LIST @stage fails           -> trust policy ARN or external ID mismatch (step 6),
+                                 or the IAM policy is missing s3:ListBucket
+  LIST works, pipe loads none -> S3 event missing or wrong prefix, or wrong SQS ARN;
+                                 check that SYSTEM$PIPE_STATUS lastReceivedMessageTimestamp updates
+  Same file not reloading     -> Snowpipe keeps 14 days of load metadata, so an identical
+                                 file name is skipped (rename the file, or use COPY ... FORCE = TRUE manually)
+  Pipe changed (CREATE OR     -> load history is reset, so the same files may load twice.
+  REPLACE)                       Pause, wait until pendingFileCount = 0, then recreate
+  Rows missing                -> ON_ERROR = CONTINUE skipped them; check COPY_HISTORY
+                                 and VALIDATE_PIPE_LOAD
+
+  BEST PRACTICES / INTERVIEW POINTS
+  - Aim for files of ~100-250 MB compressed; many tiny files raise the per-file overhead cost
+  - Snowpipe vs COPY INTO: Snowpipe = continuous, serverless, event-driven;
+    COPY INTO = batch, runs on your own warehouse, scheduled by a task or orchestrator
+  - Snowpipe vs Snowpipe Streaming: Streaming loads rows (SDK/Kafka) with no files
+    and lower latency
+  - Pair with STREAM + TASK, or a DYNAMIC TABLE, to transform raw data downstream
+  - Same pattern on Azure (Event Grid + notification integration) and GCS (Pub/Sub)
+-------------------------------------------------------------------------------------*/
+*
+¶ …Ù 39857060c377e30126f5d39cdf9ceecd
+‘r
+=Interview Prep/Snowflake Scenarios/Snowpipe_Streaming_Lab.sql£q-- =====================================================================
+-- SNOWPIPE STREAMING (HIGH-PERFORMANCE ARCHITECTURE) - BEGINNER LAB SHEET
+-- Folder : Interview Prep / Snowflake Scenarios
+-- Goal   : Push ROWS from a Python program straight into a Snowflake table
+--          in seconds - no files, no stage, no S3, no SQS.
+--
+-- HOW IT WORKS (big picture)
+--   Python app (SDK) --append_row()--> CHANNEL --> PIPE "STREAM_EVENTS-STREAMING"
+--                                                   --> TABLE STREAM_EVENTS
+--   * CLIENT  = one connection from your app (StreamingIngestClient)
+--   * CHANNEL = an ordered lane of rows inside the client (like a Kafka partition)
+--   * OFFSET TOKEN = a number YOU attach to each row; Snowflake remembers the last
+--                    committed one per channel, so after a crash you resume from there
+--   * PIPE    = in the high-performance architecture, channels write through a pipe.
+--               The default pipe <TABLE>-STREAMING is created automatically on first use.
+--   * Auth    = key pair (private key in the app, public key on the Snowflake user)
+--
+-- COMPARE WITH THE OTHER SHEET (Snowpipe_S3_AutoIngest_Setup.sql)
+--   Snowpipe (auto-ingest) : FILES in S3 -> S3 event -> SQS -> COPY   (~30-60 s)
+--   Snowpipe Streaming     : ROWS from code -> channel -> table       (~seconds)
+--
+-- WHERE EACH STEP HAPPENS
+--   [SF]  = run in Snowflake (this worksheet)
+--   [PY]  = Python program, run in AWS CloudShell (or your own computer)
+--   [OS]  = shell command (openssl) in AWS CloudShell
+--
+--   WHY CLOUDSHELL: the SDK must reach https://<account>.snowflakecomputing.com.
+--   - The Cortex Code sandbox blocks that host (HTTP 403 "egress ... not allowed").
+--   - A Snowflake notebook needs an EXTERNAL ACCESS INTEGRATION, and trial accounts get
+--     "External access is not supported for trial accounts".
+--   - AWS CloudShell (free browser terminal, Python + openssl preinstalled) works.
+--
+-- MY ENVIRONMENT (actual values used in this lab)
+--   Account identifier  : FBIAJMH-QH29041   (URL https://FBIAJMH-QH29041.snowflakecomputing.com)
+--   Login user / role   : THAZHAISELVAN / ACCOUNTADMIN   (chosen for the lab - see note in S1)
+--   Database.schema     : SF_SCENARIO_BASED_LEARNING.SNOWPIPE   (same as the Snowpipe lab)
+--   Target table        : STREAM_EVENTS
+--   Pipe (auto-created) : "STREAM_EVENTS-STREAMING"
+--   Python SDK          : snowpipe-streaming 1.9.4 (pip install snowpipe-streaming)
+--   Private key         : ~/keys/rsa_key.p8 in AWS CloudShell  (NEVER commit to Git)
+--   Python program      : ~/stream_events.py in CloudShell (copy of stream_events.py next to this sheet,
+--                         with KEY_PATH/PROFILE_PATH set to /home/cloudshell-user/keys/...)
+--
+-- ORDER AND STATUS
+--   S0 [OS] Generate key pair (CloudShell) ............. [DONE]
+--   S1 [SF] Register public key on the user ............ [DONE]
+--   S2 [SF] Create target table ........................ [DONE]
+--   S3 [PY] Install SDK (CloudShell) ................... [DONE]
+--   S4 [PY] Stream 10 rows (first run) ................. [DONE]  10 rows, offsets 1-10, ~2 s
+--   S5 [SF] Verify rows, pipe, channel ................. [DONE]
+--   T1-T5   Experiments (resume, new channel, replay, latency, gaps) [DONE]  see results above T5
+--   T2 retry: second channel (--channel channel_2) ...... [DONE]  channel_2 offsets 1-5, own sequence
+--   LAB COMPLETE - run CLEANUP at the bottom when finished
+--   M  [SF] Monitoring + cost .......................... [TODO]
+-- =====================================================================
+
+
+-- =====================================================================
+-- S0 [OS] GENERATE A KEY PAIR                                   [DONE]
+-- =====================================================================
+--   (in AWS CloudShell)
+--   pip3 install --user snowpipe-streaming
+--   mkdir -p ~/keys && cd ~/keys
+--   openssl genrsa 2048 | openssl pkcs8 -topk8 -inform PEM -out keys/rsa_key.p8 -nocrypt
+--   openssl rsa -in keys/rsa_key.p8 -pubout -out keys/rsa_key.pub
+--   grep -v "^-" keys/rsa_key.pub | tr -d '\n'     # public key on one line, used in S1
+--
+--   rsa_key.p8  = PRIVATE key (secret, stays with the app)
+--   rsa_key.pub = PUBLIC key  (safe to share, goes on the Snowflake user)
+
+
+-- =====================================================================
+-- S1 [SF] REGISTER THE PUBLIC KEY ON THE USER                   [TODO]
+-- =====================================================================
+-- Note: For the lab we use your own user. In real projects use a dedicated
+--       SERVICE user + least-privilege role (INSERT on the table only), e.g.
+--       CREATE USER STREAMING_USER TYPE = SERVICE; CREATE ROLE STREAMING_ROLE; ...
+--       Adding a key does NOT change your password or Snowsight login.
+USE ROLE ACCOUNTADMIN;
+
+-- Paste the one-line public key printed in CloudShell (S0):
+ALTER USER THAZHAISELVAN SET RSA_PUBLIC_KEY='<public key from CloudShell>';
+
+-- Check: RSA_PUBLIC_KEY_FP should now show SHA256:xxxx and HAS_KEYPAIR = true
+DESC USER THAZHAISELVAN;
+
+
+-- =====================================================================
+-- S2 [SF] CREATE THE TARGET TABLE                               [TODO]
+-- =====================================================================
+-- No stage, no file format, no COPY. Only a table.
+CREATE TABLE IF NOT EXISTS SF_SCENARIO_BASED_LEARNING.SNOWPIPE.STREAM_EVENTS (
+  EVENT_ID      NUMBER,
+  DEVICE_ID     VARCHAR,
+  EVENT_TYPE    VARCHAR,
+  TEMPERATURE   NUMBER(5,2),
+  PAYLOAD       VARIANT,        -- JSON object from the app (send a dict, not a string)
+  EVENT_TS      TIMESTAMP_NTZ,  -- when the app created the row (UTC)
+  CHANNEL_NAME  VARCHAR,        -- which channel sent it (for gap checks)
+  STREAM_OFFSET NUMBER          -- offset token as a number (for gap/duplicate checks)
+);
+-- The pipe "STREAM_EVENTS-STREAMING" is created automatically the first time
+-- the SDK opens a channel. (Create your own pipe only for transformations/clustering.)
+
+
+-- =====================================================================
+-- S3 [PY] INSTALL THE SDK                                       [DONE]
+-- =====================================================================
+--   python3 -m venv ssenv
+--   ./ssenv/bin/pip install snowpipe-streaming
+
+
+-- =====================================================================
+-- S4 [PY] STREAM ROWS - FIRST RUN                               [TODO]
+-- =====================================================================
+--   (in AWS CloudShell)  python3 stream_events.py --rows 10
+--   RESULT: 10 rows on channel_1, offsets 1-10, PAYLOAD = OBJECT, all within ~2 seconds.
+--
+-- What the program does (stream_events.py):
+--   1. Builds a profile (account, user, url, private key, role)
+--   2. client  = StreamingIngestClient(db, schema, pipe="STREAM_EVENTS-STREAMING")
+--   3. channel = client.open_channel("channel_1")
+--   4. last    = channel.get_latest_committed_offset_token()   -> resume point
+--   5. channel.append_row({...}, offset_token="N") for each row
+--   6. channel.wait_for_commit(...)  -> waits until Snowflake confirms the rows
+--   7. channel.get_channel_status()  -> status code, row errors, last offset
+--   8. channel.close(); client.close()
+
+
+-- =====================================================================
+-- S5 [SF] VERIFY                                                [TODO]
+-- =====================================================================
+USE WAREHOUSE DEMO_WH;
+
+-- Rows arrived?
+SELECT * FROM SF_SCENARIO_BASED_LEARNING.SNOWPIPE.STREAM_EVENTS ORDER BY STREAM_OFFSET;
+
+-- PAYLOAD should be OBJECT (if VARCHAR, the app sent a JSON string instead of a dict)
+SELECT PAYLOAD, TYPEOF(PAYLOAD) FROM SF_SCENARIO_BASED_LEARNING.SNOWPIPE.STREAM_EVENTS LIMIT 3;
+
+-- The auto-created pipe
+SHOW PIPES IN SCHEMA SF_SCENARIO_BASED_LEARNING.SNOWPIPE;
+
+-- The auto-created pipe shows KIND = STREAMING, is_snowflake_managed = true and the definition
+--   COPY INTO STREAM_EVENTS FROM TABLE(DATA_SOURCE(TYPE => 'STREAMING')) MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE
+--   -> that is why the dict keys only need to match the column names.
+
+-- The channel and its last committed offset
+SHOW CHANNELS IN TABLE SF_SCENARIO_BASED_LEARNING.SNOWPIPE.STREAM_EVENTS;
+--   Observed: returned no rows after the run (the program closes the channel; with the
+--   high-performance architecture channels may belong to the pipe). Not confirmed which.
+--   The program's printed "last committed offset" is the reliable progress check.
+
+
+-- =====================================================================
+-- EXPERIMENTS (run each, then re-run the S5 queries)
+-- =====================================================================
+-- T1 RESUME AFTER RESTART (offset tokens)
+--    python3 stream_events.py --rows 5
+--    The program asks Snowflake for the last committed offset (10) and starts at 11.
+--    -> This is how a real app continues after a crash without losing or repeating rows.
+--
+-- T2 SECOND CHANNEL (parallel lanes)
+--    python3 stream_events.py --rows 5 --channel channel_2
+--    -> channel_2 has its own offsets (1..5). SHOW CHANNELS now lists 2 channels.
+--
+-- T3 REPLAY OLD OFFSETS (what if the app ignores the offset token?)
+--    python3 stream_events.py --rows 3 --start-offset 1
+--    -> Rows with offsets 1-3 are inserted AGAIN = duplicates.
+--       Snowflake stores the offset token; it is the APP's job to read it and resume.
+--       (Compare: file Snowpipe skips by file name; Streaming relies on the app + offsets.)
+--    Find the duplicates:
+SELECT CHANNEL_NAME, STREAM_OFFSET, COUNT(*) AS COPIES
+FROM SF_SCENARIO_BASED_LEARNING.SNOWPIPE.STREAM_EVENTS
+GROUP BY 1, 2 HAVING COUNT(*) > 1 ORDER BY 1, 2;
+--
+-- T4 LATENCY (seconds, not minutes)
+--    python3 stream_events.py --rows 20 --delay 0.5
+--    While it runs, re-run this query a few times and watch the count grow:
+SELECT COUNT(*) AS ROWS_NOW, MAX(EVENT_TS) AS LATEST_EVENT_UTC
+FROM SF_SCENARIO_BASED_LEARNING.SNOWPIPE.STREAM_EVENTS;
+--
+-- WHAT ACTUALLY HAPPENED IN MY RUN (2026-11-22, 41 rows, all channel_1)
+--   Run 1 first run : offsets 1-10   OK
+--   Run 2 T1 resume : offsets 11-15  OK (resumed after last committed offset)
+--   Run 3 T2        : channel_1 16-20 instead of channel_2 1-5 -> --channel option not used
+--   Run 4 T3 replay : only offset 1 saved (3 sent). BUG in the first program version:
+--                     it waited for committed >= 3, which was already true (20), and closed
+--                     the channel before rows 2-3 were committed. Fixed: wait for the exact
+--                     last offset, then wait_for_flush() before close().
+--   Run 5 T4        : resumed at 2 (not 21) and re-loaded 2-20 -> 20 duplicate offsets.
+--   T2 retry        : channel_2 offsets 1-5, no duplicates, channel_1 untouched (41 rows)
+--                     -> each channel keeps its own independent offset sequence.
+--   LESSON: the committed offset token is simply the LAST value the app sent, not the
+--           highest. Replaying old offsets moves it backwards and every later resume
+--           repeats data. Never reuse offsets; dedupe downstream (QUALIFY ROW_NUMBER()).
+--
+-- T5 GAP CHECK (missing offsets in a channel)
+SELECT CHANNEL_NAME, STREAM_OFFSET,
+       LAG(STREAM_OFFSET) OVER (PARTITION BY CHANNEL_NAME ORDER BY STREAM_OFFSET) AS PREV_OFFSET
+FROM SF_SCENARIO_BASED_LEARNING.SNOWPIPE.STREAM_EVENTS
+QUALIFY STREAM_OFFSET > PREV_OFFSET + 1;
+--    (No rows = no gaps.)
+
+
+-- =====================================================================
+-- M  [SF] MONITORING AND COST                                   [TODO]
+-- =====================================================================
+-- Rows per minute
+SELECT DATE_TRUNC('minute', EVENT_TS) AS MINUTE_UTC, COUNT(*) AS ROWS_PER_MIN
+FROM SF_SCENARIO_BASED_LEARNING.SNOWPIPE.STREAM_EVENTS
+GROUP BY 1 ORDER BY 1 DESC;
+
+-- Channel events (ACCOUNT_USAGE has latency of up to a few hours)
+SELECT CHANNEL_NAME, EVENT_TYPE, EVENT_TIMESTAMP, ERROR_MESSAGE
+FROM SNOWFLAKE.ACCOUNT_USAGE.SNOWPIPE_STREAMING_CHANNEL_HISTORY
+WHERE PIPE_NAME ILIKE '%STREAM_EVENTS%'
+ORDER BY EVENT_TIMESTAMP DESC;
+
+-- Credits used by Snowpipe Streaming (also delayed)
+SELECT DATE_TRUNC('day', START_TIME) AS DAY, SUM(CREDITS_USED) AS CREDITS
+FROM SNOWFLAKE.ACCOUNT_USAGE.METERING_HISTORY
+WHERE SERVICE_TYPE = 'SNOWPIPE_STREAMING'
+GROUP BY 1 ORDER BY 1 DESC;
+
+
+-- =====================================================================
+-- INTERVIEW QUICK NOTES
+-- =====================================================================
+--  * Snowpipe Streaming = row-level ingestion through an SDK/REST/Kafka connector.
+--    No files or stages. Latency is a few seconds.
+--  * High-performance architecture: channels write through a PIPE object
+--    (default pipe <TABLE>-STREAMING is auto-created). Classic streaming wrote
+--    directly to tables and is being deprecated.
+--  * Client -> channels -> pipe -> table. A channel is an ordered lane; ordering is
+--    guaranteed only WITHIN a channel. Use several channels for parallelism.
+--  * Offset token = app-defined position per channel. After a restart the app calls
+--    get_latest_committed_offset_token() and resumes -> exactly-once if the app does
+--    this correctly; replaying old offsets creates duplicates.
+--  * Auth = key pair (JWT). Use a SERVICE user with a least-privilege role in production.
+--  * Send VARIANT data as native dicts/lists, not JSON strings.
+--  * Cost: serverless; billed for the ingested data/compute (see METERING_HISTORY),
+--    usually cheaper than file Snowpipe for many small, continuous events.
+--  * When to pick which:
+--      files already land in a bucket          -> Snowpipe (auto-ingest)
+--      events from apps, IoT, Kafka, CDC       -> Snowpipe Streaming
+--      one-time / scheduled bulk loads         -> COPY INTO on a warehouse
+--  * Downstream: STREAM_EVENTS -> Dynamic Table / Stream + Task for curated data.
+
+
+-- =====================================================================
+-- CLEANUP
+-- =====================================================================
+-- ALTER USER THAZHAISELVAN UNSET RSA_PUBLIC_KEY;       -- remove the lab key
+-- DROP PIPE IF EXISTS SF_SCENARIO_BASED_LEARNING.SNOWPIPE."STREAM_EVENTS-STREAMING";
+-- DROP TABLE IF EXISTS SF_SCENARIO_BASED_LEARNING.SNOWPIPE.STREAM_EVENTS;
+-- [OS] rm -rf ~/keys ~/stream_events.py   (in CloudShell) -- delete the private key
+*
+¶ …Ù f8c4c82364127de68857e34132fa8518
+È"
+?Interview Prep/Snowflake Scenarios/github_integration_setup.sqlØ!-- =====================================================================
+-- GitHub -> Snowflake Integration Setup
+-- Repo : https://github.com/thazhaiselvan-git/Snowflake_Trail_Acc_Sync
+-- Run each statement one at a time, top to bottom.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- STEP 1: Role, database and schema
+-- ---------------------------------------------------------------------
+USE ROLE ACCOUNTADMIN;
+
+CREATE DATABASE IF NOT EXISTS GIT_DB;
+
+CREATE SCHEMA IF NOT EXISTS GIT_DB.INTEGRATIONS;
+
+USE SCHEMA GIT_DB.INTEGRATIONS;
+
+-- ---------------------------------------------------------------------
+-- STEP 2: Secret holding your GitHub Personal Access Token (PAT)
+--   * Needed if the repo is PRIVATE, or if you want to push from Snowflake.
+--   * Create the PAT in GitHub: Settings > Developer settings >
+--     Personal access tokens > Fine-grained tokens
+--     (Repository access: Snowflake_Trail_Acc_Sync, Contents: Read and write)
+--   * Replace <YOUR_GITHUB_PAT> below. Do NOT commit this file with the token in it.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE SECRET GIT_DB.INTEGRATIONS.GITHUB_SECRET
+  TYPE = PASSWORD
+  USERNAME = 'thazhaiselvan-git'
+  PASSWORD = '<>';
+
+-- ---------------------------------------------------------------------
+-- STEP 3: API integration (allows Snowflake to talk to your GitHub account)
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE API INTEGRATION GITHUB_API_INTEGRATION
+  API_PROVIDER = GIT_HTTPS_API
+  API_ALLOWED_PREFIXES = ('https://github.com/thazhaiselvan-git')
+  ALLOWED_AUTHENTICATION_SECRETS = (GIT_DB.INTEGRATIONS.GITHUB_SECRET)
+  ENABLED = TRUE;
+
+-- ---------------------------------------------------------------------
+-- STEP 4: Git repository object (a clone of your repo inside Snowflake)
+--   If the repo is PUBLIC and you skipped Step 2, remove the GIT_CREDENTIALS line.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE GIT REPOSITORY GIT_DB.INTEGRATIONS.SNOWFLAKE_TRAIL_ACC_SYNC
+  API_INTEGRATION = GITHUB_API_INTEGRATION
+  GIT_CREDENTIALS = GIT_DB.INTEGRATIONS.GITHUB_SECRET
+  ORIGIN = 'https://github.com/thazhaiselvan-git/Snowflake_Trail_Acc_Sync.git';
+
+-- ---------------------------------------------------------------------
+-- STEP 5: Verify
+-- ---------------------------------------------------------------------
+-- Pull latest changes from GitHub
+ALTER GIT REPOSITORY GIT_DB.INTEGRATIONS.SNOWFLAKE_TRAIL_ACC_SYNC FETCH;
+
+-- List branches and tags
+SHOW GIT BRANCHES IN GIT REPOSITORY GIT_DB.INTEGRATIONS.SNOWFLAKE_TRAIL_ACC_SYNC;
+SHOW GIT TAGS IN GIT REPOSITORY GIT_DB.INTEGRATIONS.SNOWFLAKE_TRAIL_ACC_SYNC;
+
+-- List files on the main branch (change 'main' if your default branch differs)
+LS @GIT_DB.INTEGRATIONS.SNOWFLAKE_TRAIL_ACC_SYNC/branches/main;
+
+-- ---------------------------------------------------------------------
+-- STEP 6 (optional): Use files from the repo
+-- ---------------------------------------------------------------------
+-- Run a SQL file stored in the repo (adjust the path):
+-- EXECUTE IMMEDIATE FROM @GIT_DB.INTEGRATIONS.SNOWFLAKE_TRAIL_ACC_SYNC/branches/main/path/to/script.sql;
+
+-- ---------------------------------------------------------------------
+-- STEP 7 (optional): Let other roles use the repo
+-- ---------------------------------------------------------------------
+-- GRANT USAGE ON DATABASE GIT_DB TO ROLE SYSADMIN;
+-- GRANT USAGE ON SCHEMA GIT_DB.INTEGRATIONS TO ROLE SYSADMIN;
+-- GRANT USAGE ON INTEGRATION GITHUB_API_INTEGRATION TO ROLE SYSADMIN;
+-- GRANT READ ON SECRET GIT_DB.INTEGRATIONS.GITHUB_SECRET TO ROLE SYSADMIN;
+-- GRANT READ ON GIT REPOSITORY GIT_DB.INTEGRATIONS.SNOWFLAKE_TRAIL_ACC_SYNC TO ROLE SYSADMIN;
+
+-- ---------------------------------------------------------------------
+-- CLEANUP (only if you want to remove everything)
+-- ---------------------------------------------------------------------
+-- DROP GIT REPOSITORY IF EXISTS GIT_DB.INTEGRATIONS.SNOWFLAKE_TRAIL_ACC_SYNC;
+-- DROP API INTEGRATION IF EXISTS GITHUB_API_INTEGRATION;
+-- DROP SECRET IF EXISTS GIT_DB.INTEGRATIONS.GITHUB_SECRET;
+-- DROP DATABASE IF EXISTS GIT_DB;
+*
+¶ …Ù ff9e17fb436a6d69c85a36307ce3878e
+æ
+Interview Prep/Imp Links.sql™  https://www.snowflake.com/en/developers/guides/ask-questions-to-your-own-documents-with-snowflake-cortex-search/#0
+
+  https://github.com/Snowflake-Labs*
+Èí¿Ø 7351d851ec072dbd5cd7ff0511f52169
+×
+Imp Links.sql™  https://www.snowflake.com/en/developers/guides/ask-questions-to-your-own-documents-with-snowflake-cortex-search/#0
+
+  https://github.com/Snowflake-Labs*
+éå”Ø b7b4766bdf84ce4af03028e763f2edd8
+¥v
+"Interview Prep/SQL/DE Patterns.sqlÒu-- =====================================================
+-- DATA ENGINEER SQL PATTERNS (Snowflake)
+-- Run SETUP once, then each scenario independently
+-- =====================================================
+USE SCHEMA SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA;
+
+-- =====================================================
+-- SETUP
+-- =====================================================
+CREATE OR REPLACE TABLE emp (
+  emp_id NUMBER, name VARCHAR, dept VARCHAR, salary NUMBER(12,2), manager_id NUMBER
+);
+INSERT INTO emp VALUES
+  (1,'Asha' ,'Exec' ,300000,NULL),
+  (2,'Ravi' ,'Eng'  ,180000,1),
+  (3,'Meena','Eng'  ,200000,2),   -- earns more than manager Ravi
+  (4,'Karan','Eng'  ,150000,2),
+  (5,'Divya','Eng'  ,150000,2),   -- tie with Karan
+  (6,'Arun' ,'Sales',120000,1),
+  (7,'Priya','Sales',130000,6),   -- earns more than manager Arun
+  (8,'Vikas','Sales',100000,6);
+
+CREATE OR REPLACE TABLE emp_dup (emp_id NUMBER, name VARCHAR, dept VARCHAR);
+INSERT INTO emp_dup VALUES
+  (1,'Asha','Exec'),(2,'Ravi','Eng'),(2,'Ravi','Eng'),
+  (3,'Meena','Eng'),(3,'Meena','Eng'),(3,'Meena','Eng');
+
+CREATE OR REPLACE TABLE logins (user_id NUMBER, login_date DATE);
+INSERT INTO logins VALUES
+  (1,'2026-10-01'),(1,'2026-10-02'),(1,'2026-10-03'),   -- streak of 3
+  (1,'2026-10-05'),(1,'2026-10-06'),                    -- streak of 2
+  (2,'2026-10-01'),(2,'2026-10-03'),(2,'2026-10-04');
+
+CREATE OR REPLACE TABLE products (product_id NUMBER, product VARCHAR, category VARCHAR);
+INSERT INTO products VALUES
+  (10,'Laptop','Electronics'),(11,'Phone','Electronics'),(12,'Tablet','Electronics'),
+  (13,'Watch','Electronics'),(20,'Shirt','Fashion'),(21,'Shoes','Fashion'),
+  (22,'Cap','Fashion');                                 -- Cap never sold
+
+CREATE OR REPLACE TABLE customers (customer_id NUMBER, cust_name VARCHAR);
+INSERT INTO customers VALUES (100,'Anil'),(101,'Bala'),(102,'Chitra'),(103,'Deepa'); -- Deepa no orders
+
+CREATE OR REPLACE TABLE orders (
+  order_id NUMBER, customer_id NUMBER, product_id NUMBER, order_date DATE, amount NUMBER(10,2)
+);
+INSERT INTO orders VALUES
+  (1,100,10,'2026-01-05',1000),(2,101,11,'2026-01-20', 800),(3,102,20,'2026-01-25', 50),
+  (4,100,11,'2026-02-03', 800),(5,101,12,'2026-02-14', 500),(6,102,21,'2026-02-18',120),
+  (7,100,13,'2026-03-01', 300),(8,101,10,'2026-03-09',1000),(9,102,20,'2026-03-15', 50),
+  (10,100,10,'2026-03-20',1000),(11,101,21,'2026-03-28',120);   -- no orders 03-02..03-08 (gap demo)
+
+CREATE OR REPLACE TABLE events (user_id NUMBER, event_ts TIMESTAMP_NTZ);
+INSERT INTO events VALUES
+  (1,'2026-10-01 09:00'),(1,'2026-10-01 09:10'),(1,'2026-10-01 09:25'),  -- session 1
+  (1,'2026-10-01 11:00'),(1,'2026-10-01 11:05'),                         -- session 2 (>30 min gap)
+  (2,'2026-10-01 10:00'),(2,'2026-10-01 10:45');                         -- 2 sessions
+
+CREATE OR REPLACE TABLE customer_history (
+  customer_id NUMBER, city VARCHAR, updated_at TIMESTAMP_NTZ
+);
+INSERT INTO customer_history VALUES
+  (100,'Chennai'  ,'2026-01-01'),(100,'Bangalore','2026-06-01'),
+  (101,'Mumbai'   ,'2026-02-01'),
+  (102,'Delhi'    ,'2026-01-15'),(102,'Pune','2026-03-10'),(102,'Hyderabad','2026-09-01');
+
+CREATE OR REPLACE TABLE raw_json (payload VARIANT);
+INSERT INTO raw_json
+  SELECT PARSE_JSON('{"order_id":1,"customer":{"id":100,"name":"Anil"},
+                      "items":[{"sku":"A1","qty":2,"price":10.5},{"sku":"B2","qty":1,"price":99}]}')
+  UNION ALL
+  SELECT PARSE_JSON('{"order_id":2,"customer":{"id":101,"name":"Bala"},
+                      "items":[{"sku":"C3","qty":5,"price":4}]}');
+
+-- SCD target and incoming source
+CREATE OR REPLACE TABLE dim_customer (
+  customer_id NUMBER, city VARCHAR,
+  valid_from TIMESTAMP_NTZ, valid_to TIMESTAMP_NTZ, is_current BOOLEAN
+);
+INSERT INTO dim_customer VALUES
+  (100,'Chennai','2026-01-01',NULL,TRUE),
+  (101,'Mumbai' ,'2026-02-01',NULL,TRUE);
+
+CREATE OR REPLACE TABLE stg_customer (customer_id NUMBER, city VARCHAR);
+INSERT INTO stg_customer VALUES
+  (100,'Bangalore'),   -- changed  -> expire old, insert new
+  (101,'Mumbai'),      -- same     -> no-op
+  (102,'Pune');        -- new      -> insert
+
+-- =====================================================
+-- 1. NTH HIGHEST SALARY (overall and per department)
+-- DENSE_RANK so ties don't skip a rank
+-- =====================================================
+-- 2nd highest overall
+SELECT name, salary
+FROM emp
+QUALIFY DENSE_RANK() OVER (ORDER BY salary DESC) = 2;
+
+-- 2nd highest per department
+SELECT dept, name, salary
+FROM emp
+QUALIFY DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) = 2;
+
+SELECT dept, name, salary, DENSE_RANK()  OVER (PARTITION BY dept ORDER BY salary DESC) as DENSE_RANK
+FROM emp;
+
+-- Without window functions (classic interview version)
+SELECT MAX(salary) AS second_highest
+FROM emp
+WHERE salary < (SELECT MAX(salary) FROM emp);
+
+-- =====================================================
+-- 2. DUPLICATES: find, then delete keeping one
+-- =====================================================
+-- Find duplicate keys
+SELECT * FROM  emp_dup;
+
+SELECT emp_id, name, COUNT(*) AS cnt
+FROM emp_dup
+GROUP BY emp_id, name
+HAVING COUNT(*) > 1;
+
+-- Show the extra copies (rn > 1)
+SELECT *
+FROM emp_dup
+QUALIFY ROW_NUMBER() OVER (PARTITION BY emp_id, name, dept ORDER BY emp_id) > 1;
+
+-- Deduplicate: Snowflake has no ROWID, so rebuild the table
+-- INSERT OVERWRITE keeps grants/structure of the table
+INSERT OVERWRITE INTO emp_dup
+SELECT DISTINCT * FROM emp_dup;
+
+SELECT * FROM emp_dup ORDER BY emp_id;
+
+-- =====================================================
+-- 3. GAPS AND ISLANDS: consecutive login streaks
+-- Trick: date - row_number is constant within a streak
+-- =====================================================
+SELECT MIN(login_date) AS streak_start, MAX(login_date) AS streak_end, COUNT(*) AS streak_days FROM logins GROUP BY user_id;
+
+WITH g AS (
+  SELECT user_id, login_date,
+    DATEADD(day, -ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date), login_date) AS grp
+  FROM logins
+)
+SELECT user_id,
+       MIN(login_date) AS streak_start,
+       MAX(login_date) AS streak_end,
+       COUNT(*)        AS streak_days
+FROM g
+GROUP BY user_id, grp
+ORDER BY user_id, streak_start;
+
+-- Missing dates (gaps) per user
+SELECT user_id,
+       DATEADD(day, 1, login_date)                 AS gap_start,
+       DATEADD(day, -1, next_date)                 AS gap_end
+FROM (
+  SELECT user_id, login_date,
+         LEAD(login_date) OVER (PARTITION BY user_id ORDER BY login_date) AS next_date
+  FROM logins
+)
+WHERE DATEDIFF(day, login_date, next_date) > 1;
+
+-- =====================================================
+-- 4. TOP N PER GROUP: top 2 products by revenue per category
+-- =====================================================
+SELECT p.category, p.product, SUM(o.amount) AS revenue
+FROM orders o
+JOIN products p ON p.product_id = o.product_id
+GROUP BY p.category, p.product
+QUALIFY ROW_NUMBER() OVER (PARTITION BY p.category ORDER BY revenue DESC) <= 2
+ORDER BY p.category, revenue DESC;
+
+-- =====================================================
+-- 5. SELF JOIN: employees earning more than their manager
+-- =====================================================
+SELECT e.name AS employee, e.salary,
+       m.name AS manager,  m.salary AS manager_salary
+FROM emp e
+JOIN emp m ON e.manager_id = m.emp_id
+WHERE e.salary > m.salary;
+
+-- =====================================================
+-- 6. MONTH-ON-MONTH GROWTH %
+-- For YoY use LAG(revenue, 12) on a full monthly series
+-- =====================================================
+
+SELECT * FROM orders;
+WITH m AS (
+  SELECT DATE_TRUNC('month', order_date) AS month, SUM(amount) AS revenue
+  FROM orders
+  GROUP BY 1
+)
+SELECT month, revenue,
+  LAG(revenue) OVER (ORDER BY month)                                          AS prev_month,
+  ROUND(DIV0NULL(revenue - prev_month, prev_month) * 100, 2)                  AS mom_pct
+FROM m
+ORDER BY month;
+
+-- =====================================================
+-- 7. SESSIONIZATION: new session if gap > 30 minutes
+-- Step 1 flag a new session, Step 2 running SUM of flags
+-- =====================================================
+SELECT *   FROM events;
+
+WITH f AS (
+  SELECT user_id, event_ts,
+    IFF(DATEDIFF(minute,
+                 LAG(event_ts) OVER (PARTITION BY user_id ORDER BY event_ts),
+                 event_ts) <= 30, 0, 1) AS new_session   -- first event: NULL -> 1
+  FROM events
+)
+SELECT user_id, event_ts,
+  SUM(new_session) OVER (PARTITION BY user_id ORDER BY event_ts
+                         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS session_id
+FROM f
+ORDER BY user_id, event_ts;
+
+-- =====================================================
+-- 8. PIVOT / UNPIVOT
+-- =====================================================
+-- Native PIVOT: revenue per category by month
+SELECT *
+FROM (
+  SELECT p.category, TO_CHAR(o.order_date,'YYYY-MM') AS mon, o.amount
+  FROM orders o JOIN products p ON p.product_id = o.product_id
+)
+PIVOT (SUM(amount) FOR mon IN ('2026-01','2026-02','2026-03'))
+  AS pv (category, jan, feb, mar);
+
+-- Same with conditional aggregation (works in any database)
+SELECT p.category,
+  SUM(IFF(MONTH(o.order_date) = 1, o.amount, 0)) AS jan,
+  SUM(IFF(MONTH(o.order_date) = 2, o.amount, 0)) AS feb,
+  SUM(IFF(MONTH(o.order_date) = 3, o.amount, 0)) AS mar
+FROM orders o JOIN products p ON p.product_id = o.product_id
+GROUP BY p.category;
+
+-- UNPIVOT: columns back to rows
+WITH wide AS (
+  SELECT 'Electronics' AS category, 1000 AS jan, 1300 AS feb, 2300 AS mar
+)
+SELECT category, mon, revenue
+FROM wide
+UNPIVOT (revenue FOR mon IN (jan, feb, mar));
+
+-- =====================================================
+-- 9. ANTI-JOIN: customers with no orders, products never sold
+-- =====================================================
+SELECT c.*
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.customer_id
+WHERE o.order_id IS NULL;
+
+SELECT p.*
+FROM products p
+WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.product_id = p.product_id);
+-- Avoid NOT IN when the subquery can return NULL: it returns no rows
+
+-- =====================================================
+-- 10. LATEST RECORD PER KEY
+-- =====================================================
+SELECT *
+FROM customer_history
+QUALIFY ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY updated_at DESC) = 1;
+
+-- Snowflake shortcut for one column
+SELECT customer_id, MAX_BY(city, updated_at) AS current_city
+FROM customer_history
+GROUP BY customer_id;
+
+-- =====================================================
+-- 11. % CONTRIBUTION and CUMULATIVE %
+-- =====================================================
+WITH c AS (
+  SELECT customer_id, SUM(amount) AS revenue
+  FROM orders GROUP BY customer_id
+)
+SELECT customer_id, revenue,
+  ROUND(RATIO_TO_REPORT(revenue) OVER () * 100, 2)                     AS pct_of_total,
+  ROUND(revenue / SUM(revenue) OVER () * 100, 2)                       AS pct_manual,
+  ROUND(SUM(revenue) OVER (ORDER BY revenue DESC
+          ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
+        / SUM(revenue) OVER () * 100, 2)                               AS cumulative_pct
+FROM c
+ORDER BY revenue DESC;
+
+-- =====================================================
+-- 12. DATE SPINE: show every date, 0 when no sales
+-- ROW_NUMBER over SEQ4 guarantees no gaps in the sequence
+-- =====================================================
+WITH spine AS (
+  SELECT DATEADD(day, ROW_NUMBER() OVER (ORDER BY SEQ4()) - 1, '2026-03-01'::DATE) AS dt
+  FROM TABLE(GENERATOR(ROWCOUNT => 31))
+)
+SELECT s.dt, COALESCE(SUM(o.amount), 0) AS daily_sales
+FROM spine s
+LEFT JOIN orders o ON o.order_date = s.dt
+GROUP BY s.dt
+ORDER BY s.dt;
+
+-- =====================================================
+-- 13. MEDIAN / PERCENTILE per department
+-- =====================================================
+SELECT dept,
+  MEDIAN(salary)                                           AS median_salary,
+  PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY salary)      AS p50_interpolated,
+  PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY salary)      AS p50_actual_value,
+  PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY salary)      AS p90
+FROM emp
+GROUP BY dept;
+
+-- =====================================================
+-- 14. RECURSIVE CTE
+-- =====================================================
+-- Org hierarchy with level and path
+WITH RECURSIVE org AS (
+  SELECT emp_id, name, manager_id, 1 AS lvl, name::VARCHAR AS path
+  FROM emp
+  WHERE manager_id IS NULL
+  UNION ALL
+  SELECT e.emp_id, e.name, e.manager_id, o.lvl + 1, o.path || ' > ' || e.name
+  FROM emp e
+  JOIN org o ON e.manager_id = o.emp_id
+)
+SELECT * FROM org ORDER BY path;
+
+-- Number series 1..10
+WITH RECURSIVE n AS (
+  SELECT 1 AS num
+  UNION ALL
+  SELECT num + 1 FROM n WHERE num < 10
+)
+SELECT num FROM n;
+
+-- Snowflake also has CONNECT BY for hierarchies
+SELECT emp_id, name, LEVEL AS lvl, SYS_CONNECT_BY_PATH(name, ' > ') AS path
+FROM emp
+START WITH manager_id IS NULL
+CONNECT BY PRIOR emp_id = manager_id;
+
+-- =====================================================
+-- 15. SEMI-STRUCTURED: parse JSON and flatten arrays
+-- =====================================================
+SELECT
+  payload:order_id::NUMBER          AS order_id,
+  payload:customer.id::NUMBER       AS customer_id,
+  payload:customer.name::VARCHAR    AS customer_name,
+  i.index                           AS item_pos,
+  i.value:sku::VARCHAR              AS sku,
+  i.value:qty::NUMBER               AS qty,
+  i.value:price::NUMBER(10,2)       AS price,
+  qty * price                       AS line_total
+FROM raw_json,
+LATERAL FLATTEN(INPUT => payload:items) i
+ORDER BY order_id, item_pos;
+
+-- =====================================================
+-- 16. MERGE: SCD Type 1 upsert and SCD Type 2 load
+-- =====================================================
+-- SCD1 (overwrite): run on a copy so the SCD2 demo still works
+CREATE OR REPLACE TEMPORARY TABLE dim_customer_scd1 AS
+SELECT customer_id, city FROM dim_customer;
+
+MERGE INTO dim_customer_scd1 t
+USING stg_customer s
+  ON t.customer_id = s.customer_id
+WHEN MATCHED AND t.city <> s.city THEN UPDATE SET t.city = s.city
+WHEN NOT MATCHED THEN INSERT (customer_id, city) VALUES (s.customer_id, s.city);
+
+SELECT * FROM dim_customer_scd1 ORDER BY customer_id;
+
+-- SCD2 (keep history) in one MERGE:
+-- changed rows appear twice in the source: once to expire (join key),
+-- once with NULL join key so they fall into NOT MATCHED -> insert new version
+MERGE INTO dim_customer t
+USING (
+  SELECT s.customer_id AS join_key, s.* FROM stg_customer s
+  UNION ALL
+  SELECT NULL, s.*
+  FROM stg_customer s
+  JOIN dim_customer d
+    ON d.customer_id = s.customer_id AND d.is_current AND d.city <> s.city
+) src
+  ON t.customer_id = src.join_key AND t.is_current
+WHEN MATCHED AND t.city <> src.city THEN
+  UPDATE SET t.valid_to = CURRENT_TIMESTAMP()::TIMESTAMP_NTZ, t.is_current = FALSE
+WHEN NOT MATCHED THEN
+  INSERT (customer_id, city, valid_from, valid_to, is_current)
+  VALUES (src.customer_id, src.city, CURRENT_TIMESTAMP()::TIMESTAMP_NTZ, NULL, TRUE);
+
+SELECT * FROM dim_customer ORDER BY customer_id, valid_from;
+*
+Â¦Ø 94b33b69d38184aa87ac388fbd7070cf
+‘z
+!Interview Prep/SQL/SQl Prep 2.sql¿y-- SQL INTERVIEW PRACTICE: SNOWFLAKE
+-- Run this script from top to bottom in a Snowflake worksheet.
+-- Select a database and schema before running it.
+-- All tables are TRANSIENT and will be removed when your session ends.
+
+-- ============================================================
+-- PART 1: DDL â€” CREATE SAMPLE TABLES
+-- ============================================================
+USE SCHEMA SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA;
+CREATE TRANSIENT TABLE departments (
+    department_id   NUMBER,
+    department_name VARCHAR
+);
+
+CREATE TRANSIENT TABLE employees (
+    employee_id   NUMBER,
+    employee_name VARCHAR,
+    department_id NUMBER,
+    manager_id    NUMBER,
+    salary        NUMBER(10, 2),
+    hire_date     DATE
+);
+
+CREATE TRANSIENT TABLE customers_Bkp (
+    customer_id   NUMBER,
+    customer_name VARCHAR
+);
+
+CREATE TRANSIENT TABLE orders_Bkp (
+    order_id    NUMBER,
+    customer_id NUMBER,
+    order_date  DATE,
+    amount      NUMBER(10, 2),
+    status      VARCHAR
+);
+
+CREATE TRANSIENT TABLE signups (
+    signup_id NUMBER,
+    email     VARCHAR,
+    created_at TIMESTAMP_NTZ
+);
+
+-- ============================================================
+-- PART 2: DML â€” INSERT SAMPLE DATA
+-- ============================================================
+
+INSERT INTO departments (department_id, department_name) VALUES
+    (10, 'Engineering'),
+    (20, 'Sales'),
+    (30, 'Marketing'),
+    (40, 'Research');
+
+INSERT INTO employees
+    (employee_id, employee_name, department_id, manager_id, salary, hire_date)
+VALUES
+    (101, 'Alice', 10, NULL, 120000.00, '2018-03-15'),
+    (102, 'Bob',   10, 101,  90000.00, '2020-06-01'),
+    (103, 'Cara',  10, 101,  90000.00, '2021-01-20'),
+    (104, 'Dan',   10, 102,  70000.00, '2022-09-10'),
+    (201, 'Eva',   20, NULL, 110000.00, '2017-11-05'),
+    (202, 'Finn',  20, 201,  80000.00, '2020-02-14'),
+    (203, 'Gia',   20, 201,  75000.00, '2023-04-03'),
+    (301, 'Hugo',  30, NULL,  95000.00, '2019-08-22'),
+    (302, 'Ivy',   30, 301,  65000.00, '2022-12-01');
+
+INSERT INTO customers_Bkp (customer_id, customer_name) VALUES
+    (1, 'Acme Corp'),
+    (2, 'Blue Sky Ltd'),
+    (3, 'Cedar Works'),
+    (4, 'Delta Services'),
+    (5, 'Evergreen Inc'),
+    (6, 'Foxglove Group');
+
+INSERT INTO orders_Bkp (order_id, customer_id, order_date, amount, status) VALUES
+    (1001, 1, '2025-01-10', 100.00, 'completed'),
+    (1002, 1, '2025-01-20', 150.00, 'completed'),
+    (1003, 1, '2025-02-05', 200.00, 'completed'),
+    (1004, 2, '2025-01-12',  80.00, 'completed'),
+    (1005, 2, '2025-02-14', 120.00, 'pending'),
+    (1006, 3, '2025-02-15', 300.00, 'completed'),
+    (1007, 3, '2025-03-01',  50.00, 'cancelled'),
+    (1008, 4, '2025-03-03', 400.00, 'completed'),
+    (1009, 6, '2025-03-10', 250.00, 'pending');
+
+INSERT INTO signups (signup_id, email, created_at) VALUES
+    (1, 'alex@example.com', '2025-01-01 09:00:00'),
+    (2, 'blair@example.com', '2025-01-03 10:30:00'),
+    (3, 'alex@example.com', '2025-02-10 14:15:00'),
+    (4, 'casey@example.com', '2025-02-12 08:45:00'),
+    (5, 'blair@example.com', '2025-03-01 12:00:00');
+
+-- ============================================================
+-- PART 3: INTERVIEW SCENARIOS
+-- Each section includes a question, runnable answer, and explanation.
+-- ============================================================
+
+
+-- ------------------------------------------------------------
+-- SCENARIO 1: Employees earning above their department average
+-- ------------------------------------------------------------
+-- Question:
+-- Find employees whose salary is greater than the average salary
+-- in their own department.
+
+ SELECT DEPARTMENT_ID,AVG(salary)
+FROM employees
+GROUP BY DEPARTMENT_ID;
+
+ SELECT *
+FROM employees;
+
+SELECT
+    e.employee_id,
+    e.employee_name,
+    e.department_id,
+    e.salary
+FROM employees AS e
+WHERE e.salary > (
+    SELECT AVG(e2.salary)
+    FROM employees AS e2
+    WHERE e2.department_id = e.department_id
+)
+ORDER BY e.department_id, e.salary DESC;
+
+-- Explanation:
+-- The subquery calculates an average for the department of each outer
+-- employee row. It is a correlated subquery because it refers to e.department_id.
+
+
+-- ------------------------------------------------------------
+-- SCENARIO 2: Top 3 salary ranks in each department, including ties
+-- ------------------------------------------------------------
+-- Question:
+-- Return employees whose salary rank is in the top three for their department.
+-- Employees tied on salary share a rank.
+
+WITH ranked_employees AS (
+    SELECT
+        employee_id,
+        employee_name,
+        department_id,
+        salary,
+        DENSE_RANK() OVER (
+            PARTITION BY department_id
+            ORDER BY salary DESC
+        ) AS salary_rank
+    FROM employees
+)
+SELECT
+    employee_id,
+    employee_name,
+    department_id,
+    salary,
+    salary_rank
+FROM ranked_employees
+WHERE salary_rank <= 3
+ORDER BY department_id, salary DESC, employee_id;
+
+-- Explanation:
+-- DENSE_RANK gives equal salaries the same rank and does not leave gaps.
+-- This can return more than three employees in a department if salaries tie.
+-- Use ROW_NUMBER instead if the requirement is exactly three rows per department.
+
+
+-- ------------------------------------------------------------
+-- SCENARIO 3: customers_Bkp who have never placed an order
+-- ------------------------------------------------------------
+-- Question:
+-- Find customers_Bkp with no matching row in the orders_Bkp table.
+
+SELECT
+    c.customer_id,
+    c.customer_name
+FROM customers_Bkp AS c
+LEFT JOIN orders_Bkp AS o
+    ON o.customer_id = c.customer_id
+WHERE o.order_id IS NULL
+ORDER BY c.customer_id;
+
+-- Explanation:
+-- LEFT JOIN retains every customer. For customers_Bkp without an order,
+-- o.order_id is NULL, so the WHERE clause keeps only those customers_Bkp.
+
+
+-- ------------------------------------------------------------
+-- SCENARIO 4: Monthly revenue from completed orders_Bkp
+-- ------------------------------------------------------------
+-- Question:
+-- Calculate completed-order revenue by month.
+
+SELECT
+    DATE_TRUNC('MONTH', order_date)::DATE AS order_month,
+    SUM(amount) AS monthly_revenue
+FROM orders_Bkp
+WHERE status = 'completed'
+GROUP BY DATE_TRUNC('MONTH', order_date)::DATE
+ORDER BY order_month;
+
+-- Explanation:
+-- DATE_TRUNC groups dates into calendar months, and SUM adds completed
+-- order amounts within each month.
+
+
+-- ------------------------------------------------------------
+-- SCENARIO 5: Second-highest distinct salary
+-- ------------------------------------------------------------
+-- Question:
+-- Find the second-highest distinct salary in the company.
+
+WITH ranked_salaries AS (
+    SELECT
+        salary,
+        DENSE_RANK() OVER (ORDER BY salary DESC) AS salary_rank
+    FROM employees
+)
+SELECT DISTINCT salary
+FROM ranked_salaries
+WHERE salary_rank = 2;
+
+-- Explanation:
+-- DENSE_RANK ranks distinct salary values. If multiple employees earn
+-- the second-highest salary, the query returns that salary once.
+-- To return employee details too, rank employees and filter on salary_rank = 2.
+
+
+
+-- ------------------------------------------------------------
+-- SCENARIO 6: Running completed-order total for each customer
+-- ------------------------------------------------------------
+-- Question:
+-- Show each completed order and the customer's cumulative total up to it.
+
+SELECT
+    customer_id,
+    order_id,
+    order_date,
+    amount,
+    SUM(amount) OVER (
+        PARTITION BY customer_id
+        ORDER BY order_date, order_id
+        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+    ) AS running_total
+FROM orders_Bkp
+WHERE status = 'completed'
+ORDER BY customer_id, order_date, order_id;
+
+-- Explanation:
+-- The window function accumulates amounts for each customer.
+-- order_id makes the ordering deterministic when two orders_Bkp share a date.
+
+
+-- ------------------------------------------------------------
+-- SCENARIO 7: Keep only the most recent signup for each email
+-- ------------------------------------------------------------
+-- Question:
+-- Return the newest signup record for each email address.
+
+WITH ranked_signups AS (
+    SELECT
+        signup_id,
+        email,
+        created_at,
+        ROW_NUMBER() OVER (
+            PARTITION BY email
+            ORDER BY created_at DESC, signup_id DESC
+        ) AS row_num
+    FROM signups
+)
+SELECT
+    signup_id,
+    email,
+    created_at
+FROM ranked_signups
+WHERE row_num = 1
+ORDER BY email;
+
+-- Explanation:
+-- ROW_NUMBER numbers each email's rows from newest to oldest.
+-- The extra signup_id sort is a tie-breaker if timestamps match.
+
+
+-- ------------------------------------------------------------
+-- SCENARIO 8: Employee count by department, including empty departments
+-- ------------------------------------------------------------
+-- Question:
+-- Show every department and its employee count, including departments
+-- that have no employees.
+
+SELECT * FROM departments;
+
+SELECT
+    d.department_id,
+    d.department_name,
+    COUNT(e.employee_id) AS employee_count
+FROM departments AS d
+LEFT JOIN employees AS e
+    ON e.department_id = d.department_id
+GROUP BY d.department_id, d.department_name
+ORDER BY d.department_id;
+
+-- Explanation:
+-- LEFT JOIN keeps departments with no employees. COUNT(employee_id) returns
+-- zero for those departments; COUNT(*) would count the department row itself.
+
+
+-- ------------------------------------------------------------
+-- SCENARIO 9: Completed-order revenue per customer, including zero revenue
+-- ------------------------------------------------------------
+-- Question:
+-- Show every customer and their completed-order total. customers_Bkp with no
+-- completed orders_Bkp should show zero.
+
+SELECT
+    c.customer_id,
+    c.customer_name,
+    COALESCE(SUM(IFF(o.status = 'completed', o.amount, 0)), 0)
+        AS completed_revenue
+FROM customers_Bkp AS c
+LEFT JOIN orders_Bkp AS o
+    ON o.customer_id = c.customer_id
+GROUP BY c.customer_id, c.customer_name
+ORDER BY completed_revenue DESC, c.customer_id;
+
+-- Explanation:
+-- COALESCE turns a NULL total into zero. The conditional IFF counts only
+-- completed orders_Bkp. Keeping the status condition out of WHERE preserves
+-- customers_Bkp who have no completed orders_Bkp.
+
+
+-- ------------------------------------------------------------
+-- SCENARIO 10: Rank orders_Bkp by amount within each customer
+-- ------------------------------------------------------------
+-- Question:
+-- Rank each customer's orders_Bkp from largest to smallest.
+
+SELECT
+    customer_id,
+    order_id,
+    amount,
+    status,
+    RANK() OVER (
+        PARTITION BY customer_id
+        ORDER BY amount DESC
+    ) AS amount_rank
+FROM orders_Bkp
+ORDER BY customer_id, amount_rank, order_id;
+
+-- Explanation:
+-- RANK assigns equal amounts the same rank and leaves gaps after ties.
+-- Use DENSE_RANK if you do not want gaps, or ROW_NUMBER for unique row numbers.
+
+
+-- ------------------------------------------------------------
+-- SCENARIO 11: Each employee's share of department payroll
+-- ------------------------------------------------------------
+-- Question:
+-- Calculate each employee's percentage of their department's total salary.
+
+SELECT
+    employee_id,
+    employee_name,
+    department_id,
+    salary,
+    ROUND(
+        100.0 * salary
+        / NULLIF(SUM(salary) OVER (PARTITION BY department_id), 0),
+        2
+    ) AS department_payroll_percentage
+FROM employees
+ORDER BY department_id, salary DESC;
+
+-- Explanation:
+-- The window SUM calculates total salary per department without collapsing
+-- employee rows. NULLIF protects against division by zero.
+
+
+-- ------------------------------------------------------------
+-- SCENARIO 12: Find duplicate email addresses
+-- ------------------------------------------------------------
+-- Question:
+-- Find email addresses that appear more than once and show their counts.
+
+SELECT
+    email,
+    COUNT(*) AS signup_count
+FROM signups
+GROUP BY email
+HAVING COUNT(*) > 1
+ORDER BY signup_count DESC, email;
+
+-- Explanation:
+-- GROUP BY forms one group per email. HAVING filters the grouped results,
+-- much like WHERE filters individual rows.
+
+
+-- ------------------------------------------------------------
+-- SCENARIO 13: Show each employee and their manager
+-- ------------------------------------------------------------
+-- Question:
+-- Return each employee's name alongside their manager's name.
+
+SELECT
+    e.employee_id,
+    e.employee_name,
+    m.employee_name AS manager_name
+FROM employees AS e
+LEFT JOIN employees AS m
+    ON e.manager_id = m.employee_id
+ORDER BY e.employee_id;
+
+-- Explanation:
+-- This is a self-join: employees is used once for the employee and again
+-- for the manager. LEFT JOIN retains top-level employees with no manager.
+
+
+-- ------------------------------------------------------------
+-- SCENARIO 14: orders_Bkp larger than the overall average order amount
+-- ------------------------------------------------------------
+-- Question:
+-- Find orders_Bkp whose amount is greater than the average amount of all orders_Bkp.
+
+SELECT
+    order_id,
+    customer_id,
+    order_date,
+    amount,
+    status
+FROM orders_Bkp
+WHERE amount > (
+    SELECT AVG(amount)
+    FROM orders_Bkp
+)
+ORDER BY amount DESC;
+
+-- Explanation:
+-- The scalar subquery returns one overall average value. The outer query
+-- compares every order amount against that value.
+
+
+-- ------------------------------------------------------------
+-- SCENARIO 15: Month-over-month completed revenue change
+-- ------------------------------------------------------------
+-- Question:
+-- Show monthly completed revenue and the difference from the previous
+-- month with completed revenue.
+
+WITH monthly_revenue AS (
+    SELECT
+        DATE_TRUNC('MONTH', order_date)::DATE AS order_month,
+        SUM(amount) AS revenue
+    FROM orders_Bkp
+    WHERE status = 'completed'
+    GROUP BY DATE_TRUNC('MONTH', order_date)::DATE
+),
+revenue_with_previous_month AS (
+    SELECT
+        order_month,
+        revenue,
+        LAG(revenue) OVER (ORDER BY order_month) AS previous_month_revenue
+    FROM monthly_revenue
+)
+SELECT
+    order_month,
+    revenue,
+    previous_month_revenue,
+    revenue - previous_month_revenue AS revenue_change
+FROM revenue_with_previous_month
+ORDER BY order_month;
+
+-- Explanation:
+-- LAG reads the revenue value from the previous row in month order.
+-- The first month has no previous month, so its previous value and change
+-- are NULL. Months with no completed orders_Bkp are not generated by this query.
+
+
+-- ------------------------------------------------------------
+-- SCENARIO 16: Cumulative completed revenue by month
+-- ------------------------------------------------------------
+-- Question:
+-- Calculate monthly completed revenue and the cumulative revenue total.
+
+WITH monthly_revenue AS (
+    SELECT
+        DATE_TRUNC('MONTH', order_date)::DATE AS order_month,
+        SUM(amount) AS revenue
+    FROM orders_Bkp
+    WHERE status = 'completed'
+    GROUP BY DATE_TRUNC('MONTH', order_date)::DATE
+)
+SELECT
+    order_month,
+    revenue,
+    SUM(revenue) OVER (
+        ORDER BY order_month
+        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+    ) AS cumulative_revenue
+FROM monthly_revenue
+ORDER BY order_month;
+
+-- Explanation:
+-- The windowed SUM adds each month's revenue to all prior months'
+-- revenue, while retaining one output row per month.
+
+-- ============================================================
+-- END OF SCRIPT
+-- ============================================================*
+Ÿ¦Ø 77272d27e2022cc2a7ba852d9ddcd469
+”B
+Interview Prep/SQL/SQL Prep.sqlÄA-- =====================================================
+-- SETUP: CREATE + INSERT (idempotent, Snowflake style)
+-- =====================================================
+CREATE DATABASE IF NOT EXISTS SF_SCENARIO_BASED_LEARNING;
+CREATE SCHEMA IF NOT EXISTS SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA;
+USE SCHEMA SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA;
+
+CREATE OR REPLACE TABLE SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA.sales (
+  region    VARCHAR(20),
+  sale_date DATE,
+  amount    NUMBER(10,2)
+);
+
+INSERT INTO SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA.sales VALUES
+  ('South','2026-10-01',100),
+  ('South','2026-10-02',150),
+  ('South','2026-10-03',120),
+  ('South','2026-10-04',200),
+  ('South','2026-10-05',180),
+  ('North','2026-10-01',300),
+  ('North','2026-10-02',250),
+  ('North','2026-10-03',400),
+  ('North','2026-10-05',350);   -- 10-04 missing on purpose (date gap scenario)
+
+CREATE OR REPLACE TABLE SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA.emp_salary (
+  emp_id NUMBER,
+  year   NUMBER,
+  salary NUMBER(12,2)
+);
+
+INSERT INTO SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA.emp_salary VALUES
+  (101,2023,600000),(101,2024,660000),(101,2025,726000),   -- 10% every year
+  (102,2023,800000),(102,2024,840000),(102,2025,882000),   -- 5% every year
+  (103,2023,500000),(103,2024,500000),(103,2025,550000);   -- no hike in 2024
+
+CREATE OR REPLACE TABLE SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA.emp_rating (
+  emp_id NUMBER,
+  salary NUMBER(12,2),
+  rating VARCHAR(1)
+);
+
+INSERT INTO SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA.emp_rating VALUES
+  (101,726000,'A'),
+  (102,882000,'B'),
+  (103,550000,'C');
+
+-- =====================================================
+-- SCENARIO 1: Running total + 3-row rolling sum/avg
+-- (named WINDOW clause is not supported; frames inline)
+-- =====================================================
+SELECT * FROM SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA.sales;
+
+SELECT region, sale_date, amount,
+  SUM(amount) OVER (PARTITION BY region ORDER BY sale_date
+        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)   AS running_total,
+        SUM(amount) OVER (PARTITION BY region ORDER BY sale_date) as RUNNING_TOTAL_EXAMPLE,
+          SUM(amount) OVER (PARTITION BY region ORDER BY sale_date
+        ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)           AS rolling_2row_sum,
+  SUM(amount) OVER (PARTITION BY region ORDER BY sale_date
+        ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)           AS rolling_3row_sum,
+  ROUND(AVG(amount) OVER (PARTITION BY region ORDER BY sale_date
+        ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2)       AS rolling_3row_avg
+FROM SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA.sales
+ORDER BY region, sale_date;
+
+-- =====================================================
+-- SCENARIO 2: Rolling by DATE range (handles gaps)
+-- Snowflake supports RANGE with INTERVAL on DATE/TIMESTAMP
+-- =====================================================
+SELECT region, sale_date, amount,
+SUM(amount) OVER (PARTITION BY region ORDER BY sale_date
+        RANGE BETWEEN INTERVAL '1 DAYS' PRECEDING AND CURRENT ROW) AS rolling_2day_sum,
+    
+  SUM(amount) OVER (PARTITION BY region ORDER BY sale_date
+        RANGE BETWEEN INTERVAL '2 DAYS' PRECEDING AND CURRENT ROW) AS rolling_3day_sum
+FROM SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA.sales
+ORDER BY region, sale_date;
+
+-- =====================================================
+-- SCENARIO 3: Year-on-year hike amount and %
+-- DIV0NULL replaces NULLIF(x,0) division
+-- =====================================================
+SELECT emp_id, year, salary,
+  LAG(salary) OVER (PARTITION BY emp_id ORDER BY year)           AS prev_salary,
+  salary - prev_salary                                           AS hike_amt,
+  ---ROUND(DIV0NULL(salary - prev_salary, prev_salary) * 100, 2)    AS hike_pct
+  ROUND((salary - prev_salary) / NULLIF(prev_salary, 0) * 100,2) AS hike_pct
+FROM SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA.emp_salary
+ORDER BY emp_id, year;   -- Snowflake allows reusing column aliases in the same SELECT
+
+-- =====================================================
+-- SCENARIO 4: Same, filtering first row with QUALIFY (no CTE needed)
+-- =====================================================
+SELECT emp_id, year, salary,
+  LAG(salary) OVER (PARTITION BY emp_id ORDER BY year)           AS prev_salary,
+  salary - prev_salary                                           AS hike_amt,
+  ROUND(DIV0NULL(salary - prev_salary, prev_salary) * 100, 2)    AS hike_pct
+FROM SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA.emp_salary
+QUALIFY prev_salary IS NOT NULL
+ORDER BY emp_id, year;
+
+-- =====================================================
+-- SCENARIO 5: Highest hike % per year
+-- (2025 returns a tie: 101 and 103, since RANK keeps ties)
+-- =====================================================
+WITH h AS (
+  SELECT emp_id, year, salary,
+  LAG(salary) OVER (PARTITION BY emp_id ORDER BY year)           AS prev_salary,
+  salary - prev_salary                                           AS hike_amt,
+  ROUND(DIV0NULL(salary - prev_salary, prev_salary) * 100, 2)    AS hike_pct
+FROM SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA.emp_salary
+)
+SELECT emp_id, year, ROUND(hike_pct, 2) AS hike_pct
+FROM h
+WHERE hike_pct IS NOT NULL
+QUALIFY RANK() OVER (PARTITION BY year ORDER BY hike_pct DESC) = 1
+ORDER BY year;
+
+-- =====================================================
+-- SCENARIO 6: Employees who got a hike EVERY year
+-- BOOLAND_AGG = TRUE only if every row is TRUE (expected: 101, 102)
+-- =====================================================
+WITH h AS (
+  SELECT emp_id, salary,
+    LAG(salary) OVER (PARTITION BY emp_id ORDER BY year) AS prev_salary
+  FROM SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA.emp_salary
+  QUALIFY prev_salary IS NOT NULL
+)
+SELECT emp_id
+FROM h
+GROUP BY emp_id
+HAVING BOOLAND_AGG(salary > prev_salary);
+
+-- =====================================================
+-- SCENARIO 7: Employee-years with NO hike
+-- =====================================================
+SELECT emp_id, year
+FROM SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA.emp_salary
+QUALIFY salary <= LAG(salary) OVER (PARTITION BY emp_id ORDER BY year);
+
+-- =====================================================
+-- SCENARIO 8: Apply hike by rating (A=15%, B=10%, else 5%)
+-- DECODE is Snowflake's compact CASE
+-- =====================================================
+SELECT emp_id, salary, rating,
+  salary * DECODE(rating, 'A', 1.15, 'B', 1.10, 1.05) AS new_salary
+FROM SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA.emp_rating;
+
+SELECT *  FROM SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA.emp_rating;
+-- =====================================================
+-- SCENARIO 9: Project next 3 years at 10%
+-- GENERATOR builds the year rows (no hard-coded columns)
+-- =====================================================
+SELECT s.emp_id,
+       2025 + g.n                              AS proj_year,
+       ROUND(s.salary * POWER(1.10, g.n), 2)   AS proj_salary
+FROM SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA.emp_salary s
+CROSS JOIN (SELECT SEQ4() + 1 AS n FROM TABLE(GENERATOR(ROWCOUNT => 3))) g
+WHERE s.year = 2025
+ORDER BY s.emp_id, proj_year;
+
+-- =====================================================
+-- SCENARIO 10: First vs latest salary + total career growth %
+-- MIN_BY / MAX_BY replace FIRST_VALUE/LAST_VALUE + DISTINCT
+-- =====================================================
+SELECT emp_id,
+  MIN_BY(salary, year)                                                  AS first_salary,
+  MAX_BY(salary, year)                                                  AS latest_salary,
+  (DIV0NULL(MAX_BY(salary, year), MIN_BY(salary, year))) as Ref,
+  ROUND((DIV0NULL(MAX_BY(salary, year), MIN_BY(salary, year)) - 1) * 100, 2) AS total_growth_pct
+FROM SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA.emp_salary
+GROUP BY emp_id
+ORDER BY emp_id;
+
+-- =====================================================
+-- SCENARIO 11: Cumulative salary paid + next year's salary (LEAD)
+-- =====================================================
+SELECT emp_id, year, salary,
+  SUM(salary) OVER (PARTITION BY emp_id ORDER BY year
+        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cumulative_paid,
+  LEAD(salary) OVER (PARTITION BY emp_id ORDER BY year)   AS next_year_salary
+FROM SF_SCENARIO_BASED_LEARNING.SQL_LEARNING_SCHEMA.emp_salary
+ORDER BY emp_id, year;
+*
+Ð¡Ø 84d68bc63453d72a6255e4cc50f470a8
+D
+Others/Rough Sheet.sql*
+ •Ø af2034262aceb751f1e719d63c738d88
 Øo
 1CSTM Asset schema/Asset Type Manager - Oracle.sqlön
 /***********************************************************************************/
@@ -13849,1092 +22527,6 @@ def TG0():
 
 DAILY_MASTER_METRIC_FILE_CNM_WATCHER >> DAILY_MASTER_METRIC_FILE_WATCHER >> DAILY_MASTER_METRIC_DELETE_DATASET >> DAILY_MASTER_METRIC_CLEANING_RESPONSE >> DAILY_MASTER_METRIC_EXTRACT_XML >> DAILY_MASTER_METRIC_EXTRACT_XML_VALIDATION >> DAILY_MASTER_METRIC_OPEN_BUSINESS_PRCECSS >> [TG0(), TG1() ,TG2()] >> DAILY_MASTER_METRIC_SCRTY_IRAS_MDW >> DAILY_MASTER_METRIC_IRAS_PERF_MDW >> DAILY_MASTER_METRIC_NONBENCHMARK_IRAS_PERF_MDW >> DAILY_MASTER_METRIC_IRAS_RPTNG_DATES_MDW >> DAILY_MASTER_METRIC_LTST_STATE_MDW >> DAILY_MASTER_METRIC_BRIDGE_MDW >> DAILY_MASTER_METRIC_CLOSE_BUSINESS_PRCECSS >> [DAILY_MASTER_METRIC_CNM_COMPLETE, DAILY_MASTER_METRIC_COMPLETE]*
 æ«÷× b22ac5c056e6f5c87b64b0af08192711
-—v
-"Interview Prep/SQL/DE Patterns.sqlÄu-- =====================================================
--- DATA ENGINEER SQL PATTERNS (Snowflake)
--- Run SETUP once, then each scenario independently
--- =====================================================
-USE SCHEMA SQL_LEARNING.SQL_LEARNING_SCHEMA;
-
--- =====================================================
--- SETUP
--- =====================================================
-CREATE OR REPLACE TABLE emp (
-  emp_id NUMBER, name VARCHAR, dept VARCHAR, salary NUMBER(12,2), manager_id NUMBER
-);
-INSERT INTO emp VALUES
-  (1,'Asha' ,'Exec' ,300000,NULL),
-  (2,'Ravi' ,'Eng'  ,180000,1),
-  (3,'Meena','Eng'  ,200000,2),   -- earns more than manager Ravi
-  (4,'Karan','Eng'  ,150000,2),
-  (5,'Divya','Eng'  ,150000,2),   -- tie with Karan
-  (6,'Arun' ,'Sales',120000,1),
-  (7,'Priya','Sales',130000,6),   -- earns more than manager Arun
-  (8,'Vikas','Sales',100000,6);
-
-CREATE OR REPLACE TABLE emp_dup (emp_id NUMBER, name VARCHAR, dept VARCHAR);
-INSERT INTO emp_dup VALUES
-  (1,'Asha','Exec'),(2,'Ravi','Eng'),(2,'Ravi','Eng'),
-  (3,'Meena','Eng'),(3,'Meena','Eng'),(3,'Meena','Eng');
-
-CREATE OR REPLACE TABLE logins (user_id NUMBER, login_date DATE);
-INSERT INTO logins VALUES
-  (1,'2026-10-01'),(1,'2026-10-02'),(1,'2026-10-03'),   -- streak of 3
-  (1,'2026-10-05'),(1,'2026-10-06'),                    -- streak of 2
-  (2,'2026-10-01'),(2,'2026-10-03'),(2,'2026-10-04');
-
-CREATE OR REPLACE TABLE products (product_id NUMBER, product VARCHAR, category VARCHAR);
-INSERT INTO products VALUES
-  (10,'Laptop','Electronics'),(11,'Phone','Electronics'),(12,'Tablet','Electronics'),
-  (13,'Watch','Electronics'),(20,'Shirt','Fashion'),(21,'Shoes','Fashion'),
-  (22,'Cap','Fashion');                                 -- Cap never sold
-
-CREATE OR REPLACE TABLE customers (customer_id NUMBER, cust_name VARCHAR);
-INSERT INTO customers VALUES (100,'Anil'),(101,'Bala'),(102,'Chitra'),(103,'Deepa'); -- Deepa no orders
-
-CREATE OR REPLACE TABLE orders (
-  order_id NUMBER, customer_id NUMBER, product_id NUMBER, order_date DATE, amount NUMBER(10,2)
-);
-INSERT INTO orders VALUES
-  (1,100,10,'2026-01-05',1000),(2,101,11,'2026-01-20', 800),(3,102,20,'2026-01-25', 50),
-  (4,100,11,'2026-02-03', 800),(5,101,12,'2026-02-14', 500),(6,102,21,'2026-02-18',120),
-  (7,100,13,'2026-03-01', 300),(8,101,10,'2026-03-09',1000),(9,102,20,'2026-03-15', 50),
-  (10,100,10,'2026-03-20',1000),(11,101,21,'2026-03-28',120);   -- no orders 03-02..03-08 (gap demo)
-
-CREATE OR REPLACE TABLE events (user_id NUMBER, event_ts TIMESTAMP_NTZ);
-INSERT INTO events VALUES
-  (1,'2026-10-01 09:00'),(1,'2026-10-01 09:10'),(1,'2026-10-01 09:25'),  -- session 1
-  (1,'2026-10-01 11:00'),(1,'2026-10-01 11:05'),                         -- session 2 (>30 min gap)
-  (2,'2026-10-01 10:00'),(2,'2026-10-01 10:45');                         -- 2 sessions
-
-CREATE OR REPLACE TABLE customer_history (
-  customer_id NUMBER, city VARCHAR, updated_at TIMESTAMP_NTZ
-);
-INSERT INTO customer_history VALUES
-  (100,'Chennai'  ,'2026-01-01'),(100,'Bangalore','2026-06-01'),
-  (101,'Mumbai'   ,'2026-02-01'),
-  (102,'Delhi'    ,'2026-01-15'),(102,'Pune','2026-03-10'),(102,'Hyderabad','2026-09-01');
-
-CREATE OR REPLACE TABLE raw_json (payload VARIANT);
-INSERT INTO raw_json
-  SELECT PARSE_JSON('{"order_id":1,"customer":{"id":100,"name":"Anil"},
-                      "items":[{"sku":"A1","qty":2,"price":10.5},{"sku":"B2","qty":1,"price":99}]}')
-  UNION ALL
-  SELECT PARSE_JSON('{"order_id":2,"customer":{"id":101,"name":"Bala"},
-                      "items":[{"sku":"C3","qty":5,"price":4}]}');
-
--- SCD target and incoming source
-CREATE OR REPLACE TABLE dim_customer (
-  customer_id NUMBER, city VARCHAR,
-  valid_from TIMESTAMP_NTZ, valid_to TIMESTAMP_NTZ, is_current BOOLEAN
-);
-INSERT INTO dim_customer VALUES
-  (100,'Chennai','2026-01-01',NULL,TRUE),
-  (101,'Mumbai' ,'2026-02-01',NULL,TRUE);
-
-CREATE OR REPLACE TABLE stg_customer (customer_id NUMBER, city VARCHAR);
-INSERT INTO stg_customer VALUES
-  (100,'Bangalore'),   -- changed  -> expire old, insert new
-  (101,'Mumbai'),      -- same     -> no-op
-  (102,'Pune');        -- new      -> insert
-
--- =====================================================
--- 1. NTH HIGHEST SALARY (overall and per department)
--- DENSE_RANK so ties don't skip a rank
--- =====================================================
--- 2nd highest overall
-SELECT name, salary
-FROM emp
-QUALIFY DENSE_RANK() OVER (ORDER BY salary DESC) = 2;
-
--- 2nd highest per department
-SELECT dept, name, salary
-FROM emp
-QUALIFY DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) = 2;
-
-SELECT dept, name, salary, DENSE_RANK()  OVER (PARTITION BY dept ORDER BY salary DESC) as DENSE_RANK
-FROM emp;
-
--- Without window functions (classic interview version)
-SELECT MAX(salary) AS second_highest
-FROM emp
-WHERE salary < (SELECT MAX(salary) FROM emp);
-
--- =====================================================
--- 2. DUPLICATES: find, then delete keeping one
--- =====================================================
--- Find duplicate keys
-SELECT * FROM  emp_dup;
-
-SELECT emp_id, name, COUNT(*) AS cnt
-FROM emp_dup
-GROUP BY emp_id, name
-HAVING COUNT(*) > 1;
-
--- Show the extra copies (rn > 1)
-SELECT *
-FROM emp_dup
-QUALIFY ROW_NUMBER() OVER (PARTITION BY emp_id, name, dept ORDER BY emp_id) > 1;
-
--- Deduplicate: Snowflake has no ROWID, so rebuild the table
--- INSERT OVERWRITE keeps grants/structure of the table
-INSERT OVERWRITE INTO emp_dup
-SELECT DISTINCT * FROM emp_dup;
-
-SELECT * FROM emp_dup ORDER BY emp_id;
-
--- =====================================================
--- 3. GAPS AND ISLANDS: consecutive login streaks
--- Trick: date - row_number is constant within a streak
--- =====================================================
-SELECT MIN(login_date) AS streak_start, MAX(login_date) AS streak_end, COUNT(*) AS streak_days FROM logins GROUP BY user_id;
-
-WITH g AS (
-  SELECT user_id, login_date,
-    DATEADD(day, -ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date), login_date) AS grp
-  FROM logins
-)
-SELECT user_id,
-       MIN(login_date) AS streak_start,
-       MAX(login_date) AS streak_end,
-       COUNT(*)        AS streak_days
-FROM g
-GROUP BY user_id, grp
-ORDER BY user_id, streak_start;
-
--- Missing dates (gaps) per user
-SELECT user_id,
-       DATEADD(day, 1, login_date)                 AS gap_start,
-       DATEADD(day, -1, next_date)                 AS gap_end
-FROM (
-  SELECT user_id, login_date,
-         LEAD(login_date) OVER (PARTITION BY user_id ORDER BY login_date) AS next_date
-  FROM logins
-)
-WHERE DATEDIFF(day, login_date, next_date) > 1;
-
--- =====================================================
--- 4. TOP N PER GROUP: top 2 products by revenue per category
--- =====================================================
-SELECT p.category, p.product, SUM(o.amount) AS revenue
-FROM orders o
-JOIN products p ON p.product_id = o.product_id
-GROUP BY p.category, p.product
-QUALIFY ROW_NUMBER() OVER (PARTITION BY p.category ORDER BY revenue DESC) <= 2
-ORDER BY p.category, revenue DESC;
-
--- =====================================================
--- 5. SELF JOIN: employees earning more than their manager
--- =====================================================
-SELECT e.name AS employee, e.salary,
-       m.name AS manager,  m.salary AS manager_salary
-FROM emp e
-JOIN emp m ON e.manager_id = m.emp_id
-WHERE e.salary > m.salary;
-
--- =====================================================
--- 6. MONTH-ON-MONTH GROWTH %
--- For YoY use LAG(revenue, 12) on a full monthly series
--- =====================================================
-
-SELECT * FROM orders;
-WITH m AS (
-  SELECT DATE_TRUNC('month', order_date) AS month, SUM(amount) AS revenue
-  FROM orders
-  GROUP BY 1
-)
-SELECT month, revenue,
-  LAG(revenue) OVER (ORDER BY month)                                          AS prev_month,
-  ROUND(DIV0NULL(revenue - prev_month, prev_month) * 100, 2)                  AS mom_pct
-FROM m
-ORDER BY month;
-
--- =====================================================
--- 7. SESSIONIZATION: new session if gap > 30 minutes
--- Step 1 flag a new session, Step 2 running SUM of flags
--- =====================================================
-SELECT *   FROM events;
-
-WITH f AS (
-  SELECT user_id, event_ts,
-    IFF(DATEDIFF(minute,
-                 LAG(event_ts) OVER (PARTITION BY user_id ORDER BY event_ts),
-                 event_ts) <= 30, 0, 1) AS new_session   -- first event: NULL -> 1
-  FROM events
-)
-SELECT user_id, event_ts,
-  SUM(new_session) OVER (PARTITION BY user_id ORDER BY event_ts
-                         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS session_id
-FROM f
-ORDER BY user_id, event_ts;
-
--- =====================================================
--- 8. PIVOT / UNPIVOT
--- =====================================================
--- Native PIVOT: revenue per category by month
-SELECT *
-FROM (
-  SELECT p.category, TO_CHAR(o.order_date,'YYYY-MM') AS mon, o.amount
-  FROM orders o JOIN products p ON p.product_id = o.product_id
-)
-PIVOT (SUM(amount) FOR mon IN ('2026-01','2026-02','2026-03'))
-  AS pv (category, jan, feb, mar);
-
--- Same with conditional aggregation (works in any database)
-SELECT p.category,
-  SUM(IFF(MONTH(o.order_date) = 1, o.amount, 0)) AS jan,
-  SUM(IFF(MONTH(o.order_date) = 2, o.amount, 0)) AS feb,
-  SUM(IFF(MONTH(o.order_date) = 3, o.amount, 0)) AS mar
-FROM orders o JOIN products p ON p.product_id = o.product_id
-GROUP BY p.category;
-
--- UNPIVOT: columns back to rows
-WITH wide AS (
-  SELECT 'Electronics' AS category, 1000 AS jan, 1300 AS feb, 2300 AS mar
-)
-SELECT category, mon, revenue
-FROM wide
-UNPIVOT (revenue FOR mon IN (jan, feb, mar));
-
--- =====================================================
--- 9. ANTI-JOIN: customers with no orders, products never sold
--- =====================================================
-SELECT c.*
-FROM customers c
-LEFT JOIN orders o ON o.customer_id = c.customer_id
-WHERE o.order_id IS NULL;
-
-SELECT p.*
-FROM products p
-WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.product_id = p.product_id);
--- Avoid NOT IN when the subquery can return NULL: it returns no rows
-
--- =====================================================
--- 10. LATEST RECORD PER KEY
--- =====================================================
-SELECT *
-FROM customer_history
-QUALIFY ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY updated_at DESC) = 1;
-
--- Snowflake shortcut for one column
-SELECT customer_id, MAX_BY(city, updated_at) AS current_city
-FROM customer_history
-GROUP BY customer_id;
-
--- =====================================================
--- 11. % CONTRIBUTION and CUMULATIVE %
--- =====================================================
-WITH c AS (
-  SELECT customer_id, SUM(amount) AS revenue
-  FROM orders GROUP BY customer_id
-)
-SELECT customer_id, revenue,
-  ROUND(RATIO_TO_REPORT(revenue) OVER () * 100, 2)                     AS pct_of_total,
-  ROUND(revenue / SUM(revenue) OVER () * 100, 2)                       AS pct_manual,
-  ROUND(SUM(revenue) OVER (ORDER BY revenue DESC
-          ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
-        / SUM(revenue) OVER () * 100, 2)                               AS cumulative_pct
-FROM c
-ORDER BY revenue DESC;
-
--- =====================================================
--- 12. DATE SPINE: show every date, 0 when no sales
--- ROW_NUMBER over SEQ4 guarantees no gaps in the sequence
--- =====================================================
-WITH spine AS (
-  SELECT DATEADD(day, ROW_NUMBER() OVER (ORDER BY SEQ4()) - 1, '2026-03-01'::DATE) AS dt
-  FROM TABLE(GENERATOR(ROWCOUNT => 31))
-)
-SELECT s.dt, COALESCE(SUM(o.amount), 0) AS daily_sales
-FROM spine s
-LEFT JOIN orders o ON o.order_date = s.dt
-GROUP BY s.dt
-ORDER BY s.dt;
-
--- =====================================================
--- 13. MEDIAN / PERCENTILE per department
--- =====================================================
-SELECT dept,
-  MEDIAN(salary)                                           AS median_salary,
-  PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY salary)      AS p50_interpolated,
-  PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY salary)      AS p50_actual_value,
-  PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY salary)      AS p90
-FROM emp
-GROUP BY dept;
-
--- =====================================================
--- 14. RECURSIVE CTE
--- =====================================================
--- Org hierarchy with level and path
-WITH RECURSIVE org AS (
-  SELECT emp_id, name, manager_id, 1 AS lvl, name::VARCHAR AS path
-  FROM emp
-  WHERE manager_id IS NULL
-  UNION ALL
-  SELECT e.emp_id, e.name, e.manager_id, o.lvl + 1, o.path || ' > ' || e.name
-  FROM emp e
-  JOIN org o ON e.manager_id = o.emp_id
-)
-SELECT * FROM org ORDER BY path;
-
--- Number series 1..10
-WITH RECURSIVE n AS (
-  SELECT 1 AS num
-  UNION ALL
-  SELECT num + 1 FROM n WHERE num < 10
-)
-SELECT num FROM n;
-
--- Snowflake also has CONNECT BY for hierarchies
-SELECT emp_id, name, LEVEL AS lvl, SYS_CONNECT_BY_PATH(name, ' > ') AS path
-FROM emp
-START WITH manager_id IS NULL
-CONNECT BY PRIOR emp_id = manager_id;
-
--- =====================================================
--- 15. SEMI-STRUCTURED: parse JSON and flatten arrays
--- =====================================================
-SELECT
-  payload:order_id::NUMBER          AS order_id,
-  payload:customer.id::NUMBER       AS customer_id,
-  payload:customer.name::VARCHAR    AS customer_name,
-  i.index                           AS item_pos,
-  i.value:sku::VARCHAR              AS sku,
-  i.value:qty::NUMBER               AS qty,
-  i.value:price::NUMBER(10,2)       AS price,
-  qty * price                       AS line_total
-FROM raw_json,
-LATERAL FLATTEN(INPUT => payload:items) i
-ORDER BY order_id, item_pos;
-
--- =====================================================
--- 16. MERGE: SCD Type 1 upsert and SCD Type 2 load
--- =====================================================
--- SCD1 (overwrite): run on a copy so the SCD2 demo still works
-CREATE OR REPLACE TEMPORARY TABLE dim_customer_scd1 AS
-SELECT customer_id, city FROM dim_customer;
-
-MERGE INTO dim_customer_scd1 t
-USING stg_customer s
-  ON t.customer_id = s.customer_id
-WHEN MATCHED AND t.city <> s.city THEN UPDATE SET t.city = s.city
-WHEN NOT MATCHED THEN INSERT (customer_id, city) VALUES (s.customer_id, s.city);
-
-SELECT * FROM dim_customer_scd1 ORDER BY customer_id;
-
--- SCD2 (keep history) in one MERGE:
--- changed rows appear twice in the source: once to expire (join key),
--- once with NULL join key so they fall into NOT MATCHED -> insert new version
-MERGE INTO dim_customer t
-USING (
-  SELECT s.customer_id AS join_key, s.* FROM stg_customer s
-  UNION ALL
-  SELECT NULL, s.*
-  FROM stg_customer s
-  JOIN dim_customer d
-    ON d.customer_id = s.customer_id AND d.is_current AND d.city <> s.city
-) src
-  ON t.customer_id = src.join_key AND t.is_current
-WHEN MATCHED AND t.city <> src.city THEN
-  UPDATE SET t.valid_to = CURRENT_TIMESTAMP()::TIMESTAMP_NTZ, t.is_current = FALSE
-WHEN NOT MATCHED THEN
-  INSERT (customer_id, city, valid_from, valid_to, is_current)
-  VALUES (src.customer_id, src.city, CURRENT_TIMESTAMP()::TIMESTAMP_NTZ, NULL, TRUE);
-
-SELECT * FROM dim_customer ORDER BY customer_id, valid_from;
-*
-æ«÷× 576b0d5f8d63157588b1c39e486364dd
-Ù>
-Interview Prep/SQL/SQL Prep.sql‰>-- =====================================================
--- SETUP: CREATE + INSERT (idempotent, Snowflake style)
--- =====================================================
-CREATE DATABASE IF NOT EXISTS SQL_LEARNING;
-CREATE SCHEMA IF NOT EXISTS SQL_LEARNING.SQL_LEARNING_SCHEMA;
-USE SCHEMA SQL_LEARNING.SQL_LEARNING_SCHEMA;
-
-CREATE OR REPLACE TABLE SQL_LEARNING.SQL_LEARNING_SCHEMA.sales (
-  region    VARCHAR(20),
-  sale_date DATE,
-  amount    NUMBER(10,2)
-);
-
-INSERT INTO SQL_LEARNING.SQL_LEARNING_SCHEMA.sales VALUES
-  ('South','2026-10-01',100),
-  ('South','2026-10-02',150),
-  ('South','2026-10-03',120),
-  ('South','2026-10-04',200),
-  ('South','2026-10-05',180),
-  ('North','2026-10-01',300),
-  ('North','2026-10-02',250),
-  ('North','2026-10-03',400),
-  ('North','2026-10-05',350);   -- 10-04 missing on purpose (date gap scenario)
-
-CREATE OR REPLACE TABLE SQL_LEARNING.SQL_LEARNING_SCHEMA.emp_salary (
-  emp_id NUMBER,
-  year   NUMBER,
-  salary NUMBER(12,2)
-);
-
-INSERT INTO SQL_LEARNING.SQL_LEARNING_SCHEMA.emp_salary VALUES
-  (101,2023,600000),(101,2024,660000),(101,2025,726000),   -- 10% every year
-  (102,2023,800000),(102,2024,840000),(102,2025,882000),   -- 5% every year
-  (103,2023,500000),(103,2024,500000),(103,2025,550000);   -- no hike in 2024
-
-CREATE OR REPLACE TABLE SQL_LEARNING.SQL_LEARNING_SCHEMA.emp_rating (
-  emp_id NUMBER,
-  salary NUMBER(12,2),
-  rating VARCHAR(1)
-);
-
-INSERT INTO SQL_LEARNING.SQL_LEARNING_SCHEMA.emp_rating VALUES
-  (101,726000,'A'),
-  (102,882000,'B'),
-  (103,550000,'C');
-
--- =====================================================
--- SCENARIO 1: Running total + 3-row rolling sum/avg
--- (named WINDOW clause is not supported; frames inline)
--- =====================================================
-SELECT region, sale_date, amount,
-  SUM(amount) OVER (PARTITION BY region ORDER BY sale_date
-        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)   AS running_total,
-        SUM(amount) OVER (PARTITION BY region ORDER BY sale_date) as RUNNING_TOTAL_EXAMPLE,
-          SUM(amount) OVER (PARTITION BY region ORDER BY sale_date
-        ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)           AS rolling_2row_sum,
-  SUM(amount) OVER (PARTITION BY region ORDER BY sale_date
-        ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)           AS rolling_3row_sum,
-  ROUND(AVG(amount) OVER (PARTITION BY region ORDER BY sale_date
-        ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2)       AS rolling_3row_avg
-FROM SQL_LEARNING.SQL_LEARNING_SCHEMA.sales
-ORDER BY region, sale_date;
-
--- =====================================================
--- SCENARIO 2: Rolling by DATE range (handles gaps)
--- Snowflake supports RANGE with INTERVAL on DATE/TIMESTAMP
--- =====================================================
-SELECT region, sale_date, amount,
-SUM(amount) OVER (PARTITION BY region ORDER BY sale_date
-        RANGE BETWEEN INTERVAL '1 DAYS' PRECEDING AND CURRENT ROW) AS rolling_2day_sum,
-    
-  SUM(amount) OVER (PARTITION BY region ORDER BY sale_date
-        RANGE BETWEEN INTERVAL '2 DAYS' PRECEDING AND CURRENT ROW) AS rolling_3day_sum
-FROM SQL_LEARNING.SQL_LEARNING_SCHEMA.sales
-ORDER BY region, sale_date;
-
--- =====================================================
--- SCENARIO 3: Year-on-year hike amount and %
--- DIV0NULL replaces NULLIF(x,0) division
--- =====================================================
-SELECT emp_id, year, salary,
-  LAG(salary) OVER (PARTITION BY emp_id ORDER BY year)           AS prev_salary,
-  salary - prev_salary                                           AS hike_amt,
-  ROUND(DIV0NULL(salary - prev_salary, prev_salary) * 100, 2)    AS hike_pct
-FROM SQL_LEARNING.SQL_LEARNING_SCHEMA.emp_salary
-ORDER BY emp_id, year;   -- Snowflake allows reusing column aliases in the same SELECT
-
--- =====================================================
--- SCENARIO 4: Same, filtering first row with QUALIFY (no CTE needed)
--- =====================================================
-SELECT emp_id, year, salary,
-  LAG(salary) OVER (PARTITION BY emp_id ORDER BY year)           AS prev_salary,
-  salary - prev_salary                                           AS hike_amt,
-  ROUND(DIV0NULL(salary - prev_salary, prev_salary) * 100, 2)    AS hike_pct
-FROM SQL_LEARNING.SQL_LEARNING_SCHEMA.emp_salary
-QUALIFY prev_salary IS NOT NULL
-ORDER BY emp_id, year;
-
--- =====================================================
--- SCENARIO 5: Highest hike % per year
--- (2025 returns a tie: 101 and 103, since RANK keeps ties)
--- =====================================================
-WITH h AS (
-  SELECT emp_id, year, salary,
-  LAG(salary) OVER (PARTITION BY emp_id ORDER BY year)           AS prev_salary,
-  salary - prev_salary                                           AS hike_amt,
-  ROUND(DIV0NULL(salary - prev_salary, prev_salary) * 100, 2)    AS hike_pct
-FROM SQL_LEARNING.SQL_LEARNING_SCHEMA.emp_salary
-)
-SELECT emp_id, year, ROUND(hike_pct, 2) AS hike_pct
-FROM h
-WHERE hike_pct IS NOT NULL
-QUALIFY RANK() OVER (PARTITION BY year ORDER BY hike_pct DESC) = 1
-ORDER BY year;
-
--- =====================================================
--- SCENARIO 6: Employees who got a hike EVERY year
--- BOOLAND_AGG = TRUE only if every row is TRUE (expected: 101, 102)
--- =====================================================
-WITH h AS (
-  SELECT emp_id, salary,
-    LAG(salary) OVER (PARTITION BY emp_id ORDER BY year) AS prev_salary
-  FROM SQL_LEARNING.SQL_LEARNING_SCHEMA.emp_salary
-  QUALIFY prev_salary IS NOT NULL
-)
-SELECT emp_id
-FROM h
-GROUP BY emp_id
-HAVING BOOLAND_AGG(salary > prev_salary);
-
--- =====================================================
--- SCENARIO 7: Employee-years with NO hike
--- =====================================================
-SELECT emp_id, year
-FROM SQL_LEARNING.SQL_LEARNING_SCHEMA.emp_salary
-QUALIFY salary <= LAG(salary) OVER (PARTITION BY emp_id ORDER BY year);
-
--- =====================================================
--- SCENARIO 8: Apply hike by rating (A=15%, B=10%, else 5%)
--- DECODE is Snowflake's compact CASE
--- =====================================================
-SELECT emp_id, salary, rating,
-  salary * DECODE(rating, 'A', 1.15, 'B', 1.10, 1.05) AS new_salary
-FROM SQL_LEARNING.SQL_LEARNING_SCHEMA.emp_rating;
-
-SELECT *  FROM SQL_LEARNING.SQL_LEARNING_SCHEMA.emp_rating;
--- =====================================================
--- SCENARIO 9: Project next 3 years at 10%
--- GENERATOR builds the year rows (no hard-coded columns)
--- =====================================================
-SELECT s.emp_id,
-       2025 + g.n                              AS proj_year,
-       ROUND(s.salary * POWER(1.10, g.n), 2)   AS proj_salary
-FROM SQL_LEARNING.SQL_LEARNING_SCHEMA.emp_salary s
-CROSS JOIN (SELECT SEQ4() + 1 AS n FROM TABLE(GENERATOR(ROWCOUNT => 3))) g
-WHERE s.year = 2025
-ORDER BY s.emp_id, proj_year;
-
--- =====================================================
--- SCENARIO 10: First vs latest salary + total career growth %
--- MIN_BY / MAX_BY replace FIRST_VALUE/LAST_VALUE + DISTINCT
--- =====================================================
-SELECT emp_id,
-  MIN_BY(salary, year)                                                  AS first_salary,
-  MAX_BY(salary, year)                                                  AS latest_salary,
-  (DIV0NULL(MAX_BY(salary, year), MIN_BY(salary, year))) as Ref,
-  ROUND((DIV0NULL(MAX_BY(salary, year), MIN_BY(salary, year)) - 1) * 100, 2) AS total_growth_pct
-FROM SQL_LEARNING.SQL_LEARNING_SCHEMA.emp_salary
-GROUP BY emp_id
-ORDER BY emp_id;
-
--- =====================================================
--- SCENARIO 11: Cumulative salary paid + next year's salary (LEAD)
--- =====================================================
-SELECT emp_id, year, salary,
-  SUM(salary) OVER (PARTITION BY emp_id ORDER BY year
-        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cumulative_paid,
-  LEAD(salary) OVER (PARTITION BY emp_id ORDER BY year)   AS next_year_salary
-FROM SQL_LEARNING.SQL_LEARNING_SCHEMA.emp_salary
-ORDER BY emp_id, year;
-*
-æ«÷× 784bf82f43d6caccc0a1362726851a6d
-×y
-!Interview Prep/SQL/SQl Prep 2.sql…y-- SQL INTERVIEW PRACTICE: SNOWFLAKE
--- Run this script from top to bottom in a Snowflake worksheet.
--- Select a database and schema before running it.
--- All tables are TRANSIENT and will be removed when your session ends.
-
--- ============================================================
--- PART 1: DDL â€” CREATE SAMPLE TABLES
--- ============================================================
-
-CREATE TRANSIENT TABLE departments (
-    department_id   NUMBER,
-    department_name VARCHAR
-);
-
-CREATE TRANSIENT TABLE employees (
-    employee_id   NUMBER,
-    employee_name VARCHAR,
-    department_id NUMBER,
-    manager_id    NUMBER,
-    salary        NUMBER(10, 2),
-    hire_date     DATE
-);
-
-CREATE TRANSIENT TABLE customers_Bkp (
-    customer_id   NUMBER,
-    customer_name VARCHAR
-);
-
-CREATE TRANSIENT TABLE orders_Bkp (
-    order_id    NUMBER,
-    customer_id NUMBER,
-    order_date  DATE,
-    amount      NUMBER(10, 2),
-    status      VARCHAR
-);
-
-CREATE TRANSIENT TABLE signups (
-    signup_id NUMBER,
-    email     VARCHAR,
-    created_at TIMESTAMP_NTZ
-);
-
--- ============================================================
--- PART 2: DML â€” INSERT SAMPLE DATA
--- ============================================================
-
-INSERT INTO departments (department_id, department_name) VALUES
-    (10, 'Engineering'),
-    (20, 'Sales'),
-    (30, 'Marketing'),
-    (40, 'Research');
-
-INSERT INTO employees
-    (employee_id, employee_name, department_id, manager_id, salary, hire_date)
-VALUES
-    (101, 'Alice', 10, NULL, 120000.00, '2018-03-15'),
-    (102, 'Bob',   10, 101,  90000.00, '2020-06-01'),
-    (103, 'Cara',  10, 101,  90000.00, '2021-01-20'),
-    (104, 'Dan',   10, 102,  70000.00, '2022-09-10'),
-    (201, 'Eva',   20, NULL, 110000.00, '2017-11-05'),
-    (202, 'Finn',  20, 201,  80000.00, '2020-02-14'),
-    (203, 'Gia',   20, 201,  75000.00, '2023-04-03'),
-    (301, 'Hugo',  30, NULL,  95000.00, '2019-08-22'),
-    (302, 'Ivy',   30, 301,  65000.00, '2022-12-01');
-
-INSERT INTO customers_Bkp (customer_id, customer_name) VALUES
-    (1, 'Acme Corp'),
-    (2, 'Blue Sky Ltd'),
-    (3, 'Cedar Works'),
-    (4, 'Delta Services'),
-    (5, 'Evergreen Inc'),
-    (6, 'Foxglove Group');
-
-INSERT INTO orders_Bkp (order_id, customer_id, order_date, amount, status) VALUES
-    (1001, 1, '2025-01-10', 100.00, 'completed'),
-    (1002, 1, '2025-01-20', 150.00, 'completed'),
-    (1003, 1, '2025-02-05', 200.00, 'completed'),
-    (1004, 2, '2025-01-12',  80.00, 'completed'),
-    (1005, 2, '2025-02-14', 120.00, 'pending'),
-    (1006, 3, '2025-02-15', 300.00, 'completed'),
-    (1007, 3, '2025-03-01',  50.00, 'cancelled'),
-    (1008, 4, '2025-03-03', 400.00, 'completed'),
-    (1009, 6, '2025-03-10', 250.00, 'pending');
-
-INSERT INTO signups (signup_id, email, created_at) VALUES
-    (1, 'alex@example.com', '2025-01-01 09:00:00'),
-    (2, 'blair@example.com', '2025-01-03 10:30:00'),
-    (3, 'alex@example.com', '2025-02-10 14:15:00'),
-    (4, 'casey@example.com', '2025-02-12 08:45:00'),
-    (5, 'blair@example.com', '2025-03-01 12:00:00');
-
--- ============================================================
--- PART 3: INTERVIEW SCENARIOS
--- Each section includes a question, runnable answer, and explanation.
--- ============================================================
-
-
--- ------------------------------------------------------------
--- SCENARIO 1: Employees earning above their department average
--- ------------------------------------------------------------
--- Question:
--- Find employees whose salary is greater than the average salary
--- in their own department.
-
- SELECT DEPARTMENT_ID,AVG(salary)
-FROM employees
-GROUP BY DEPARTMENT_ID;
-
- SELECT *
-FROM employees;
-
-SELECT
-    e.employee_id,
-    e.employee_name,
-    e.department_id,
-    e.salary
-FROM employees AS e
-WHERE e.salary > (
-    SELECT AVG(e2.salary)
-    FROM employees AS e2
-    WHERE e2.department_id = e.department_id
-)
-ORDER BY e.department_id, e.salary DESC;
-
--- Explanation:
--- The subquery calculates an average for the department of each outer
--- employee row. It is a correlated subquery because it refers to e.department_id.
-
-
--- ------------------------------------------------------------
--- SCENARIO 2: Top 3 salary ranks in each department, including ties
--- ------------------------------------------------------------
--- Question:
--- Return employees whose salary rank is in the top three for their department.
--- Employees tied on salary share a rank.
-
-WITH ranked_employees AS (
-    SELECT
-        employee_id,
-        employee_name,
-        department_id,
-        salary,
-        DENSE_RANK() OVER (
-            PARTITION BY department_id
-            ORDER BY salary DESC
-        ) AS salary_rank
-    FROM employees
-)
-SELECT
-    employee_id,
-    employee_name,
-    department_id,
-    salary,
-    salary_rank
-FROM ranked_employees
-WHERE salary_rank <= 3
-ORDER BY department_id, salary DESC, employee_id;
-
--- Explanation:
--- DENSE_RANK gives equal salaries the same rank and does not leave gaps.
--- This can return more than three employees in a department if salaries tie.
--- Use ROW_NUMBER instead if the requirement is exactly three rows per department.
-
-
--- ------------------------------------------------------------
--- SCENARIO 3: customers_Bkp who have never placed an order
--- ------------------------------------------------------------
--- Question:
--- Find customers_Bkp with no matching row in the orders_Bkp table.
-
-SELECT
-    c.customer_id,
-    c.customer_name
-FROM customers_Bkp AS c
-LEFT JOIN orders_Bkp AS o
-    ON o.customer_id = c.customer_id
-WHERE o.order_id IS NULL
-ORDER BY c.customer_id;
-
--- Explanation:
--- LEFT JOIN retains every customer. For customers_Bkp without an order,
--- o.order_id is NULL, so the WHERE clause keeps only those customers_Bkp.
-
-
--- ------------------------------------------------------------
--- SCENARIO 4: Monthly revenue from completed orders_Bkp
--- ------------------------------------------------------------
--- Question:
--- Calculate completed-order revenue by month.
-
-SELECT
-    DATE_TRUNC('MONTH', order_date)::DATE AS order_month,
-    SUM(amount) AS monthly_revenue
-FROM orders_Bkp
-WHERE status = 'completed'
-GROUP BY DATE_TRUNC('MONTH', order_date)::DATE
-ORDER BY order_month;
-
--- Explanation:
--- DATE_TRUNC groups dates into calendar months, and SUM adds completed
--- order amounts within each month.
-
-
--- ------------------------------------------------------------
--- SCENARIO 5: Second-highest distinct salary
--- ------------------------------------------------------------
--- Question:
--- Find the second-highest distinct salary in the company.
-
-WITH ranked_salaries AS (
-    SELECT
-        salary,
-        DENSE_RANK() OVER (ORDER BY salary DESC) AS salary_rank
-    FROM employees
-)
-SELECT DISTINCT salary
-FROM ranked_salaries
-WHERE salary_rank = 2;
-
--- Explanation:
--- DENSE_RANK ranks distinct salary values. If multiple employees earn
--- the second-highest salary, the query returns that salary once.
--- To return employee details too, rank employees and filter on salary_rank = 2.
-
-
-
--- ------------------------------------------------------------
--- SCENARIO 6: Running completed-order total for each customer
--- ------------------------------------------------------------
--- Question:
--- Show each completed order and the customer's cumulative total up to it.
-
-SELECT
-    customer_id,
-    order_id,
-    order_date,
-    amount,
-    SUM(amount) OVER (
-        PARTITION BY customer_id
-        ORDER BY order_date, order_id
-        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-    ) AS running_total
-FROM orders_Bkp
-WHERE status = 'completed'
-ORDER BY customer_id, order_date, order_id;
-
--- Explanation:
--- The window function accumulates amounts for each customer.
--- order_id makes the ordering deterministic when two orders_Bkp share a date.
-
-
--- ------------------------------------------------------------
--- SCENARIO 7: Keep only the most recent signup for each email
--- ------------------------------------------------------------
--- Question:
--- Return the newest signup record for each email address.
-
-WITH ranked_signups AS (
-    SELECT
-        signup_id,
-        email,
-        created_at,
-        ROW_NUMBER() OVER (
-            PARTITION BY email
-            ORDER BY created_at DESC, signup_id DESC
-        ) AS row_num
-    FROM signups
-)
-SELECT
-    signup_id,
-    email,
-    created_at
-FROM ranked_signups
-WHERE row_num = 1
-ORDER BY email;
-
--- Explanation:
--- ROW_NUMBER numbers each email's rows from newest to oldest.
--- The extra signup_id sort is a tie-breaker if timestamps match.
-
-
--- ------------------------------------------------------------
--- SCENARIO 8: Employee count by department, including empty departments
--- ------------------------------------------------------------
--- Question:
--- Show every department and its employee count, including departments
--- that have no employees.
-
-SELECT * FROM departments;
-
-SELECT
-    d.department_id,
-    d.department_name,
-    COUNT(e.employee_id) AS employee_count
-FROM departments AS d
-LEFT JOIN employees AS e
-    ON e.department_id = d.department_id
-GROUP BY d.department_id, d.department_name
-ORDER BY d.department_id;
-
--- Explanation:
--- LEFT JOIN keeps departments with no employees. COUNT(employee_id) returns
--- zero for those departments; COUNT(*) would count the department row itself.
-
-
--- ------------------------------------------------------------
--- SCENARIO 9: Completed-order revenue per customer, including zero revenue
--- ------------------------------------------------------------
--- Question:
--- Show every customer and their completed-order total. customers_Bkp with no
--- completed orders_Bkp should show zero.
-
-SELECT
-    c.customer_id,
-    c.customer_name,
-    COALESCE(SUM(IFF(o.status = 'completed', o.amount, 0)), 0)
-        AS completed_revenue
-FROM customers_Bkp AS c
-LEFT JOIN orders_Bkp AS o
-    ON o.customer_id = c.customer_id
-GROUP BY c.customer_id, c.customer_name
-ORDER BY completed_revenue DESC, c.customer_id;
-
--- Explanation:
--- COALESCE turns a NULL total into zero. The conditional IFF counts only
--- completed orders_Bkp. Keeping the status condition out of WHERE preserves
--- customers_Bkp who have no completed orders_Bkp.
-
-
--- ------------------------------------------------------------
--- SCENARIO 10: Rank orders_Bkp by amount within each customer
--- ------------------------------------------------------------
--- Question:
--- Rank each customer's orders_Bkp from largest to smallest.
-
-SELECT
-    customer_id,
-    order_id,
-    amount,
-    status,
-    RANK() OVER (
-        PARTITION BY customer_id
-        ORDER BY amount DESC
-    ) AS amount_rank
-FROM orders_Bkp
-ORDER BY customer_id, amount_rank, order_id;
-
--- Explanation:
--- RANK assigns equal amounts the same rank and leaves gaps after ties.
--- Use DENSE_RANK if you do not want gaps, or ROW_NUMBER for unique row numbers.
-
-
--- ------------------------------------------------------------
--- SCENARIO 11: Each employee's share of department payroll
--- ------------------------------------------------------------
--- Question:
--- Calculate each employee's percentage of their department's total salary.
-
-SELECT
-    employee_id,
-    employee_name,
-    department_id,
-    salary,
-    ROUND(
-        100.0 * salary
-        / NULLIF(SUM(salary) OVER (PARTITION BY department_id), 0),
-        2
-    ) AS department_payroll_percentage
-FROM employees
-ORDER BY department_id, salary DESC;
-
--- Explanation:
--- The window SUM calculates total salary per department without collapsing
--- employee rows. NULLIF protects against division by zero.
-
-
--- ------------------------------------------------------------
--- SCENARIO 12: Find duplicate email addresses
--- ------------------------------------------------------------
--- Question:
--- Find email addresses that appear more than once and show their counts.
-
-SELECT
-    email,
-    COUNT(*) AS signup_count
-FROM signups
-GROUP BY email
-HAVING COUNT(*) > 1
-ORDER BY signup_count DESC, email;
-
--- Explanation:
--- GROUP BY forms one group per email. HAVING filters the grouped results,
--- much like WHERE filters individual rows.
-
-
--- ------------------------------------------------------------
--- SCENARIO 13: Show each employee and their manager
--- ------------------------------------------------------------
--- Question:
--- Return each employee's name alongside their manager's name.
-
-SELECT
-    e.employee_id,
-    e.employee_name,
-    m.employee_name AS manager_name
-FROM employees AS e
-LEFT JOIN employees AS m
-    ON e.manager_id = m.employee_id
-ORDER BY e.employee_id;
-
--- Explanation:
--- This is a self-join: employees is used once for the employee and again
--- for the manager. LEFT JOIN retains top-level employees with no manager.
-
-
--- ------------------------------------------------------------
--- SCENARIO 14: orders_Bkp larger than the overall average order amount
--- ------------------------------------------------------------
--- Question:
--- Find orders_Bkp whose amount is greater than the average amount of all orders_Bkp.
-
-SELECT
-    order_id,
-    customer_id,
-    order_date,
-    amount,
-    status
-FROM orders_Bkp
-WHERE amount > (
-    SELECT AVG(amount)
-    FROM orders_Bkp
-)
-ORDER BY amount DESC;
-
--- Explanation:
--- The scalar subquery returns one overall average value. The outer query
--- compares every order amount against that value.
-
-
--- ------------------------------------------------------------
--- SCENARIO 15: Month-over-month completed revenue change
--- ------------------------------------------------------------
--- Question:
--- Show monthly completed revenue and the difference from the previous
--- month with completed revenue.
-
-WITH monthly_revenue AS (
-    SELECT
-        DATE_TRUNC('MONTH', order_date)::DATE AS order_month,
-        SUM(amount) AS revenue
-    FROM orders_Bkp
-    WHERE status = 'completed'
-    GROUP BY DATE_TRUNC('MONTH', order_date)::DATE
-),
-revenue_with_previous_month AS (
-    SELECT
-        order_month,
-        revenue,
-        LAG(revenue) OVER (ORDER BY order_month) AS previous_month_revenue
-    FROM monthly_revenue
-)
-SELECT
-    order_month,
-    revenue,
-    previous_month_revenue,
-    revenue - previous_month_revenue AS revenue_change
-FROM revenue_with_previous_month
-ORDER BY order_month;
-
--- Explanation:
--- LAG reads the revenue value from the previous row in month order.
--- The first month has no previous month, so its previous value and change
--- are NULL. Months with no completed orders_Bkp are not generated by this query.
-
-
--- ------------------------------------------------------------
--- SCENARIO 16: Cumulative completed revenue by month
--- ------------------------------------------------------------
--- Question:
--- Calculate monthly completed revenue and the cumulative revenue total.
-
-WITH monthly_revenue AS (
-    SELECT
-        DATE_TRUNC('MONTH', order_date)::DATE AS order_month,
-        SUM(amount) AS revenue
-    FROM orders_Bkp
-    WHERE status = 'completed'
-    GROUP BY DATE_TRUNC('MONTH', order_date)::DATE
-)
-SELECT
-    order_month,
-    revenue,
-    SUM(revenue) OVER (
-        ORDER BY order_month
-        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-    ) AS cumulative_revenue
-FROM monthly_revenue
-ORDER BY order_month;
-
--- Explanation:
--- The windowed SUM adds each month's revenue to all prior months'
--- revenue, while retaining one output row per month.
-
--- ============================================================
--- END OF SCRIPT
--- ============================================================*
-æ«÷× 4196c902e1cd492dca9ac5dd38fb21f3
 œ.
 (Interview Prep/Setup_files/DBT SETUP.sqlÃ--- Set up the defaults
 CREATE WAREHOUSE IF NOT EXISTS COMPUTE_WH;
@@ -16561,6 +24153,19 @@ from {{ ref('fct_orders') }}
 where net_revenue < 0
 *
 æ«÷× 462b6350d8a65921c705b3e74811a409
+õ
+#Interview Prep/Python Prep/data.txt¡Hello, Python file handling!
+This is line 2.
+Line 3 has numbers: 10 20 30
+Line 4 has   extra   spaces   
+ERROR: something failed on line 5
+INFO: process started
+WARNING: disk usage at 85%
+Line 8: cafÃ©, naÃ¯ve, rÃ©sumÃ© (UTF-8 test)
+
+Line 10 after a blank line
+The last line has no newline*
+Ç …Ù d83ace9b07a5bdf0bc4bb40ab1774e07
 «2
 Interview Prep/DBT Learning.txtÛ1Here are the dbt building blocks in the order youâ€™d explain them in an interview. Each has syntax, a use case, and the line to say.
 
@@ -16783,6 +24388,2436 @@ Preferred technical and professional experience
 
 Years of Experience:10 - 12*
 æ«÷× b79b79b3fed0970981c4ec9cad516612
+§À
+:Interview Prep/Python Prep/04_Python_Coding_Problems.ipynb»¿{
+  "metadata": {
+    "kernelspec": {
+      "display_name": "Jupyter Notebook",
+      "name": "jupyter"
+    }
+  },
+  "nbformat": 4,
+  "nbformat_minor": 5,
+  "cells": [
+    {
+      "id": "2652a34d-9be1-4fa0-b670-e398f7d696a0",
+      "cell_type": "markdown",
+      "metadata": {
+        "codeCollapsed": true,
+        "collapsed": false
+      },
+      "source": "# Python Coding Round â€“ Common Interview Problems\nData Engineer / Snowflake roles. Run the **Imports** cell first, then run each problem cell on its own. Each cell has the solution plus its self-tests."
+    },
+    {
+      "id": "394eca43-342f-4e3d-a1b0-7fd121887b6c",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Imports"
+      },
+      "source": "from collections import Counter, defaultdict, deque, OrderedDict\nimport heapq\nimport re\nprint('Imports loaded')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "e1f9f0c6-b9d4-471c-a8b1-a40b6f4e0e65",
+      "cell_type": "markdown",
+      "metadata": {
+        "codeCollapsed": false
+      },
+      "source": "## 1. Strings"
+    },
+    {
+      "id": "0d1c7d51-7fa8-43f8-98b0-59d765f823b9",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Reverse string"
+      },
+      "source": "def reverse_string(s):                 # O(n)\n    return s[::-1]\n\nassert reverse_string('THAZHAI SELVAN') == 'NAVLES IAHZAHT'\nprint(reverse_string('THAZHAI SELVAN'), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "b9dbbe0f-7574-4734-94d4-d3066ab73e79",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Is palindrome"
+      },
+      "source": "# Problem: Is the string a palindrome (reads the same forwards and backwards)?\n# Rules: ignore upper/lower case, and ignore spaces and punctuation.\n# Example: 'A man, a plan, a canal: Panama' -> 'amanaplanacanalpanama' -> True\n#\n# Time:  O(n), one pass to clean, one to reverse, one to compare\n# Space: O(n), because of the cleaned copy and the reversed copy\n\ndef is_palindrome(s):\n    # Step 1: lowercase everything so 'A' and 'a' count as the same letter.\n    lowered = s.lower()\n\n    # Step 2: remove every character that is NOT a lowercase letter or a digit.\n    #   [^a-z0-9] means 'any character except a-z or 0-9'.\n    #   re.sub replaces each match with '' (removes it).\n    #   This removes spaces, commas, colons, etc.\n    clean = re.sub(r'[^a-z0-9]', '', lowered)\n\n    # Step 3: compare the cleaned string with its reverse.\n    #   clean[::-1] is slice syntax: start to end with step -1, which reverses the string.\n    return clean == clean[::-1]\n\n\n# Interview follow-up: two-pointer version with O(1) extra space (no copies).\ndef is_palindrome_two_pointer(s):\n    left, right = 0, len(s) - 1\n    while left < right:\n        # skip non-alphanumeric characters from both ends\n        if not s[left].isalnum():\n            left += 1\n        elif not s[right].isalnum():\n            right -= 1\n        # compare characters, ignoring case\n        elif s[left].lower() != s[right].lower():\n            return False\n        else:\n            left += 1\n            right -= 1\n    return True\n\n\n# Tests\nassert is_palindrome('A man, a plan, a canal: Panama')\nassert not is_palindrome('race a car')\nassert is_palindrome('')                      # empty string counts as a palindrome\nassert is_palindrome_two_pointer('A man, a plan, a canal: Panama')\nassert not is_palindrome_two_pointer('race a car')\nprint(is_palindrome('A man, a plan, a canal: Panama'), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "374c44ad-2265-425c-b16c-e93b78ecb350",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Is anagram"
+      },
+      "source": "def is_anagram(a, b):                  # O(n)\n    return Counter(a.replace(' ', '').lower()) == Counter(b.replace(' ', '').lower())\n\nassert is_anagram('Listen', 'Silent')\nprint(is_anagram('Listen', 'Silent'), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "2e5ffd6f-0aab-48f7-b6ee-7b8595b27902",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "First non-repeating char"
+      },
+      "source": "def first_non_repeating_char(s):       # O(n)\n    counts = Counter(s)\n    return next((c for c in s if counts[c] == 1), None)\n\nassert first_non_repeating_char('swiss') == 'w'\nprint(first_non_repeating_char('swiss'), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "9ff6866d-da90-44be-8d23-1e6a24950bd8",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Char frequency"
+      },
+      "source": "def char_frequency(s):\n    return dict(Counter(s))\n\nprint(char_frequency('hello'))",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "f7313fdc-ea95-44b9-bb08-367e77408d5d",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Word count"
+      },
+      "source": "def word_count(text):                  # classic 'count words in a file'\n    return Counter(re.findall(r'\\w+', text.lower()))\n\nassert word_count('a b a')['a'] == 2\nprint(word_count('a b a'), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "4e9096dd-ddc4-44a6-ac62-4869c459e95c",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "String compression"
+      },
+      "source": "def compress(s):                       # 'aaabbc' -> 'a3b2c1'\n    if not s:\n        return ''\n    out, prev, n = [], s[0], 1\n    for c in s[1:]:\n        if c == prev:\n            n += 1\n        else:\n            out.append(f'{prev}{n}'); prev, n = c, 1\n    out.append(f'{prev}{n}')\n    return ''.join(out)\n\nassert compress('aaabbc') == 'a3b2c1'\nprint(compress('aaabbc'), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "def60034-950c-4d5a-b96a-5cd9639a38a6",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Longest unique substring"
+      },
+      "source": "def longest_unique_substring(s):       # sliding window, O(n)\n    seen, start, best = {}, 0, 0\n    for i, c in enumerate(s):\n        if c in seen and seen[c] >= start:\n            start = seen[c] + 1\n        seen[c] = i\n        best = max(best, i - start + 1)\n    return best\n\nassert longest_unique_substring('abcabcbb') == 3\nprint(longest_unique_substring('abcabcbb'), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "6147c3df-7053-49f9-8fc4-5891848394f2",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Valid parentheses"
+      },
+      "source": "def valid_parentheses(s):              # stack, O(n)\n    pairs, stack = {')': '(', ']': '[', '}': '{'}, []\n    for c in s:\n        if c in '([{':\n            stack.append(c)\n        elif c in pairs:\n            if not stack or stack.pop() != pairs[c]:\n                return False\n    return not stack\n\nassert valid_parentheses('{[()]}') and not valid_parentheses('(]')\nprint(valid_parentheses('{[()]}'), valid_parentheses('(]'), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "8200d49a-a6d6-4eae-b816-5c78706469ae",
+      "cell_type": "markdown",
+      "metadata": {
+        "codeCollapsed": false
+      },
+      "source": "## 2. Lists / Arrays"
+    },
+    {
+      "id": "2f5ef66c-2880-42b1-8c5d-a335ad8844aa",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Two sum"
+      },
+      "source": "def two_sum(nums, target):             # hash map, O(n)\n    seen = {}\n    for i, n in enumerate(nums):\n        if target - n in seen:\n            return [seen[target - n], i]\n        seen[n] = i\n    return []\n\nassert two_sum([2, 7, 11, 15], 9) == [0, 1]\nprint(two_sum([2, 7, 11, 15], 9), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "244e96e6-a45a-4c8d-b45a-38d0993da8bb",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Remove duplicates (keep order)"
+      },
+      "source": "def remove_duplicates_keep_order(items):\n    return list(dict.fromkeys(items))\n\nassert remove_duplicates_keep_order([3, 1, 3, 2, 1]) == [3, 1, 2]\nprint(remove_duplicates_keep_order([3, 1, 3, 2, 1]), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "998b0958-f127-4914-a3da-3d302c0b622e",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Find duplicates"
+      },
+      "source": "def find_duplicates(items):\n    return [k for k, v in Counter(items).items() if v > 1]\n\nassert sorted(find_duplicates([1, 2, 2, 3, 3])) == [2, 3]\nprint(find_duplicates([1, 2, 2, 3, 3]), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "85738067-26a5-4206-9eb0-34ed38628bca",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Second largest"
+      },
+      "source": "def second_largest(nums):\n    uniq = sorted(set(nums), reverse=True)\n    return uniq[1] if len(uniq) > 1 else None\n\nassert second_largest([5, 5, 3, 9]) == 5\nprint(second_largest([5, 5, 3, 9]), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "29d87e38-0fd7-4a07-9800-dea63187d837",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Missing number"
+      },
+      "source": "def missing_number(nums):              # 0..n with one missing, O(n)\n    n = len(nums)\n    return n * (n + 1) // 2 - sum(nums)\n\nassert missing_number([0, 1, 3]) == 2\nprint(missing_number([0, 1, 3]), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "a9b70fe7-d3c4-42bb-b2c4-1db4e2d90b4c",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Flatten nested list"
+      },
+      "source": "def flatten(nested):                   # arbitrary depth\n    for x in nested:\n        if isinstance(x, (list, tuple)):\n            yield from flatten(x)\n        else:\n            yield x\n\nassert list(flatten([1, [2, [3, (4,)]]])) == [1, 2, 3, 4]\nprint(list(flatten([1, [2, [3, (4,)]]])), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "4107a7e0-2a71-4c08-a94a-887d56f6f84d",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Chunk list"
+      },
+      "source": "def chunk(lst, size):                  # batching rows for API / inserts\n    return [lst[i:i + size] for i in range(0, len(lst), size)]\n\nassert chunk([1, 2, 3, 4, 5], 2) == [[1, 2], [3, 4], [5]]\nprint(chunk([1, 2, 3, 4, 5], 2), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "2697495d-3357-428f-9e91-474c62721263",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Rotate list"
+      },
+      "source": "def rotate(lst, k):\n    k %= len(lst) or 1\n    return lst[-k:] + lst[:-k]\n\nassert rotate([1, 2, 3, 4], 1) == [4, 1, 2, 3]\nprint(rotate([1, 2, 3, 4], 1), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "59b8ff28-44cc-4379-b35f-89f5566e6546",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Max subarray (Kadane)"
+      },
+      "source": "def max_subarray(nums):                # Kadane, O(n)\n    best = cur = nums[0]\n    for n in nums[1:]:\n        cur = max(n, cur + n)\n        best = max(best, cur)\n    return best\n\nassert max_subarray([-2, 1, -3, 4, -1, 2, 1, -5, 4]) == 6\nprint(max_subarray([-2, 1, -3, 4, -1, 2, 1, -5, 4]), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "adc5518a-7566-4f5b-93fa-2559eaa15ec7",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Merge sorted lists"
+      },
+      "source": "def merge_sorted(a, b):                # O(n+m)\n    i = j = 0; out = []\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            out.append(a[i]); i += 1\n        else:\n            out.append(b[j]); j += 1\n    return out + a[i:] + b[j:]\n\nassert merge_sorted([1, 3], [2, 4]) == [1, 2, 3, 4]\nprint(merge_sorted([1, 3], [2, 4]), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "1ef3a788-260c-41f0-bd83-1cf9b78db6f6",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Top K frequent"
+      },
+      "source": "def top_k_frequent(nums, k):           # heap, O(n log k)\n    return [x for x, _ in Counter(nums).most_common(k)]\n\nassert top_k_frequent([1, 1, 1, 2, 2, 3], 2) == [1, 2]\nprint(top_k_frequent([1, 1, 1, 2, 2, 3], 2), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "13085bb7-cbc9-4e98-be9b-4e1589bd7dd0",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Kth largest"
+      },
+      "source": "def kth_largest(nums, k):\n    return heapq.nlargest(k, nums)[-1]\n\nassert kth_largest([3, 2, 1, 5, 6, 4], 2) == 5\nprint(kth_largest([3, 2, 1, 5, 6, 4], 2), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "325ff6a5-3214-4fb9-bb06-7d4ea35c7d78",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Merge intervals"
+      },
+      "source": "def merge_intervals(intervals):        # e.g. overlapping sessions, O(n log n)\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n            out[-1][1] = max(out[-1][1], e)\n        else:\n            out.append([s, e])\n    return out\n\nassert merge_intervals([[1, 3], [2, 6], [8, 10]]) == [[1, 6], [8, 10]]\nprint(merge_intervals([[1, 3], [2, 6], [8, 10]]), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "fcc0becf-c218-4f0e-a7b8-84efa2ae2966",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Binary search"
+      },
+      "source": "def binary_search(arr, target):        # O(log n)\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if arr[mid] == target:\n            return mid\n        lo, hi = (mid + 1, hi) if arr[mid] < target else (lo, mid - 1)\n    return -1\n\nassert binary_search([1, 3, 5, 7], 5) == 2\nprint(binary_search([1, 3, 5, 7], 5), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "62d90a8d-e990-4eb4-86e3-85928d12fdcb",
+      "cell_type": "markdown",
+      "metadata": {
+        "codeCollapsed": false
+      },
+      "source": "## 3. Math Classics"
+    },
+    {
+      "id": "e1188deb-0709-4750-9938-2646d33bd7c3",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Fibonacci"
+      },
+      "source": "def fibonacci(n):\n    a, b = 0, 1\n    for _ in range(n):\n        yield a\n        a, b = b, a + b\n\nassert list(fibonacci(6)) == [0, 1, 1, 2, 3, 5]\nprint(list(fibonacci(6)), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "e7bec192-7df4-4add-9144-824bc7403592",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Is prime"
+      },
+      "source": "def is_prime(n):\n    if n < 2:\n        return False\n    return all(n % i for i in range(2, int(n ** 0.5) + 1))\n\nassert is_prime(29) and not is_prime(1)\nprint(is_prime(29), is_prime(1), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "30bd2577-c437-4368-96e3-b842a840dbd6",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Factorial"
+      },
+      "source": "def factorial(n):\n    return 1 if n <= 1 else n * factorial(n - 1)\n\nassert factorial(5) == 120\nprint(factorial(5), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "f12dcf92-459e-440c-8419-35500927ad33",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "FizzBuzz"
+      },
+      "source": "def fizzbuzz(n):\n    return ['FizzBuzz' if i % 15 == 0 else 'Fizz' if i % 3 == 0 else\n            'Buzz' if i % 5 == 0 else str(i) for i in range(1, n + 1)]\n\nassert fizzbuzz(15)[-1] == 'FizzBuzz'\nprint(fizzbuzz(15), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "3a853cfd-a161-403a-8dd8-ececa2e1bb33",
+      "cell_type": "markdown",
+      "metadata": {
+        "codeCollapsed": false
+      },
+      "source": "## 4. Dicts / Data-Engineering Style\nRun the **Sample records** cell first."
+    },
+    {
+      "id": "500943d0-2bab-4310-b5be-3f47a469be4d",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Sample records"
+      },
+      "source": "recs = [{'id': 1, 'r': 'US', 'amt': 10, 'ts': 1},\n        {'id': 1, 'r': 'US', 'amt': 20, 'ts': 2},\n        {'id': 2, 'r': 'EU', 'amt': 5, 'ts': 1}]\nrecs",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "1fc6a98e-dd2e-48f6-8d7c-c5a746422f5f",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Group by key"
+      },
+      "source": "def group_by_key(records, key):        # like SQL GROUP BY\n    out = defaultdict(list)\n    for r in records:\n        out[r[key]].append(r)\n    return dict(out)\n\nassert len(group_by_key(recs, 'r')['US']) == 2\nprint(group_by_key(recs, 'r'), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "9c1c8d3c-beb0-405c-941c-732e62adb50b",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Sum by"
+      },
+      "source": "def sum_by(records, key, val):\n    out = defaultdict(float)\n    for r in records:\n        out[r[key]] += r[val]\n    return dict(out)\n\nassert sum_by(recs, 'r', 'amt') == {'US': 30, 'EU': 5}\nprint(sum_by(recs, 'r', 'amt'), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "b1b1b460-47bf-4d65-925f-11612fc94318",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Latest per key (dedupe)"
+      },
+      "source": "def latest_per_key(records, key, ts):  # dedupe like ROW_NUMBER() = 1\n    best = {}\n    for r in records:\n        if r[key] not in best or r[ts] > best[r[key]][ts]:\n            best[r[key]] = r\n    return list(best.values())\n\nassert {r['amt'] for r in latest_per_key(recs, 'id', 'ts')} == {20, 5}\nprint(latest_per_key(recs, 'id', 'ts'), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "cc4dc554-e839-4cc0-affd-2ba46080362c",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Flatten nested dict"
+      },
+      "source": "def flatten_dict(d, parent='', sep='_'):   # flatten nested JSON\n    items = {}\n    for k, v in d.items():\n        nk = f'{parent}{sep}{k}' if parent else k\n        if isinstance(v, dict):\n            items.update(flatten_dict(v, nk, sep))\n        else:\n            items[nk] = v\n    return items\n\nassert flatten_dict({'a': {'b': {'c': 1}}, 'd': 2}) == {'a_b_c': 1, 'd': 2}\nprint(flatten_dict({'a': {'b': {'c': 1}}, 'd': 2}), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "25e3d35c-f7e7-46ec-8299-ef27795e2fb6",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Merge / invert dicts"
+      },
+      "source": "def merge_dicts(a, b):\n    return {**a, **b}\n\ndef invert_dict(d):\n    return {v: k for k, v in d.items()}\n\nprint(merge_dicts({'a': 1}, {'b': 2}), invert_dict({'a': 1, 'b': 2}))",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "a759ee74-43c1-4c9f-8747-2860eb4c63c3",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Left join"
+      },
+      "source": "def left_join(left, right, key):       # join two lists of dicts\n    idx = {r[key]: r for r in right}\n    return [{**l, **idx.get(l[key], {})} for l in left]\n\nassert left_join([{'k': 1}], [{'k': 1, 'v': 'x'}], 'k') == [{'k': 1, 'v': 'x'}]\nprint(left_join([{'k': 1}], [{'k': 1, 'v': 'x'}], 'k'), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "7883a192-72c8-4cbe-84da-c7916ee85ace",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Schema diff"
+      },
+      "source": "def schema_diff(src_cols, tgt_cols):   # schema drift detection\n    s, t = set(src_cols), set(tgt_cols)\n    return {'added': sorted(s - t), 'removed': sorted(t - s)}\n\nassert schema_diff(['a', 'b', 'c'], ['a', 'd']) == {'added': ['b', 'c'], 'removed': ['d']}\nprint(schema_diff(['a', 'b', 'c'], ['a', 'd']), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "1a88879a-86df-4b7d-a81d-eb4002f4396e",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Parse log errors"
+      },
+      "source": "def parse_log_errors(lines):           # count ERROR by service from log lines\n    pat = re.compile(r'^(\\S+ \\S+) (ERROR|WARN|INFO) \\[(\\w+)\\]')\n    c = Counter()\n    for line in lines:\n        m = pat.match(line)\n        if m and m.group(2) == 'ERROR':\n            c[m.group(3)] += 1\n    return dict(c)\n\nlogs = ['2026-11-23 10:00:01 ERROR [loader] timeout',\n        '2026-11-23 10:00:02 INFO [loader] ok',\n        '2026-11-23 10:00:03 ERROR [api] 500']\nassert parse_log_errors(logs) == {'loader': 1, 'api': 1}\nprint(parse_log_errors(logs), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "3b8b6df2-85f5-4026-a5d2-db3535e61ad9",
+      "cell_type": "markdown",
+      "metadata": {
+        "codeCollapsed": false
+      },
+      "source": "## 5. Design-ish"
+    },
+    {
+      "id": "375736a2-c02b-4bf1-b35e-1a6e0d254276",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "LRU cache"
+      },
+      "source": "class LRUCache:                        # O(1) get/put\n    def __init__(self, capacity):\n        self.cap, self.data = capacity, OrderedDict()\n\n    def get(self, k):\n        if k not in self.data:\n            return -1\n        self.data.move_to_end(k)\n        return self.data[k]\n\n    def put(self, k, v):\n        self.data[k] = v\n        self.data.move_to_end(k)\n        if len(self.data) > self.cap:\n            self.data.popitem(last=False)\n\nc = LRUCache(2); c.put(1, 1); c.put(2, 2); c.get(1); c.put(3, 3)\nassert c.get(2) == -1 and c.get(1) == 1\nprint(list(c.data.items()), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "98c7bbeb-d7fe-45ef-9f06-a4b67df1d66d",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "title": "Topological sort (task DAG)"
+      },
+      "source": "def topological_sort(deps):            # task DAG ordering (Airflow / Snowflake Task graph)\n    '''deps: {task: [upstream tasks]} -> valid execution order, raises on cycle.'''\n    indeg = {t: 0 for t in deps}\n    children = defaultdict(list)\n    for t, ups in deps.items():\n        for u in ups:\n            indeg.setdefault(u, 0)\n            children[u].append(t)\n            indeg[t] += 1\n    q = deque(sorted(t for t, d in indeg.items() if d == 0))\n    order = []\n    while q:\n        t = q.popleft(); order.append(t)\n        for ch in children[t]:\n            indeg[ch] -= 1\n            if indeg[ch] == 0:\n                q.append(ch)\n    if len(order) != len(indeg):\n        raise ValueError('cycle detected')\n    return order\n\nassert topological_sort({'load': ['extract'], 'transform': ['load'], 'extract': []}) == ['extract', 'load', 'transform']\nprint(topological_sort({'load': ['extract'], 'transform': ['load'], 'extract': []}), 'âœ“')",
+      "outputs": [],
+      "execution_count": null
+    }
+  ]
+}*
+Ç …Ù 672185012910a8a5c93ea27c6005419a
+é4
+&Interview Prep/Python Prep/Rough.ipynb’4{
+  "metadata": {
+    "kernelspec": {
+      "display_name": "Jupyter Notebook",
+      "name": "jupyter"
+    }
+  },
+  "nbformat_minor": 5,
+  "nbformat": 4,
+  "cells": [
+    {
+      "cell_type": "code",
+      "id": "70c02349-830e-4867-9805-eeff8576aa08",
+      "metadata": {
+        "language": "python"
+      },
+      "source": "import copy\norig = [[1, 2], [3, 4]]\nsh = copy.copy(orig)      # new outer list, same inner lists\ndp = copy.deepcopy(orig)  # everything copied recursively\norig[0][0] = 99\nsh[0][0]  # 99  (shared)\ndp[0][0]  # 1\n\nprint (orig)\nprint (sh)\nprint (dp)",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "id": "67e2c456-c672-4ba1-977f-5b775ac09523",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python"
+      },
+      "source": "# *args collects extra positional arguments into a tuple\ndef add_all(*args):\n    print(\"args:\", args)\n    return sum(args)\n\nprint(add_all(1, 2, 3))        # args: (1, 2, 3) -> 6\n\n# **kwargs collects extra keyword arguments into a dict\ndef show_profile(**kwargs):\n    print(\"kwargs:\", kwargs)\n    for key, value in kwargs.items():\n        print(f\"{key} = {value}\")\n\nshow_profile(name=\"Thazhai\", role=\"Data Engineer\", exp=3)\n\n# Combining them (order: regular, *args, keyword-only, **kwargs)\ndef order_summary(customer, *items, discount=0, **details):\n    print(\"Customer:\", customer)\n    print(\"Items:\", items)\n    print(\"Discount:\", discount)\n    print(\"Details:\", details)\n\norder_summary(\"Alice\", \"pen\", \"book\", discount=10, city=\"Chennai\", paid=True)\n\n# Unpacking: * and ** also spread values into a call\nnums = [4, 5, 6]\ninfo = {\"name\": \"Bob\", \"role\": \"Analyst\"}\nprint(add_all(*nums))          # same as add_all(4, 5, 6)\nshow_profile(**info)           # same as show_profile(name=\"Bob\", role=\"Analyst\")\n\n# Common interview use: a wrapper that passes everything through\ndef logger(func):\n    def wrapper(*args, **kwargs):\n        print(f\"Calling {func.__name__} with {args} {kwargs}\")\n        return func(*args, **kwargs)\n    return wrapper\n\n@logger\ndef multiply(a, b):\n    return a * b\n\nprint(multiply(3, b=4))        # Calling multiply with (3,) {'b': 4} -> 12\n\n@logger\ndef add(a, b,c,d):\n    return a + b + c + d\nprint(add(1,2,c=3, d=4)) ",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "dad7fbc2-a147-4083-a40b-d8f963fd7f11",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python"
+      },
+      "source": "a=[1,2,3]\nprint(a)\nprint(a[0])\nprint('value of A is' , a)\na.append(0)\na.append([4, 5]) \na.extend([9])\na.extend([4, 5])  \nprint(f'Value of A is using other method {a}')\n\n\nb=(4,5,6)\nprint(b)\n\nc={\"name\": \"Selvan\", \"Role\" : \"Architect\"}\nprint (c)\nprint (c[\"name\"])",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "d8d27acc-711d-4edb-858e-f2fb0fb647ea",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python"
+      },
+      "source": "a = [1, 2, 3]\na.append([4, 5])     # adds ONE item (the whole list)\nprint(a)             # [1, 2, 3, [4, 5]]  -> len 4\n\nb = [1, 2, 3]\nb.extend([4, 5])     # adds EACH item from the iterable\nprint(b)             # [1, 2, 3, 4, 5]    -> len 5\n\n# With a string\nx = ['a']; x.append('hi');  print(x)   # ['a', 'hi']\ny = ['a']; y.extend('hi');  print(y)   # ['a', 'h', 'i']",
+      "outputs": [],
+      "execution_count": null
+    },
+    {
+      "id": "f748b3d7-7b0b-4a2b-96d1-f57878485d6a",
+      "cell_type": "code",
+      "metadata": {
+        "language": "python",
+        "name": "String",
+        "title": "String"
+      },
+      "source": "s = \" Snowflake Data Cloud \"\n\n# 1. strip(): remove whitespace at the start and end (also lstrip / rstrip)\nprint((s.strip()))         # 'Snowflake Data Cloud'\nprint(repr(s.lstrip()))         # 'Snowflake Data Cloud '\nprint(repr(s.rstrip()))         # ' Snowflake Data Cloud'\nprint(\"xxSnowxx\".strip(\"x\"))    # 'Snow' (strips the given characters)\n\n# 2. lower() / upper() (also title, capitalize, swapcase)\nprint(s.lower())                # ' snowflake data cloud '\nprint(s.upper())                # ' SNOWFLAKE DATA CLOUD '\nprint(\"data cloud\".title())    # 'Data Cloud'\n\n# 3. split(): string -> list\nprint(s.split())                # ['Snowflake', 'Data', 'Cloud'] (no argument: splits on any whitespace and drops the extra spaces)\nprint(\"a,b,,c\".split(\",\"))      # ['a', 'b', '', 'c']\nprint(\"a,b,c,d,e\".split(\",\", 1))    # ['a', 'b,c'] (at most 1 split)\n\n# 4. join(): list -> string (the opposite of split)\nprint(\"-\".join([\"a\", \"b\"]))     # 'a-b'\nwords = s.split()\nprint(\"_\".join(words))\nprint(\"_\".join(words).lower())  # 'snowflake_data_cloud'\n\n# 5. replace()\nprint(s.replace(\"Data\", \"AI\"))  # ' Snowflake AI Cloud '\nprint(\"aaa\".replace(\"a\", \"b\", 2))  # 'bba' (replace t most 2)\n\n# 6. find() vs index()\nprint(s.find(\"Data\"))           # 11\nprint(s.find(\"n\")) \nprint(s.find(\"SQL\"))            # -1 (not found)\n# s.index(\"SQL\")                # raises ValueError instead of returning -1\nprint(\"Data\" in s)              # True (simplest way to check)\nprint(\"SQL\" in s) \n# 7. startswith() / endswith()print(s.startswith(\" Snow\"))    # Trueprint(s.strip().endswith(\"Cloud\"))  # Trueprint(\"file.csv\".endswith((\".csv\", \".txt\")))  # True (a tuple checks several options)\n# 8. f-string formatting\npi, n, name = 3.14159, 1234567, \"Snowflake\"\nprint(f\"{pi:.2f}\")              # '3.14'\nprint(f\"{n:,}\")                 # '1,234,567'\nprint(f\"{0.256:.1%}\")           # '25.6%'\nprint(f\"[{name:>12}]\")          # '[   Snowflake]' (right-align to width 12)\nprint(f\"{name=}\")               # \"name='Snowflake'\" (handy for debugging)\n\n# 9. Slicing and reversing\nt = s.strip()\nprint(s[::-1])                  # ' duolC ataD ekalfwonS '\nprint(s[1:5])\nprint(s[1:5:10])\n#print(s[::5])  \n#print(t[0::])  \nprint(t[:9])                    # 'Snowflake'\nprint(t[-5:])                   # 'Cloud'\nprint(t[::2])                   # 'SofaeDt lu' (every 2nd character)\n\n## Strings are immutable: these methods return a NEW string\n#s.upper()\n#print(s)                        # unchanged: ' Snowflake Data Cloud '\n#s = s.strip()                   # reassign to keep the result\n#\n## Common interview problems\n#print(t == t[::-1])                      # palindrome check -> False\n#print(\" \".join(w[::-1] for w in t.split()))  # 'ekalfwonS ataD duolC'\n#print(t.count(\"a\"))                      # 3",
+      "outputs": [],
+      "execution_count": null
+    }
+  ]
+}*
+Ç …Ù e1155b17f7e348d064c7865b85b13e5b
+¸¨
+HInterview Prep/Snowflake Scenarios/Cortex_AI_Search_Analyst_Agents.ipynb¾§{
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "id": "8669c75b",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "# Snowflake Cortex AI: Search Â· Analyst Â· Agents\n### Hands-on scenario notebook + interview prep\n\n**Database:** `SF_SCENARIO_BASED_LEARNING` â†’ new schema **`CORTEX_AI`** (your other schemas are untouched)\n**Warehouse:** `COMPUTE_WH`\n\n| Component | Data | Answers |\n|---|---|---|\n| **Cortex Search** | Unstructured text | \"What's our refund policy for defective items?\" |\n| **Cortex Analyst** | Structured tables (via a semantic view) | \"Revenue by region last quarter?\" |\n| **Cortex Agent** | Both, orchestrated | \"Which region had most returns, and why?\" |\n\n**Memory hook:** *Search finds text, Analyst writes SQL, and an Agent decides which to use and combines the results.*\n\n**Scenario: \"ShopSmart\" e-commerce.** Orders, customers and products are structured data for Analyst. Support tickets and policy docs are unstructured data for Search. One Agent covers both.\n\nRun the cells top to bottom."
+    },
+    {
+      "cell_type": "markdown",
+      "id": "37644dba",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## 1. Setup"
+    },
+    {
+      "cell_type": "code",
+      "id": "e7a6ba23",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_01",
+        "resultVariableName": "sql_01"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_01\nUSE ROLE ACCOUNTADMIN"
+    },
+    {
+      "cell_type": "code",
+      "id": "7e02183c",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_02",
+        "resultVariableName": "sql_02"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_02\nCREATE SCHEMA IF NOT EXISTS SF_SCENARIO_BASED_LEARNING.CORTEX_AI COMMENT = 'Cortex Search / Analyst / Agents learning'"
+    },
+    {
+      "cell_type": "code",
+      "id": "188d2ffe",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_03",
+        "resultVariableName": "sql_03"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_03\nUSE SCHEMA SF_SCENARIO_BASED_LEARNING.CORTEX_AI"
+    },
+    {
+      "cell_type": "code",
+      "id": "9d7dfa1e",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_04",
+        "resultVariableName": "sql_04"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_04\nUSE WAREHOUSE COMPUTE_WH"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "fb517309",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "Cortex needs the `SNOWFLAKE.CORTEX_USER` database role. ACCOUNTADMIN usually already has it."
+    },
+    {
+      "cell_type": "code",
+      "id": "73fbc38a",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_05",
+        "resultVariableName": "sql_05"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_05\nGRANT DATABASE ROLE SNOWFLAKE.CORTEX_USER TO ROLE ACCOUNTADMIN"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "f18cc97b",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "If a model is unavailable in your region, uncomment and run the next cell (it enables cross-region inference)."
+    },
+    {
+      "cell_type": "code",
+      "id": "d7f3410d",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_06",
+        "resultVariableName": "sql_06"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_06\n-- ALTER ACCOUNT SET CORTEX_ENABLED_CROSS_REGION = 'ANY_REGION';\nSELECT 'optional step' AS note"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "4ec2f580",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## 2. Sample data\n### 2.1 Structured tables (used by Analyst)"
+    },
+    {
+      "cell_type": "code",
+      "id": "eab18c21",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_07",
+        "resultVariableName": "sql_07"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_07\nCREATE OR REPLACE TABLE SF_SCENARIO_BASED_LEARNING.CORTEX_AI.CUSTOMERS (\n  CUSTOMER_ID INT, CUSTOMER_NAME STRING, REGION STRING, SEGMENT STRING, SIGNUP_DATE DATE)"
+    },
+    {
+      "cell_type": "code",
+      "id": "4f56471c",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_08",
+        "resultVariableName": "sql_08"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_08\nINSERT INTO SF_SCENARIO_BASED_LEARNING.CORTEX_AI.CUSTOMERS VALUES\n (1,'Asha Rao','South','Consumer','2024-01-10'),\n (2,'John Smith','North','Corporate','2023-11-05'),\n (3,'Priya Nair','South','Corporate','2024-03-22'),\n (4,'Mike Chen','West','Consumer','2024-02-14'),\n (5,'Sara Ali','East','Home Office','2023-09-30'),\n (6,'Ravi Kumar','North','Consumer','2024-05-01')"
+    },
+    {
+      "cell_type": "code",
+      "id": "9dbff27f",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_09",
+        "resultVariableName": "sql_09"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_09\nCREATE OR REPLACE TABLE SF_SCENARIO_BASED_LEARNING.CORTEX_AI.PRODUCTS (\n  PRODUCT_ID INT, PRODUCT_NAME STRING, CATEGORY STRING, UNIT_PRICE NUMBER(10,2))"
+    },
+    {
+      "cell_type": "code",
+      "id": "f47e9d1c",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_10",
+        "resultVariableName": "sql_10"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_10\nINSERT INTO SF_SCENARIO_BASED_LEARNING.CORTEX_AI.PRODUCTS VALUES\n (101,'Wireless Earbuds','Electronics',59.99),\n (102,'Smart Watch','Electronics',199.00),\n (103,'Running Shoes','Apparel',89.50),\n (104,'Coffee Maker','Home',120.00),\n (105,'Yoga Mat','Fitness',25.00)"
+    },
+    {
+      "cell_type": "code",
+      "id": "d7a31a4f",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_11",
+        "resultVariableName": "sql_11"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_11\nCREATE OR REPLACE TABLE SF_SCENARIO_BASED_LEARNING.CORTEX_AI.ORDERS (\n  ORDER_ID INT, CUSTOMER_ID INT, PRODUCT_ID INT, ORDER_DATE DATE,\n  QUANTITY INT, AMOUNT NUMBER(10,2), STATUS STRING)"
+    },
+    {
+      "cell_type": "code",
+      "id": "380a1566",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_12",
+        "resultVariableName": "sql_12"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_12\nINSERT INTO SF_SCENARIO_BASED_LEARNING.CORTEX_AI.ORDERS VALUES\n (1001,1,101,'2026-08-03',2,119.98,'DELIVERED'),\n (1002,2,102,'2026-08-15',1,199.00,'RETURNED'),\n (1003,3,104,'2026-09-02',1,120.00,'DELIVERED'),\n (1004,4,103,'2026-09-10',2,179.00,'DELIVERED'),\n (1005,5,105,'2026-09-21',4,100.00,'CANCELLED'),\n (1006,6,102,'2026-10-05',1,199.00,'RETURNED'),\n (1007,1,104,'2026-10-12',1,120.00,'DELIVERED'),\n (1008,2,101,'2026-10-20',3,179.97,'DELIVERED'),\n (1009,3,102,'2026-10-28',1,199.00,'RETURNED'),\n (1010,4,105,'2026-11-02',2,50.00,'DELIVERED')"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "780e3a01",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### 2.2 Unstructured tables (used by Search)"
+    },
+    {
+      "cell_type": "code",
+      "id": "bdd52270",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_13",
+        "resultVariableName": "sql_13"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_13\nCREATE OR REPLACE TABLE SF_SCENARIO_BASED_LEARNING.CORTEX_AI.SUPPORT_TICKETS (\n  TICKET_ID INT, CUSTOMER_ID INT, PRODUCT_ID INT, REGION STRING, CREATED_AT DATE, TICKET_TEXT STRING)"
+    },
+    {
+      "cell_type": "code",
+      "id": "2536e147",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_14",
+        "resultVariableName": "sql_14"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_14\nINSERT INTO SF_SCENARIO_BASED_LEARNING.CORTEX_AI.SUPPORT_TICKETS VALUES\n (1,2,102,'North','2026-08-18','The smart watch battery drains within 4 hours. I want a refund.'),\n (2,6,102,'North','2026-10-07','Smart watch screen flickers and the strap broke after a week.'),\n (3,3,102,'South','2026-10-30','Watch does not sync with my Android phone, returning it.'),\n (4,1,101,'South','2026-08-10','Earbuds are great but the left one is slightly quieter.'),\n (5,4,103,'West','2026-09-15','Shoes arrived late, delivery took 12 days.'),\n (6,5,105,'East','2026-09-22','Cancelled the yoga mat order because shipping cost was too high.')"
+    },
+    {
+      "cell_type": "code",
+      "id": "668575ed",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_15",
+        "resultVariableName": "sql_15"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_15\nCREATE OR REPLACE TABLE SF_SCENARIO_BASED_LEARNING.CORTEX_AI.POLICY_DOCS (DOC_ID INT, TITLE STRING, CONTENT STRING)"
+    },
+    {
+      "cell_type": "code",
+      "id": "80d85a3f",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_16",
+        "resultVariableName": "sql_16"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_16\nINSERT INTO SF_SCENARIO_BASED_LEARNING.CORTEX_AI.POLICY_DOCS VALUES\n (1,'Return Policy','Items can be returned within 30 days of delivery. Electronics must be in original packaging. Damaged or defective items get a full refund including shipping.'),\n (2,'Shipping Policy','Standard shipping takes 3-7 business days. Orders above $100 ship free. Express shipping costs $15.'),\n (3,'Warranty Policy','Electronics carry a 1-year manufacturer warranty covering battery and screen defects. Physical damage is not covered.')"
+    },
+    {
+      "cell_type": "code",
+      "id": "02409df4",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_17",
+        "resultVariableName": "sql_17"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_17\nSELECT * FROM SF_SCENARIO_BASED_LEARNING.CORTEX_AI.ORDERS"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "f643f0db",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## 3. Cortex Search\n**Concept:** a managed service over a text column. It combines vector and keyword search (hybrid) with semantic reranking. Snowflake manages the embeddings, the index and the refreshes.\n- `ON`: the column that gets searched\n- `ATTRIBUTES`: columns you can filter on\n- `TARGET_LAG`: how fresh the index stays (works like dynamic tables)\n- Main use case: **RAG** (retrieve relevant context, then let an LLM generate a grounded answer)\n\nCreating a service can take a minute or two."
+    },
+    {
+      "cell_type": "markdown",
+      "id": "219fd8ae",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## 3.0 Concepts: keyword vs vector vs hybrid search, RAG, and how Cortex Search works\n\n### Keyword search (also called lexical search)\nKeyword search matches the **exact words** in your query against the documents.\n- Text is split into words (tokens), and an **inverted index** maps each word to the documents that contain it:\n```\n\"battery\" â†’ [ticket 1]\n\"watch\"   â†’ [ticket 1, 2, 3]\n\"refund\"  â†’ [ticket 1]\n```\n- Results are scored with **BM25**, which ranks a word higher when it's frequent in this document but rare across all documents.\n\n| Good at | Weak at |\n|---|---|\n| Exact terms: SKUs, error codes, names (`ERR-504`) | Synonyms/meaning: \"power problem\" â‰  \"battery drains\" |\n| Fast, predictable | Paraphrases, typos |"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "91669b94",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### Vector search (also called semantic search)\nVector search matches on **meaning** rather than exact words.\n- An **embedding model** turns text into a vector (a list of numbers, e.g. 768 of them). Similar meanings end up close together:\n```\n\"battery drains in 4 hours\"  â†’ [0.12, -0.83, 0.44, ...]\n\"wearable power problems\"    â†’ [0.10, -0.80, 0.47, ...]  â† close (similar meaning)\n\"shoes arrived late\"         â†’ [-0.65, 0.21, 0.09, ...]  â† far\n```\n- The query is embedded with the same model, and the **nearest vectors** are returned (usually by cosine similarity, using approximate-nearest-neighbour indexes for speed).\n\n| Good at | Weak at |\n|---|---|\n| Synonyms, paraphrases, intent | Exact codes/IDs (`ERR-504` vs `ERR-505` look almost the same) |\n| Natural-language questions | Can return \"related but wrong\" results |\n\nSnowflake also exposes embeddings directly: `AI_EMBED(...)` returns a `VECTOR` and `VECTOR_COSINE_SIMILARITY(a, b)` compares two of them. Cortex Search does this for you."
+    },
+    {
+      "cell_type": "markdown",
+      "id": "60ce7a76",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### Hybrid search: what Cortex Search uses\n```\nQuery: \"smart watch battery refund\"\n   â”œâ”€â”€â–º Keyword search â”€â”€â–º candidates (exact matches)\n   â”œâ”€â”€â–º Vector search  â”€â”€â–º candidates (meaning matches)\n   â–¼\n Merge  â†’  Semantic reranker (reads query + candidate together, scores relevance)\n   â–¼\n Top-k results (ATTRIBUTES filters applied)\n```\n**Why hybrid:** vector search catches meaning, keyword search catches exact terms, and the reranker puts the best results on top."
+    },
+    {
+      "cell_type": "markdown",
+      "id": "74993dab",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### How Cortex Search works behind the scenes\nThis follows Snowflake's documentation. The internal index technology isn't published.\n\n**When you run `CREATE CORTEX SEARCH SERVICE ... AS (SELECT ...)`:**\n1. **Source query:** your warehouse runs the `SELECT`, which defines the rows that get indexed.\n2. **Embedding:** the `ON` column is embedded (e.g. `snowflake-arctic-embed-m-v1.5`). This costs embedding tokens plus warehouse time.\n3. **Indexing:** Snowflake builds and manages both the vector index and the keyword index.\n4. **Serving:** queries are served by Snowflake-managed compute, not your warehouse. That gives low latency and a separate serving charge per GB indexed per month.\n5. **Refresh:** like a dynamic table, changes are checked against `TARGET_LAG` and **only changed rows** are re-embedded (incremental refresh).\n\n**When you query it:** the query is embedded with the same model, keyword and vector search run, `filter` conditions on `ATTRIBUTES` columns are applied, the reranker orders the results, and the top `limit` rows are returned.\n\n**Access:** the index is built with the **owner's rights**, and users need `USAGE` on the service. For row-level restrictions, use filters or separate services.\n\n**Files rather than tables?** Cortex Search indexes rows of text. Parse and chunk the files first (see section 5A)."
+    },
+    {
+      "cell_type": "markdown",
+      "id": "67d2d401",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### RAG (Retrieval Augmented Generation)\nRAG gives the LLM **your data at question time**, so it answers from facts rather than from memory.\n```\nQuestion\n   â”‚ 1. RETRIEVE  â€“ Cortex Search returns the top-k relevant chunks\n   â–¼\n   â”‚ 2. AUGMENT   â€“ put those chunks into the prompt as \"context\"\n   â–¼\n   â”‚ 3. GENERATE  â€“ LLM (AI_COMPLETE) answers ONLY from that context, with citations\n   â–¼\nGrounded answer\n```\n**Why RAG:**\n- LLMs don't know your private or recent data, and RAG supplies it without retraining.\n- Grounded context plus \"answer only from context\" reduces hallucinations.\n- Citations make answers verifiable.\n- Access to the data stays under Snowflake governance.\n\n**RAG vs fine-tuning:** RAG adds *knowledge* (fresh, private facts), while fine-tuning changes *behaviour* (style, format, a domain task). Many systems use both.\n\n**RAG in Snowflake:**\n- Do it yourself: `SEARCH_PREVIEW` (retrieve) + `AI_COMPLETE` (generate). See section 3.3 (tables) and section 5A (files).\n- Managed: a **Cortex Agent** with a `cortex_search` tool does retrieve, augment and generate automatically, with citations (section 5).\n\n**Common RAG problems and fixes:**\n\n| Problem | Fix |\n|---|---|\n| Wrong chunks retrieved | Better chunk size/overlap, add ATTRIBUTES filters, tune `limit` |\n| Hallucinated answer | Strict \"context only, else say I don't know\" prompt; stronger model |\n| Answer misses info split across chunks | Increase overlap or chunk size; retrieve more chunks |\n| Stale answers | Lower `TARGET_LAG`; incremental ingestion pipeline |\n\n**Interview one-liners:**\n- Vector search uses embeddings plus nearest-neighbour similarity and matches meaning.\n- Keyword search uses an inverted index plus BM25 and matches exact terms.\n- Cortex Search is a hybrid of both plus a semantic reranker: managed, incremental, served by Snowflake.\n- RAG means retrieve â†’ augment â†’ generate, which grounds the LLM in your data."
+    },
+    {
+      "cell_type": "code",
+      "id": "0dbfbedb",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_18",
+        "resultVariableName": "sql_18"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_18\nCREATE OR REPLACE CORTEX SEARCH SERVICE SF_SCENARIO_BASED_LEARNING.CORTEX_AI.TICKET_SEARCH\n  ON TICKET_TEXT\n  ATTRIBUTES REGION, PRODUCT_ID\n  WAREHOUSE = COMPUTE_WH\n  TARGET_LAG = '1 hour'\nAS (\n  SELECT TICKET_ID, TICKET_TEXT, REGION, PRODUCT_ID, CUSTOMER_ID, CREATED_AT\n  FROM SF_SCENARIO_BASED_LEARNING.CORTEX_AI.SUPPORT_TICKETS\n)"
+    },
+    {
+      "cell_type": "code",
+      "id": "8d56878e",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_19",
+        "resultVariableName": "sql_19"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_19\nCREATE OR REPLACE CORTEX SEARCH SERVICE SF_SCENARIO_BASED_LEARNING.CORTEX_AI.POLICY_SEARCH\n  ON CONTENT\n  ATTRIBUTES TITLE\n  WAREHOUSE = COMPUTE_WH\n  TARGET_LAG = '1 day'\nAS (SELECT DOC_ID, TITLE, CONTENT FROM SF_SCENARIO_BASED_LEARNING.CORTEX_AI.POLICY_DOCS)"
+    },
+    {
+      "cell_type": "code",
+      "id": "a1f0de92",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_20",
+        "resultVariableName": "sql_20"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_20\nSHOW CORTEX SEARCH SERVICES IN SCHEMA SF_SCENARIO_BASED_LEARNING.CORTEX_AI"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "f7f73110",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### 3.1 Semantic search\nNone of the words \"wearable\" or \"power\" appear in the tickets, but the battery-drain watch ticket should still rank first."
+    },
+    {
+      "cell_type": "code",
+      "id": "2bed9b26",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_21",
+        "resultVariableName": "sql_21"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_21\nSELECT r.value:TICKET_ID::INT AS TICKET_ID, r.value:REGION::STRING AS REGION, r.value:TICKET_TEXT::STRING AS TICKET_TEXT\nFROM TABLE(FLATTEN(PARSE_JSON(SNOWFLAKE.CORTEX.SEARCH_PREVIEW(\n  'SF_SCENARIO_BASED_LEARNING.CORTEX_AI.TICKET_SEARCH',\n  '{\"query\":\"wearable device power problems\",\"columns\":[\"TICKET_ID\",\"TICKET_TEXT\",\"REGION\"],\"limit\":3}'\n))['results'])) r"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "4781ec51",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### 3.2 Search with a filter (REGION = North)\nFilter operators: `@eq`, `@contains`, `@gte`, `@lte`, `@and`, `@or`, `@not`."
+    },
+    {
+      "cell_type": "code",
+      "id": "78aa1eea",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_22",
+        "resultVariableName": "sql_22"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_22\nSELECT r.value:REGION::STRING AS REGION, r.value:TICKET_TEXT::STRING AS TICKET_TEXT\nFROM TABLE(FLATTEN(PARSE_JSON(SNOWFLAKE.CORTEX.SEARCH_PREVIEW(\n  'SF_SCENARIO_BASED_LEARNING.CORTEX_AI.TICKET_SEARCH',\n  '{\"query\":\"watch issues\",\"columns\":[\"TICKET_TEXT\",\"REGION\"],\"filter\":{\"@eq\":{\"REGION\":\"North\"}},\"limit\":5}'\n))['results'])) r"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "4597777b",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### 3.3 RAG: Search + LLM\nRetrieve the relevant policies, then have an LLM answer using only that context. Change the model name if it isn't available in your region (e.g. `mistral-large2`, `llama3.1-70b`)."
+    },
+    {
+      "cell_type": "code",
+      "id": "91bd6026",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_23",
+        "resultVariableName": "sql_23"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_23\nWITH ctx AS (\n  SELECT PARSE_JSON(SNOWFLAKE.CORTEX.SEARCH_PREVIEW(\n    'SF_SCENARIO_BASED_LEARNING.CORTEX_AI.POLICY_SEARCH',\n    '{\"query\":\"Can I return a smart watch with a battery defect?\",\"columns\":[\"TITLE\",\"CONTENT\"],\"limit\":3}'\n  ))['results'] AS r\n)\nSELECT SNOWFLAKE.CORTEX.COMPLETE(\n  'claude-3-5-sonnet',\n  'Answer ONLY using this context. If unknown, say so. Cite policy titles.\\nContext: ' || r::STRING ||\n  '\\nQuestion: Can I return a smart watch with a battery defect?'\n) AS ANSWER\nFROM ctx"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "646a9828",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### 3.4 Same search from Python (Snowflake Python API)"
+    },
+    {
+      "cell_type": "code",
+      "id": "1ab8cab2",
+      "execution_count": null,
+      "metadata": {
+        "language": "python"
+      },
+      "outputs": [],
+      "source": "from snowflake.snowpark.context import get_active_session\nfrom snowflake.core import Root\nsession = get_active_session()\nsvc = Root(session).databases[\"SF_SCENARIO_BASED_LEARNING\"].schemas[\"CORTEX_AI\"].cortex_search_services[\"TICKET_SEARCH\"]\nresp = svc.search(query=\"delivery delays and shipping cost\", columns=[\"TICKET_TEXT\", \"REGION\"], limit=3)\nprint(resp.to_json())"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "bf976817",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "**Production pattern for PDFs** (reference only, not run here):\nstage â†’ `SNOWFLAKE.CORTEX.PARSE_DOCUMENT` â†’ `SNOWFLAKE.CORTEX.SPLIT_TEXT_RECURSIVE_CHARACTER` (chunking) â†’ chunk table â†’ `CREATE CORTEX SEARCH SERVICE ... ON CHUNK`.\n\n**Other real-world uses:** HR policy bot, compliance manuals, maintenance logs (\"similar failures\"), product catalog search, IT incident/RCA knowledge base."
+    },
+    {
+      "cell_type": "markdown",
+      "id": "cdb8ca2d",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## 4. Cortex Analyst\n**Concept:** turns natural-language questions into SQL. Its accuracy comes from a **semantic view** that defines tables, relationships, facts, dimensions, metrics and synonyms (for example, \"clients\" means customers and \"sales\" means revenue).\nIt runs the SQL with the **caller's role**, so RBAC, masking and row access policies all apply."
+    },
+    {
+      "cell_type": "code",
+      "id": "ba644f49",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_24",
+        "resultVariableName": "sql_24"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_24\nCREATE OR REPLACE SEMANTIC VIEW SF_SCENARIO_BASED_LEARNING.CORTEX_AI.SALES_SV\n  TABLES (\n    customers AS SF_SCENARIO_BASED_LEARNING.CORTEX_AI.CUSTOMERS PRIMARY KEY (CUSTOMER_ID)\n      WITH SYNONYMS = ('clients','buyers') COMMENT = 'Customer master',\n    products  AS SF_SCENARIO_BASED_LEARNING.CORTEX_AI.PRODUCTS  PRIMARY KEY (PRODUCT_ID) COMMENT = 'Product catalog',\n    orders    AS SF_SCENARIO_BASED_LEARNING.CORTEX_AI.ORDERS    PRIMARY KEY (ORDER_ID)   COMMENT = 'One row per order'\n  )\n  RELATIONSHIPS (\n    orders_to_customers AS orders (CUSTOMER_ID) REFERENCES customers,\n    orders_to_products  AS orders (PRODUCT_ID)  REFERENCES products\n  )\n  FACTS (\n    orders.order_amount AS AMOUNT COMMENT = 'Order value in USD',\n    orders.order_qty    AS QUANTITY\n  )\n  DIMENSIONS (\n    customers.customer_name AS CUSTOMER_NAME,\n    customers.region        AS REGION WITH SYNONYMS = ('area','zone'),\n    customers.segment       AS SEGMENT,\n    products.product_name   AS PRODUCT_NAME,\n    products.category       AS CATEGORY,\n    orders.order_date       AS ORDER_DATE,\n    orders.order_month      AS DATE_TRUNC('MONTH', ORDER_DATE),\n    orders.status           AS STATUS COMMENT = 'DELIVERED, RETURNED or CANCELLED'\n  )\n  METRICS (\n    orders.total_revenue   AS SUM(orders.order_amount) WITH SYNONYMS = ('sales','revenue'),\n    orders.order_count     AS COUNT(orders.ORDER_ID),\n    orders.return_count    AS COUNT_IF(orders.STATUS = 'RETURNED'),\n    orders.avg_order_value AS AVG(orders.order_amount)\n  )\n  COMMENT = 'ShopSmart sales semantic view'"
+    },
+    {
+      "cell_type": "code",
+      "id": "54eb3afc",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_25",
+        "resultVariableName": "sql_25"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_25\nDESCRIBE SEMANTIC VIEW SF_SCENARIO_BASED_LEARNING.CORTEX_AI.SALES_SV"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "df02928a",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### 4.1 Query the semantic view with SQL\nThe metric definition lives in one place, so everyone gets the same number."
+    },
+    {
+      "cell_type": "code",
+      "id": "b8fdce5f",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_26",
+        "resultVariableName": "sql_26"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_26\nSELECT * FROM SEMANTIC_VIEW(\n  SF_SCENARIO_BASED_LEARNING.CORTEX_AI.SALES_SV\n  DIMENSIONS customers.region\n  METRICS orders.total_revenue, orders.return_count\n) ORDER BY total_revenue DESC"
+    },
+    {
+      "cell_type": "code",
+      "id": "eeadfd56",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_27",
+        "resultVariableName": "sql_27"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_27\nSELECT * FROM SEMANTIC_VIEW(\n  SF_SCENARIO_BASED_LEARNING.CORTEX_AI.SALES_SV\n  DIMENSIONS orders.order_month\n  METRICS orders.total_revenue, orders.order_count\n) ORDER BY order_month"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "907963d8",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### 4.2 Ask in natural language\nOpen **Snowsight â†’ AI & ML â†’ Cortex Analyst**, select `SF_SCENARIO_BASED_LEARNING.CORTEX_AI.SALES_SV`, and try:\n- *Which region has the highest return count?* (expected: North, with 2)\n- *Total revenue by month*\n- *Top 3 products by sales*\n- *Revenue from corporate clients in South* (this tests the synonym \"clients\")\n\nFrom an application, use the REST endpoint `POST /api/v2/cortex/analyst/message` with the body `{\"messages\":[...], \"semantic_view\":\"SF_SCENARIO_BASED_LEARNING.CORTEX_AI.SALES_SV\"}`.\n\n**Verified queries (VQRs):** in the same UI, save trusted questionâ†’SQL pairs. Analyst reuses them and marks those answers as verified."
+    },
+    {
+      "cell_type": "markdown",
+      "id": "ea49f54b",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## 5. Cortex Agent\n**Concept:** the orchestrator. For each question it **plans** the work, **uses tools** (Analyst, Search, custom procedures), **reflects** on the results, and **responds** with a combined answer that includes citations and SQL."
+    },
+    {
+      "cell_type": "code",
+      "id": "06a528b8",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_28",
+        "resultVariableName": "sql_28"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_28\nCREATE OR REPLACE AGENT SF_SCENARIO_BASED_LEARNING.CORTEX_AI.SHOPSMART_AGENT\n  COMMENT = 'Sales + support assistant'\n  PROFILE = '{\"display_name\": \"ShopSmart Assistant\"}'\n  FROM SPECIFICATION\n$$\nmodels:\n  orchestration: auto\n\ninstructions:\n  response: \"Be concise. Show numbers in tables. Cite policy titles when used.\"\n  orchestration: >\n    Use SalesAnalyst for revenue, order, return or customer metric questions.\n    Use TicketSearch for customer complaints and feedback.\n    Use PolicySearch for return, shipping or warranty rules.\n    For mixed questions call SalesAnalyst first, then search, then combine.\n  sample_questions:\n    - question: \"Which region had the most returns and why?\"\n    - question: \"Is a smart watch with battery issues covered by warranty?\"\n\ntools:\n  - tool_spec:\n      type: cortex_analyst_text_to_sql\n      name: SalesAnalyst\n      description: \"Structured sales data: orders, revenue, returns, customers, products.\"\n  - tool_spec:\n      type: cortex_search\n      name: TicketSearch\n      description: \"Free-text customer support tickets and complaints.\"\n  - tool_spec:\n      type: cortex_search\n      name: PolicySearch\n      description: \"Company return, shipping and warranty policies.\"\n\ntool_resources:\n  SalesAnalyst:\n    semantic_view: SF_SCENARIO_BASED_LEARNING.CORTEX_AI.SALES_SV\n    execution_environment:\n      type: warehouse\n      warehouse: COMPUTE_WH\n  TicketSearch:\n    name: SF_SCENARIO_BASED_LEARNING.CORTEX_AI.TICKET_SEARCH\n    max_results: 5\n    id_column: TICKET_ID\n  PolicySearch:\n    name: SF_SCENARIO_BASED_LEARNING.CORTEX_AI.POLICY_SEARCH\n    max_results: 3\n    id_column: DOC_ID\n    title_column: TITLE\n$$"
+    },
+    {
+      "cell_type": "code",
+      "id": "d9266644",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_29",
+        "resultVariableName": "sql_29",
+        "collapsed": true
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_29\nSHOW AGENTS IN SCHEMA SF_SCENARIO_BASED_LEARNING.CORTEX_AI"
+    },
+    {
+      "cell_type": "code",
+      "id": "ac64c9ea",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_30",
+        "resultVariableName": "sql_30"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_30\nDESCRIBE AGENT SF_SCENARIO_BASED_LEARNING.CORTEX_AI.SHOPSMART_AGENT"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "111ab32f",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### 5.1 Chat with the agent\nOpen **Snowsight â†’ AI & ML â†’ Agents â†’ SHOPSMART_AGENT** (or Snowflake Intelligence) and ask:\n\n> *Which region had the most returns and what are customers complaining about?*\n\nWhat the agent should do:\n1. Plan: split the question into a structured part (returns by region) and an unstructured part (complaints).\n2. **SalesAnalyst** finds that North has 2 returns, both Smart Watch.\n3. **TicketSearch**, filtered to North, finds battery drain, screen flicker and a broken strap.\n4. **PolicySearch** finds that the warranty covers battery and screen defects.\n5. It combines these into a single answer with citations.\n\nThe REST endpoint is `POST /api/v2/databases/SF_SCENARIO_BASED_LEARNING/schemas/CORTEX_AI/agents/SHOPSMART_AGENT:run`, and the response is streamed as server-sent events."
+    },
+    {
+      "cell_type": "markdown",
+      "id": "a7ba10ba",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### 5.2 Custom tool: a stored procedure the agent can call to take an action"
+    },
+    {
+      "cell_type": "code",
+      "id": "1e2c1e86",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_31",
+        "resultVariableName": "sql_31"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_31\nCREATE OR REPLACE PROCEDURE SF_SCENARIO_BASED_LEARNING.CORTEX_AI.CREATE_REFUND_REQUEST(ORDER_ID INT, REASON STRING)\nRETURNS STRING LANGUAGE SQL AS\n$$\nBEGIN\n  RETURN 'Refund request created for order ' || :ORDER_ID || ' (' || :REASON || ')';\nEND;\n$$"
+    },
+    {
+      "cell_type": "code",
+      "id": "8e38bd6c",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_32",
+        "resultVariableName": "sql_32"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_32\nCALL SF_SCENARIO_BASED_LEARNING.CORTEX_AI.CREATE_REFUND_REQUEST(1002, 'Battery defect')"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "0dc9edb6",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "To let the agent call it, add it to the agent as a `generic` tool that points at this procedure. The easiest way is **Agents UI â†’ Edit â†’ Tools â†’ Custom tool**."
+    },
+    {
+      "cell_type": "markdown",
+      "id": "7ee459a3",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## 5A. Cortex Search over files in a stage (PDF / DOCX / PPTX)\nCortex Search indexes **rows of text** (the results of a query), not raw files. It also doesn't chunk text for you, because each source row becomes one search unit. So for files the pipeline is:\n\n```\n@stage â†’ AI_PARSE_DOCUMENT (text) â†’ SPLIT_TEXT_RECURSIVE_CHARACTER (chunks) â†’ chunk table â†’ CORTEX SEARCH SERVICE\n```\n\n**Why chunk?** Embedding models have input limits, one vector for a 50-page PDF blurs its meaning, and smaller chunks give precise matches and shorter LLM prompts. The overlap keeps sentences from being cut off at chunk boundaries.\n\n> **Cost:** `AI_PARSE_DOCUMENT` is billed per page. Check current rates in the Snowflake docs (\"AI Functions costs\" and the Service Consumption Table) before you parse many files."
+    },
+    {
+      "cell_type": "markdown",
+      "id": "7591d2f0",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### Step 1: Create a stage\nThe stage must use server-side encryption (`SNOWFLAKE_SSE`) for parsing to work. Its directory table lists the files."
+    },
+    {
+      "cell_type": "code",
+      "id": "50e6d29b",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "files_01",
+        "resultVariableName": "files_01"
+      },
+      "outputs": [],
+      "source": "%%sql -r files_01\nCREATE STAGE IF NOT EXISTS SF_SCENARIO_BASED_LEARNING.CORTEX_AI.DOCS_STAGE\n  DIRECTORY = (ENABLE = TRUE)\n  ENCRYPTION = (TYPE = 'SNOWFLAKE_SSE')"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "2fcab1c3",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### Step 2: Upload files\nIn Snowsight, go to **Data â†’ Databases â†’ SF_SCENARIO_BASED_LEARNING â†’ CORTEX_AI â†’ Stages â†’ DOCS_STAGE â†’ + Files**, upload a few PDFs (HR policy, product manual, etc.), then refresh the directory."
+    },
+    {
+      "cell_type": "code",
+      "id": "b1c736b0",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "files_02",
+        "resultVariableName": "files_02"
+      },
+      "outputs": [],
+      "source": "%%sql -r files_02\nALTER STAGE SF_SCENARIO_BASED_LEARNING.CORTEX_AI.DOCS_STAGE REFRESH"
+    },
+    {
+      "cell_type": "code",
+      "id": "f4142c15",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "files_03",
+        "resultVariableName": "files_03"
+      },
+      "outputs": [],
+      "source": "%%sql -r files_03\nSELECT RELATIVE_PATH, SIZE, LAST_MODIFIED FROM DIRECTORY(@SF_SCENARIO_BASED_LEARNING.CORTEX_AI.DOCS_STAGE)"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "13598bcd",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### Step 3: Parse one file (try it first)\n`LAYOUT` mode keeps tables and headings as Markdown, and `OCR` mode returns plain text (good for scans). This cell parses only the first file, as a cheap test."
+    },
+    {
+      "cell_type": "code",
+      "id": "5b6677ec",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "files_04",
+        "resultVariableName": "files_04"
+      },
+      "outputs": [],
+      "source": "%%sql -r files_04\nSELECT RELATIVE_PATH,\n       LEFT(AI_PARSE_DOCUMENT(TO_FILE('@SF_SCENARIO_BASED_LEARNING.CORTEX_AI.DOCS_STAGE', RELATIVE_PATH), {'mode': 'LAYOUT'}):content::STRING, 2000) AS PREVIEW\nFROM DIRECTORY(@SF_SCENARIO_BASED_LEARNING.CORTEX_AI.DOCS_STAGE)\nWHERE RELATIVE_PATH ILIKE '%.pdf'\nLIMIT 1"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "7230f206",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### Step 4: Parse all files into a table\nParse each file once and store the text, so re-chunking later doesn't pay for parsing again."
+    },
+    {
+      "cell_type": "code",
+      "id": "b90f1053",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "files_05",
+        "resultVariableName": "files_05"
+      },
+      "outputs": [],
+      "source": "%%sql -r files_05\nCREATE OR REPLACE TABLE SF_SCENARIO_BASED_LEARNING.CORTEX_AI.DOC_TEXT AS\nSELECT RELATIVE_PATH AS FILE_NAME,\n       AI_PARSE_DOCUMENT(TO_FILE('@SF_SCENARIO_BASED_LEARNING.CORTEX_AI.DOCS_STAGE', RELATIVE_PATH), {'mode': 'LAYOUT'}):content::STRING AS DOC_TEXT\nFROM DIRECTORY(@SF_SCENARIO_BASED_LEARNING.CORTEX_AI.DOCS_STAGE)\nWHERE RELATIVE_PATH ILIKE ANY ('%.pdf', '%.docx', '%.pptx')"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "a3bac21c",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### Step 5: Chunk the text\nThe arguments are `(text, format, chunk_size, overlap)`. Unlike the `AI_*` functions, `SPLIT_TEXT_RECURSIVE_CHARACTER` needs the `SNOWFLAKE.CORTEX.` prefix."
+    },
+    {
+      "cell_type": "code",
+      "id": "d4edbd9b",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "files_06",
+        "resultVariableName": "files_06"
+      },
+      "outputs": [],
+      "source": "%%sql -r files_06\nCREATE OR REPLACE TABLE SF_SCENARIO_BASED_LEARNING.CORTEX_AI.DOC_CHUNKS AS\nSELECT d.FILE_NAME,\n       f.index         AS CHUNK_NO,\n       f.value::STRING AS CHUNK\nFROM SF_SCENARIO_BASED_LEARNING.CORTEX_AI.DOC_TEXT d,\n     LATERAL FLATTEN(input => SNOWFLAKE.CORTEX.SPLIT_TEXT_RECURSIVE_CHARACTER(d.DOC_TEXT, 'markdown', 1500, 200)) f\nWHERE d.DOC_TEXT IS NOT NULL"
+    },
+    {
+      "cell_type": "code",
+      "id": "accbb966",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "files_07",
+        "resultVariableName": "files_07"
+      },
+      "outputs": [],
+      "source": "%%sql -r files_07\nSELECT FILE_NAME, COUNT(*) AS CHUNKS, AVG(LENGTH(CHUNK))::INT AS AVG_CHARS FROM SF_SCENARIO_BASED_LEARNING.CORTEX_AI.DOC_CHUNKS GROUP BY FILE_NAME"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "d7ddd7c6",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### Step 6: Create the search service\nCreate it **only after DOC_CHUNKS has rows**. A service built on an empty table returns nothing, even when its status shows ACTIVE."
+    },
+    {
+      "cell_type": "code",
+      "id": "d5b9e84a",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "files_08",
+        "resultVariableName": "files_08"
+      },
+      "outputs": [],
+      "source": "%%sql -r files_08\nCREATE OR REPLACE CORTEX SEARCH SERVICE SF_SCENARIO_BASED_LEARNING.CORTEX_AI.DOC_SEARCH\n  ON CHUNK\n  ATTRIBUTES FILE_NAME\n  WAREHOUSE = COMPUTE_WH\n  TARGET_LAG = '1 day'\nAS (SELECT CHUNK, FILE_NAME, CHUNK_NO FROM SF_SCENARIO_BASED_LEARNING.CORTEX_AI.DOC_CHUNKS)"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "2b43ffa7",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "Check that the index has data. In the output, `source_data_num_rows` should be greater than 0."
+    },
+    {
+      "cell_type": "code",
+      "id": "e1546019",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "files_09",
+        "resultVariableName": "files_09"
+      },
+      "outputs": [],
+      "source": "%%sql -r files_09\nDESCRIBE CORTEX SEARCH SERVICE SF_SCENARIO_BASED_LEARNING.CORTEX_AI.DOC_SEARCH"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "8e454af3",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### Step 7: Search the documents and answer with citations (RAG)\nChange the question to fit your files."
+    },
+    {
+      "cell_type": "code",
+      "id": "04c8efff",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "files_10",
+        "resultVariableName": "files_10"
+      },
+      "outputs": [],
+      "source": "%%sql -r files_10\nSELECT r.value:FILE_NAME::STRING AS FILE_NAME, r.value:CHUNK_NO::INT AS CHUNK_NO, LEFT(r.value:CHUNK::STRING, 300) AS SNIPPET\nFROM TABLE(FLATTEN(PARSE_JSON(SNOWFLAKE.CORTEX.SEARCH_PREVIEW(\n  'SF_SCENARIO_BASED_LEARNING.CORTEX_AI.DOC_SEARCH',\n  '{\"query\":\"what is the leave policy for new joiners\",\"columns\":[\"FILE_NAME\",\"CHUNK_NO\",\"CHUNK\"],\"limit\":3}'\n))['results'])) r"
+    },
+    {
+      "cell_type": "code",
+      "id": "0fd4d095",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "files_11",
+        "resultVariableName": "files_11"
+      },
+      "outputs": [],
+      "source": "%%sql -r files_11\nWITH ctx AS (\n  SELECT PARSE_JSON(SNOWFLAKE.CORTEX.SEARCH_PREVIEW(\n    'SF_SCENARIO_BASED_LEARNING.CORTEX_AI.DOC_SEARCH',\n    '{\"query\":\"what is the leave policy for new joiners\",\"columns\":[\"FILE_NAME\",\"CHUNK\"],\"limit\":3}'\n  ))['results'] AS r\n)\nSELECT AI_COMPLETE(\n  'claude-3-5-sonnet',\n  'Answer ONLY from this context and cite FILE_NAME. If not found, say so.\\nContext: ' || r::STRING ||\n  '\\nQuestion: What is the leave policy for new joiners?'\n) AS ANSWER\nFROM ctx"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "77a91e86",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### Step 8: Keep it fresh as new files arrive (production pattern)\nThe tables above are one-time snapshots, so files uploaded later won't be searchable. In production:\n1. **Stream on the stage** (`CREATE STREAM ... ON STAGE DOCS_STAGE`) to detect newly added files.\n2. **Task** (scheduled) that inserts new files from the stream into a file-log table.\n3. **Dynamic tables with `REFRESH_MODE = INCREMENTAL`** for the parse and chunk steps, so each file is parsed once.\n4. The **search service** re-indexes changed rows within its `TARGET_LAG`.\n\nYou can also add the `DOC_SEARCH` service as another `cortex_search` tool on `SHOPSMART_AGENT` so the agent can answer from your documents too.\n\n**Interview one-liners:**\n- Cortex Search indexes query results, not files: parse, chunk, store in a table, then index.\n- A typical chunk is about 1000â€“1500 characters with 10â€“20% overlap.\n- `AI_PARSE_DOCUMENT` has two modes: `OCR` (text only) and `LAYOUT` (Markdown with tables).\n- Check `source_data_num_rows` to confirm the index actually has data."
+    },
+    {
+      "cell_type": "markdown",
+      "id": "7c8fc0f0",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## 6. Security / RBAC\nGrant a role access to everything it needs. The `SHOP_ANALYST` role is created below."
+    },
+    {
+      "cell_type": "code",
+      "id": "b3996ac2",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_33",
+        "resultVariableName": "sql_33"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_33\nCREATE ROLE IF NOT EXISTS SHOP_ANALYST"
+    },
+    {
+      "cell_type": "code",
+      "id": "6535195e",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_34",
+        "resultVariableName": "sql_34"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_34\nGRANT DATABASE ROLE SNOWFLAKE.CORTEX_USER TO ROLE SHOP_ANALYST"
+    },
+    {
+      "cell_type": "code",
+      "id": "f4c54824",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_35",
+        "resultVariableName": "sql_35"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_35\nGRANT USAGE ON DATABASE SF_SCENARIO_BASED_LEARNING TO ROLE SHOP_ANALYST"
+    },
+    {
+      "cell_type": "code",
+      "id": "d765bf14",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_36",
+        "resultVariableName": "sql_36"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_36\nGRANT USAGE ON SCHEMA SF_SCENARIO_BASED_LEARNING.CORTEX_AI TO ROLE SHOP_ANALYST"
+    },
+    {
+      "cell_type": "code",
+      "id": "e5e223c2",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_37",
+        "resultVariableName": "sql_37"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_37\nGRANT USAGE ON WAREHOUSE COMPUTE_WH TO ROLE SHOP_ANALYST"
+    },
+    {
+      "cell_type": "code",
+      "id": "28c77ce9",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_38",
+        "resultVariableName": "sql_38"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_38\nGRANT SELECT ON ALL TABLES IN SCHEMA SF_SCENARIO_BASED_LEARNING.CORTEX_AI TO ROLE SHOP_ANALYST"
+    },
+    {
+      "cell_type": "code",
+      "id": "f0352c0d",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_39",
+        "resultVariableName": "sql_39"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_39\nGRANT SELECT ON SEMANTIC VIEW SF_SCENARIO_BASED_LEARNING.CORTEX_AI.SALES_SV TO ROLE SHOP_ANALYST"
+    },
+    {
+      "cell_type": "code",
+      "id": "0c3b5bc0",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_40",
+        "resultVariableName": "sql_40"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_40\nGRANT USAGE ON CORTEX SEARCH SERVICE SF_SCENARIO_BASED_LEARNING.CORTEX_AI.TICKET_SEARCH TO ROLE SHOP_ANALYST"
+    },
+    {
+      "cell_type": "code",
+      "id": "6ad7ce7c",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_41",
+        "resultVariableName": "sql_41"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_41\nGRANT USAGE ON CORTEX SEARCH SERVICE SF_SCENARIO_BASED_LEARNING.CORTEX_AI.POLICY_SEARCH TO ROLE SHOP_ANALYST"
+    },
+    {
+      "cell_type": "code",
+      "id": "a09e65cb",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_42",
+        "resultVariableName": "sql_42"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_42\nGRANT USAGE ON AGENT SF_SCENARIO_BASED_LEARNING.CORTEX_AI.SHOPSMART_AGENT TO ROLE SHOP_ANALYST"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "34a0f3b4",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## 7. Comparison cheat-sheet\n| Aspect | Cortex Search | Cortex Analyst | Cortex Agent |\n|---|---|---|---|\n| Data | Text | Tables | Both |\n| Core tech | Embeddings + keyword + rerank | LLM text-to-SQL + semantic model | LLM planning + tool use |\n| Object | CORTEX SEARCH SERVICE | SEMANTIC VIEW | AGENT |\n| Output | Ranked chunks | SQL + result | Final answer + citations/SQL |\n| Freshness | TARGET_LAG | Live | Depends on tools |\n| Cost | Refresh warehouse + serving (GB/month) + embeddings | Per message + warehouse | Tokens + tool costs |\n\n**Decision rule:** an exact number from tables â†’ Analyst. Meaning from text â†’ Search. Both, or multi-step work â†’ Agent."
+    },
+    {
+      "cell_type": "markdown",
+      "id": "65132d17",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## 8. Interview Q&A\n**1. What is Snowflake Cortex?** Snowflake's managed AI layer: LLM functions (COMPLETE, AI_* functions), Search, Analyst, Agents and Document AI. Everything runs inside Snowflake's governance boundary.\n\n**2. Search vs Analyst?** Search retrieves relevant unstructured text. Analyst generates SQL over structured data and returns an exact answer.\n\n**3. What is RAG?** Retrieve relevant context first, then let an LLM generate an answer grounded in it. This reduces hallucination. Cortex Search is the retrieval layer.\n\n**4. Why hybrid search?** Vector search matches meaning, keyword search matches exact terms (SKUs, error codes), and reranking improves the top results.\n\n**5. What is a semantic view?** A business layer of tables, joins, dimensions, metrics, synonyms and verified queries. It makes the SQL the LLM generates accurate and consistent.\n\n**6. What is a Cortex Agent?** An orchestrator that plans, calls tools, reflects on the results, and answers multi-step questions that span tables and text.\n\n**7. Scenario: different teams report different revenue numbers.** Define the metric once in a semantic view, add verified queries, and expose it through Analyst or an Agent.\n\n**8. Analyst gets \"smartwatch\" wrong.** The stored value is \"Smart Watch\". Add synonyms or sample values, link a Cortex Search service to that dimension for value lookup, and add a VQR.\n\n**9. 10,000 PDFs updated daily.** Stage â†’ PARSE_DOCUMENT â†’ chunk â†’ table â†’ Search service with TARGET_LAG = '1 day' and attribute filters â†’ Agent with citations.\n\n**10. \"Most returns and why?\"** Use an Agent: Analyst answers \"most\" and Search answers \"why\".\n\n**11. Regional manager sees only their region.** Put a row access policy on the base tables. Analyst and Agents run as the caller, so it applies. A Search service is built with the owner's rights, so use attribute filters or separate services.\n\n**12. Reduce Search cost.** Index only what you need, set a sensible TARGET_LAG, use a small warehouse, and `ALTER CORTEX SEARCH SERVICE ... SUSPEND` when idle.\n\n**13. Evaluate quality.** Build a golden question set. Measure precision/recall@k for Search and SQL accuracy against VQRs for Analyst. For Agents, use AI observability (groundedness, relevance).\n\n**14. RAG hallucinates.** Improve chunk size and overlap, add filters, use a strict \"context only\" prompt, return citations, and try a stronger model.\n\n**15. When not to use an Agent?** For single-purpose needs: a dashboard KPI should use a semantic view or SQL, and a document lookup should call Search directly. You get lower latency and cost.\n\n**Rapid-fire:** `SEARCH_PREVIEW` tests search in SQL Â· `SNOWFLAKE.CORTEX_USER` is the role needed Â· `/api/v2/cortex/analyst/message` is the Analyst endpoint Â· `...agents/{name}:run` runs an agent Â· `ATTRIBUTES` sets filter columns Â· `TARGET_LAG` sets freshness Â· Snowflake Intelligence is the business-user chat UI."
+    },
+    {
+      "cell_type": "markdown",
+      "id": "007abb7b",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## 9. Cleanup (optional)\nUncomment and run when you're finished. It drops only the `CORTEX_AI` schema and the demo role."
+    },
+    {
+      "cell_type": "code",
+      "id": "184aca13",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "sql_43",
+        "resultVariableName": "sql_43"
+      },
+      "outputs": [],
+      "source": "%%sql -r sql_43\n-- DROP SCHEMA IF EXISTS SF_SCENARIO_BASED_LEARNING.CORTEX_AI CASCADE;\n-- DROP ROLE IF EXISTS SHOP_ANALYST;\nSELECT 'cleanup is commented out' AS note"
+    }
+  ],
+  "metadata": {
+    "kernelspec": {
+      "display_name": "Python 3",
+      "language": "python",
+      "name": "python3"
+    },
+    "language_info": {
+      "name": "python",
+      "version": "3.8.0"
+    }
+  },
+  "nbformat": 4,
+  "nbformat_minor": 5
+}*
+¶ …Ù e2ff48f476f1de9019610e406c20fca0
+¼ÿ
+=Interview Prep/Snowflake Scenarios/Data_Quality_DMF_Lab.ipynbÍþ{
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "id": "7fe4d3a8",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "# Snowflake Data Quality & DMF â€“ Scenario-Based Hands-on Lab\n\n**Database:** `SF_SCENARIO_BASED_LEARNING`  **Schema (new):** `DATA_QUALITY`\n\nThis lab copies `PII_DATA.CUSTOMERS` and `PII_DATA.ORDERS` into a new schema and adds **known bad rows**.\nEach check should then catch exactly those rows. The original tables are not changed.\n\nRun the cells top to bottom. Every scenario has an **Expected** note, so you can check the result.\n\n> Requirements: Enterprise edition or higher, and a role that owns the tables (e.g. ACCOUNTADMIN). DMF runs use serverless credits."
+    },
+    {
+      "cell_type": "markdown",
+      "id": "5888a577",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## 0. Setup â€“ create the schema and lab tables"
+    },
+    {
+      "cell_type": "code",
+      "id": "545be52b",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "setup_schema",
+        "resultVariableName": "setup_schema"
+      },
+      "outputs": [],
+      "source": "%%sql -r setup_schema\nCREATE SCHEMA IF NOT EXISTS SF_SCENARIO_BASED_LEARNING.DATA_QUALITY;"
+    },
+    {
+      "cell_type": "code",
+      "id": "4c931430",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "setup_customers",
+        "resultVariableName": "setup_customers"
+      },
+      "outputs": [],
+      "source": "%%sql -r setup_customers\nCREATE OR REPLACE TABLE SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS AS\nSELECT CUSTOMER_ID, FIRST_NAME, LAST_NAME, EMAIL, PHONE_NUMBER, CITY, STATE, ZIP_CODE,\n       CREATED_AT, CURRENT_TIMESTAMP()::TIMESTAMP_LTZ AS LOAD_TS\nFROM SF_SCENARIO_BASED_LEARNING.PII_DATA.CUSTOMERS;"
+    },
+    {
+      "cell_type": "code",
+      "id": "6396b6a7",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "setup_orders",
+        "resultVariableName": "setup_orders"
+      },
+      "outputs": [],
+      "source": "%%sql -r setup_orders\nCREATE OR REPLACE TABLE SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS AS\nSELECT ORDER_ID, CUSTOMER_ID, ORDER_DATE, ORDER_AMOUNT, ORDER_STATUS,\n       CURRENT_TIMESTAMP()::TIMESTAMP_LTZ AS LOAD_TS\nFROM SF_SCENARIO_BASED_LEARNING.PII_DATA.ORDERS;"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "1e7b1f62",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "### Add known bad rows\n| Table | Bad row | Issue it simulates |\n| --- | --- | --- |\n| CUSTOMERS | 9001 | NULL email |\n| CUSTOMERS | 9002 | duplicate email (copy of customer 1's email) |\n| CUSTOMERS | 9003 | invalid email format |\n| CUSTOMERS | 9004 | blank email `'   '` |\n| ORDERS | 9101 | negative amount |\n| ORDERS | 9102 | invalid status `UNKNOWN` |\n| ORDERS | 9103 | orphan customer_id 999999 |\n| ORDERS | 9104 | NULL customer_id |"
+    },
+    {
+      "cell_type": "code",
+      "id": "7dd0a5c8",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "inject_customers",
+        "resultVariableName": "inject_customers"
+      },
+      "outputs": [],
+      "source": "%%sql -r inject_customers\nINSERT INTO SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS (CUSTOMER_ID, FIRST_NAME, EMAIL, LOAD_TS)\nSELECT 9001,'NullEmail',NULL,CURRENT_TIMESTAMP() UNION ALL\nSELECT 9002,'DupEmail',(SELECT EMAIL FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS WHERE CUSTOMER_ID=(SELECT MIN(CUSTOMER_ID) FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS)),CURRENT_TIMESTAMP() UNION ALL\nSELECT 9003,'BadEmail','not-an-email',CURRENT_TIMESTAMP() UNION ALL\nSELECT 9004,'BlankEmail','   ',CURRENT_TIMESTAMP();"
+    },
+    {
+      "cell_type": "code",
+      "id": "2677ebc5",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "inject_orders",
+        "resultVariableName": "inject_orders"
+      },
+      "outputs": [],
+      "source": "%%sql -r inject_orders\nINSERT INTO SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS (ORDER_ID, CUSTOMER_ID, ORDER_DATE, ORDER_AMOUNT, ORDER_STATUS, LOAD_TS) VALUES\n (9101, 1,      CURRENT_DATE(), -50, 'NEW',     CURRENT_TIMESTAMP()),\n (9102, 2,      CURRENT_DATE(), 100, 'UNKNOWN', CURRENT_TIMESTAMP()),\n (9103, 999, CURRENT_DATE(), 100, 'NEW',     CURRENT_TIMESTAMP()),\n (9104, NULL,   CURRENT_DATE(), 100, 'NEW',     CURRENT_TIMESTAMP());"
+    },
+    {
+      "cell_type": "code",
+      "id": "b1510663",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "row_counts",
+        "resultVariableName": "row_counts"
+      },
+      "outputs": [],
+      "source": "%%sql -r row_counts\nSELECT 'CUSTOMERS' t, COUNT(*) c FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS\nUNION ALL SELECT 'ORDERS', COUNT(*) FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS;\n-- Expected: CUSTOMERS = 204, ORDERS = 204"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "2cf6a89e",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## Scenario 1 â€“ Ad-hoc spot checks with system DMFs\n*\"The dashboard looks wrong, so check the table quickly.\"* System DMFs can be called directly, with no schedule."
+    },
+    {
+      "cell_type": "code",
+      "id": "0ec31f89",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "adhoc_checks",
+        "resultVariableName": "adhoc_checks"
+      },
+      "outputs": [],
+      "source": "%%sql -r adhoc_checks\nSELECT\n  SNOWFLAKE.CORE.NULL_COUNT     (SELECT EMAIL FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS) AS null_emails,\n  SNOWFLAKE.CORE.BLANK_COUNT    (SELECT EMAIL FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS) AS blank_emails,\n  SNOWFLAKE.CORE.DUPLICATE_COUNT(SELECT EMAIL FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS) AS duplicate_emails,\n  SNOWFLAKE.CORE.UNIQUE_COUNT   (SELECT EMAIL FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS) AS unique_emails,\n  -- ROW_COUNT takes no arguments and can't be called ad hoc; it's only attached via ADD DATA METRIC FUNCTION ... ON ()\n  (SELECT COUNT(*) FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS)                          AS row_count;\n-- Expected: null_emails >= 1, blank_emails >= 1, duplicate_emails >= 1, row_count = 204"
+    },
+    {
+      "cell_type": "code",
+      "id": "55f4b8ee",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "adhoc_stats",
+        "resultVariableName": "adhoc_stats"
+      },
+      "outputs": [],
+      "source": "%%sql -r adhoc_stats\nSELECT\n  SNOWFLAKE.CORE.MIN   (SELECT ORDER_AMOUNT FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS) AS min_amt,\n  SNOWFLAKE.CORE.MAX   (SELECT ORDER_AMOUNT FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS) AS max_amt,\n  SNOWFLAKE.CORE.AVG   (SELECT ORDER_AMOUNT FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS) AS avg_amt,\n  SNOWFLAKE.CORE.STDDEV(SELECT ORDER_AMOUNT FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS) AS stddev_amt,\n  SNOWFLAKE.CORE.NULL_COUNT(SELECT CUSTOMER_ID FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS) AS null_cust_ids;\n-- Expected: min_amt = -50 (bad row 9101), null_cust_ids = 1 (bad row 9104)"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "9d753895",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## Scenario 2 â€“ Data freshness\n*\"The finance SLA says ORDERS must be less than 1 hour old.\"*\n`FRESHNESS` returns the **seconds** between the newest timestamp and the DMF's scheduled time."
+    },
+    {
+      "cell_type": "code",
+      "id": "7055f271",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "adhoc_freshness",
+        "resultVariableName": "adhoc_freshness"
+      },
+      "outputs": [],
+      "source": "%%sql -r adhoc_freshness\nSELECT\n  SNOWFLAKE.CORE.FRESHNESS(SELECT LOAD_TS FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS) AS seconds_since_last_load;\n-- Expected: a small number (the data was just loaded)"
+    },
+    {
+      "cell_type": "code",
+      "id": "c2e4fd36",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "metadata_freshness",
+        "resultVariableName": "metadata_freshness"
+      },
+      "outputs": [],
+      "source": "%%sql -r metadata_freshness\n-- Alternative without DMFs: table metadata (note: DDL also changes LAST_ALTERED)\nSELECT TABLE_NAME, LAST_ALTERED, DATEDIFF('minute', LAST_ALTERED, CURRENT_TIMESTAMP()) AS minutes_old\nFROM SF_SCENARIO_BASED_LEARNING.INFORMATION_SCHEMA.TABLES\nWHERE TABLE_SCHEMA = 'DATA_QUALITY';"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "d58ec6a4",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## Scenario 3 â€“ Custom DMFs for business rules\n*\"Emails must be valid, and refunds must never be booked as negative orders.\"*"
+    },
+    {
+      "cell_type": "code",
+      "id": "31abfbad",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "custom_dmf_email",
+        "resultVariableName": "custom_dmf_email"
+      },
+      "outputs": [],
+      "source": "%%sql -r custom_dmf_email\nCREATE OR REPLACE DATA METRIC FUNCTION SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.INVALID_EMAIL_COUNT(\n  t TABLE(email STRING))\nRETURNS NUMBER AS\n$$\n  SELECT COUNT_IF(email IS NOT NULL AND TRIM(email) <> ''\n                  AND NOT REGEXP_LIKE(email, '^[^@ ]+@[^@ ]+\\\\.[^@ ]+$'))\n  FROM t\n$$;"
+    },
+    {
+      "cell_type": "code",
+      "id": "995c6b63",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "custom_dmf_negative",
+        "resultVariableName": "custom_dmf_negative"
+      },
+      "outputs": [],
+      "source": "%%sql -r custom_dmf_negative\nCREATE OR REPLACE DATA METRIC FUNCTION SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.NEGATIVE_AMOUNT_COUNT(\n  t TABLE(amount NUMBER))\nRETURNS NUMBER AS\n$$ SELECT COUNT_IF(amount < 0) FROM t $$;"
+    },
+    {
+      "cell_type": "code",
+      "id": "a2c14e50",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "custom_dmf_orphan",
+        "resultVariableName": "custom_dmf_orphan"
+      },
+      "outputs": [],
+      "source": "%%sql -r custom_dmf_orphan\n-- Two-table custom DMF: orders whose customer does not exist\nCREATE OR REPLACE DATA METRIC FUNCTION SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORPHAN_CUSTOMER_COUNT(\n  child TABLE(customer_id NUMBER), parent TABLE(customer_id NUMBER))\nRETURNS NUMBER AS\n$$\n  SELECT COUNT(*) FROM child c\n  WHERE c.customer_id IS NOT NULL\n    AND NOT EXISTS (SELECT 1 FROM parent p WHERE p.customer_id = c.customer_id)\n$$;"
+    },
+    {
+      "cell_type": "code",
+      "id": "7ccc9cbf",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "custom_dmf_test",
+        "resultVariableName": "custom_dmf_test"
+      },
+      "outputs": [],
+      "source": "%%sql -r custom_dmf_test\nSELECT\n  SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.INVALID_EMAIL_COUNT(SELECT EMAIL FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS) AS invalid_emails,\n  SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.NEGATIVE_AMOUNT_COUNT(SELECT ORDER_AMOUNT FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS) AS negative_amounts;\n-- Expected: invalid_emails >= 1 (row 9003), negative_amounts = 1 (row 9101)"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "ef1e88d9",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## Scenario 4 â€“ Schedule + attach DMFs (continuous monitoring)\nThe schedule is a **table-level** parameter shared by all DMFs on that table.\nOptions: `'5 MINUTE'` (also 15/30/60/720/1440), `'USING CRON 0 6 * * * UTC'`, `'TRIGGER_ON_CHANGES'`."
+    },
+    {
+      "cell_type": "code",
+      "id": "34ce1821",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "set_schedule",
+        "resultVariableName": "set_schedule"
+      },
+      "outputs": [],
+      "source": "%%sql -r set_schedule\nALTER TABLE SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS SET DATA_METRIC_SCHEDULE = '5 MINUTE';"
+    },
+    {
+      "cell_type": "code",
+      "id": "6652305d",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "set_schedule_orders",
+        "resultVariableName": "set_schedule_orders"
+      },
+      "outputs": [],
+      "source": "%%sql -r set_schedule_orders\nALTER TABLE SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS SET DATA_METRIC_SCHEDULE = '5 MINUTE';"
+    },
+    {
+      "cell_type": "code",
+      "id": "39a63555",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "attach_customers",
+        "resultVariableName": "attach_customers"
+      },
+      "outputs": [],
+      "source": "%%sql -r attach_customers\n-- One ADD DATA METRIC FUNCTION clause, DMFs comma-separated\nALTER TABLE SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS\n  ADD DATA METRIC FUNCTION\n    SNOWFLAKE.CORE.NULL_COUNT      ON (EMAIL),\n    SNOWFLAKE.CORE.BLANK_COUNT     ON (EMAIL),\n    SNOWFLAKE.CORE.DUPLICATE_COUNT ON (EMAIL),\n    SNOWFLAKE.CORE.ROW_COUNT       ON (),\n    SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.INVALID_EMAIL_COUNT ON (EMAIL);"
+    },
+    {
+      "cell_type": "code",
+      "id": "428d628d",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "attach_orders",
+        "resultVariableName": "attach_orders"
+      },
+      "outputs": [],
+      "source": "%%sql -r attach_orders\n-- One ADD DATA METRIC FUNCTION clause, DMFs comma-separated\nALTER TABLE SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS\n  ADD DATA METRIC FUNCTION\n    SNOWFLAKE.CORE.FRESHNESS  ON (LOAD_TS),\n    SNOWFLAKE.CORE.ROW_COUNT  ON (),\n    SNOWFLAKE.CORE.NULL_COUNT ON (CUSTOMER_ID),\n    SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.NEGATIVE_AMOUNT_COUNT ON (ORDER_AMOUNT),\n    SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORPHAN_CUSTOMER_COUNT\n      ON (CUSTOMER_ID, TABLE(SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS(CUSTOMER_ID)));"
+    },
+    {
+      "cell_type": "code",
+      "id": "68c9eba8",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "attached_dmfs",
+        "resultVariableName": "attached_dmfs"
+      },
+      "outputs": [],
+      "source": "%%sql -r attached_dmfs\nSELECT METRIC_DATABASE_NAME||'.'||METRIC_SCHEMA_NAME||'.'||METRIC_NAME AS dmf,\n       REF_ARGUMENTS, SCHEDULE, SCHEDULE_STATUS\nFROM TABLE(SF_SCENARIO_BASED_LEARNING.INFORMATION_SCHEMA.DATA_METRIC_FUNCTION_REFERENCES(\n  REF_ENTITY_NAME => 'SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS', REF_ENTITY_DOMAIN => 'TABLE'));\n-- Expected: 5 rows with SCHEDULE_STATUS = STARTED"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "304ded39",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## Scenario 5 â€“ Validity: accepted values\n*\"ORDER_STATUS must be NEW, SHIPPED, DELIVERED or RETURNED.\"* `ACCEPTED_VALUES` counts rows **not** in the list.\nIf your account doesn't have this DMF yet, skip this cell and use the plain SQL check after it."
+    },
+    {
+      "cell_type": "code",
+      "id": "3f36a940",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "attach_accepted_values",
+        "resultVariableName": "attach_accepted_values"
+      },
+      "outputs": [],
+      "source": "%%sql -r attach_accepted_values\nALTER TABLE SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS\n  ADD DATA METRIC FUNCTION SNOWFLAKE.CORE.ACCEPTED_VALUES\n  ON (ORDER_STATUS, ORDER_STATUS -> ORDER_STATUS IN ('NEW','SHIPPED','DELIVERED','RETURNED'));"
+    },
+    {
+      "cell_type": "code",
+      "id": "dbb7c2e6",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "accepted_values_manual",
+        "resultVariableName": "accepted_values_manual"
+      },
+      "outputs": [],
+      "source": "%%sql -r accepted_values_manual\nSELECT COUNT(*) AS invalid_status_rows\nFROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS\nWHERE ORDER_STATUS NOT IN ('NEW','SHIPPED','DELIVERED','RETURNED') OR ORDER_STATUS IS NULL;\n-- Expected: 1 (row 9102)"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "ae626777",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## Scenario 6 â€“ Expectations (pass / fail)\nAn expectation turns a metric into PASS or FAIL. Here: no null emails, no negative amounts, and freshness under 1 hour."
+    },
+    {
+      "cell_type": "code",
+      "id": "24838876",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "exp_null_email",
+        "resultVariableName": "exp_null_email"
+      },
+      "outputs": [],
+      "source": "%%sql -r exp_null_email\nALTER TABLE SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS\n  MODIFY DATA METRIC FUNCTION SNOWFLAKE.CORE.NULL_COUNT ON (EMAIL)\n  ADD EXPECTATION no_null_email (VALUE = 0);"
+    },
+    {
+      "cell_type": "code",
+      "id": "8ab47710",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "exp_negative",
+        "resultVariableName": "exp_negative"
+      },
+      "outputs": [],
+      "source": "%%sql -r exp_negative\nALTER TABLE SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS\n  MODIFY DATA METRIC FUNCTION SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.NEGATIVE_AMOUNT_COUNT ON (ORDER_AMOUNT)\n  ADD EXPECTATION no_negative_amount (VALUE = 0);"
+    },
+    {
+      "cell_type": "code",
+      "id": "af89f6ae",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "exp_freshness",
+        "resultVariableName": "exp_freshness"
+      },
+      "outputs": [],
+      "source": "%%sql -r exp_freshness\nALTER TABLE SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS\n  MODIFY DATA METRIC FUNCTION SNOWFLAKE.CORE.FRESHNESS ON (LOAD_TS)\n  ADD EXPECTATION fresh_within_1h (VALUE < 3600);"
+    },
+    {
+      "cell_type": "code",
+      "id": "572dfecf",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "evaluate_expectations",
+        "resultVariableName": "evaluate_expectations"
+      },
+      "outputs": [],
+      "source": "%%sql -r evaluate_expectations\nSELECT * FROM TABLE(SYSTEM$EVALUATE_DATA_QUALITY_EXPECTATIONS(\n  REF_ENTITY_NAME => 'SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS'));\n-- Expected: no_negative_amount = violated, fresh_within_1h = passing"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "e9b12f3f",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## Scenario 7 â€“ Read the monitoring results\nâ³ Scheduled DMFs run about every 5 minutes. **Wait 5â€“10 minutes** after Scenario 4, then run these cells.\nIf they return no rows, wait a bit longer and rerun."
+    },
+    {
+      "cell_type": "code",
+      "id": "63fce219",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "results_orders",
+        "resultVariableName": "results_orders"
+      },
+      "outputs": [],
+      "source": "%%sql -r results_orders\nSELECT MEASUREMENT_TIME, METRIC_NAME, ARGUMENT_NAMES, VALUE\nFROM TABLE(SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_RESULTS(\n  REF_ENTITY_NAME   => 'SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS',\n  REF_ENTITY_DOMAIN => 'TABLE'))\nORDER BY MEASUREMENT_TIME DESC;"
+    },
+    {
+      "cell_type": "code",
+      "id": "f733b75a",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "results_all",
+        "resultVariableName": "results_all"
+      },
+      "outputs": [],
+      "source": "%%sql -r results_all\nSELECT TABLE_NAME, METRIC_NAME, ARGUMENT_NAMES, VALUE, MEASUREMENT_TIME\nFROM SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_RESULTS\nWHERE TABLE_DATABASE = 'SF_SCENARIO_BASED_LEARNING' AND TABLE_SCHEMA = 'DATA_QUALITY'\nQUALIFY ROW_NUMBER() OVER (PARTITION BY TABLE_NAME, METRIC_NAME, ARGUMENT_NAMES::STRING ORDER BY MEASUREMENT_TIME DESC) = 1\nORDER BY TABLE_NAME, METRIC_NAME;\n-- Latest value per metric. Expected: NULL_COUNT(EMAIL) >= 1, NEGATIVE_AMOUNT_COUNT = 1, ORPHAN_CUSTOMER_COUNT = 1"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "d039986c",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## Scenario 8 â€“ Find the failing rows (`SYSTEM$DATA_METRIC_SCAN`)\n*\"NULL_COUNT says 1 â€“ which row is it?\"* This works for row-level system DMFs such as NULL, BLANK and DUPLICATE."
+    },
+    {
+      "cell_type": "code",
+      "id": "620c49fc",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "scan_null_email",
+        "resultVariableName": "scan_null_email"
+      },
+      "outputs": [],
+      "source": "%%sql -r scan_null_email\nSELECT * FROM TABLE(SYSTEM$DATA_METRIC_SCAN(\n  REF_ENTITY_NAME => 'SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS',\n  METRIC_NAME     => 'SNOWFLAKE.CORE.NULL_COUNT',\n  ARGUMENT_NAME   => 'EMAIL'));\n-- Expected: customer 9001"
+    },
+    {
+      "cell_type": "code",
+      "id": "0dfc3a6e",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "scan_duplicate_email",
+        "resultVariableName": "scan_duplicate_email"
+      },
+      "outputs": [],
+      "source": "%%sql -r scan_duplicate_email\nSELECT * FROM TABLE(SYSTEM$DATA_METRIC_SCAN(\n  REF_ENTITY_NAME => 'SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS',\n  METRIC_NAME     => 'SNOWFLAKE.CORE.DUPLICATE_COUNT',\n  ARGUMENT_NAME   => 'EMAIL'));\n-- Expected: the original customer and 9002"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "8d6f578f",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## Scenario 9 â€“ Freshness going stale (simulate a broken pipeline)\nMove LOAD_TS back by 3 hours to simulate a load that stopped. The next FRESHNESS run should be over 10800 seconds,\nand `fresh_within_1h` should fail."
+    },
+    {
+      "cell_type": "code",
+      "id": "301e496a",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "simulate_stale",
+        "resultVariableName": "simulate_stale"
+      },
+      "outputs": [],
+      "source": "%%sql -r simulate_stale\nUPDATE SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS SET LOAD_TS = DATEADD('hour', -3, LOAD_TS);"
+    },
+    {
+      "cell_type": "code",
+      "id": "90a377bc",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "check_stale",
+        "resultVariableName": "check_stale"
+      },
+      "outputs": [],
+      "source": "%%sql -r check_stale\nSELECT SNOWFLAKE.CORE.FRESHNESS(SELECT LOAD_TS FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS) AS seconds_old;\n-- Expected: about 10800 or more"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "0c1fb666",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## Scenario 10 â€“ Circuit breaker (stop bad data reaching the next layer)\nThis procedure fails the pipeline step when bad data is found. In a task graph, child tasks won't run after the failure."
+    },
+    {
+      "cell_type": "code",
+      "id": "c8e93c02",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "circuit_breaker_proc",
+        "resultVariableName": "circuit_breaker_proc"
+      },
+      "outputs": [],
+      "source": "%%sql -r circuit_breaker_proc\nCREATE OR REPLACE PROCEDURE SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.DQ_GATE()\nRETURNS STRING\nLANGUAGE SQL\nAS\n$$\nDECLARE\n  neg NUMBER;\n  nul NUMBER;\n  dq_failed EXCEPTION (-20001, 'DQ gate failed: negative amounts or NULL customer_id found in ORDERS');\nBEGIN\n  -- SELECT ... INTO isn't allowed around a DMF call, so assign the result directly\n  neg := (SELECT SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.NEGATIVE_AMOUNT_COUNT(\n            SELECT ORDER_AMOUNT FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS));\n  nul := (SELECT SNOWFLAKE.CORE.NULL_COUNT(\n            SELECT CUSTOMER_ID FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS));\n  IF (neg > 0 OR nul > 0) THEN\n    RAISE dq_failed;\n  END IF;\n  RETURN 'DQ gate passed';\nEND;\n$$;"
+    },
+    {
+      "cell_type": "code",
+      "id": "ed0dd0e0",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "run_gate_fail",
+        "resultVariableName": "run_gate_fail"
+      },
+      "outputs": [],
+      "source": "%%sql -r run_gate_fail\nCALL SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.DQ_GATE();\n-- Expected: ERROR \"DQ gate failed...\" (that is the point â€“ the bad rows are still there)"
+    },
+    {
+      "cell_type": "code",
+      "id": "cfbfc554",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "fix_data",
+        "resultVariableName": "fix_data"
+      },
+      "outputs": [],
+      "source": "%%sql -r fix_data\nDELETE FROM SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS WHERE ORDER_AMOUNT < 0 OR CUSTOMER_ID IS NULL;"
+    },
+    {
+      "cell_type": "code",
+      "id": "5e801e4c",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "run_gate_pass",
+        "resultVariableName": "run_gate_pass"
+      },
+      "outputs": [],
+      "source": "%%sql -r run_gate_pass\nCALL SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.DQ_GATE();\n-- Expected: 'DQ gate passed'"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "36b014a7",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "Wire it into a task graph like this (shown for reference, not run here):\n```sql\nCREATE TASK DQ_GATE_TASK WAREHOUSE=COMPUTE_WH SCHEDULE='USING CRON 0 6 * * * UTC'\n  AS CALL SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.DQ_GATE();\nCREATE TASK LOAD_GOLD WAREHOUSE=COMPUTE_WH AFTER DQ_GATE_TASK AS INSERT INTO ...;\n```"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "1ff310dd",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## Scenario 11 â€“ Alert on stale data (email)\nShown for reference. It needs an email notification integration, and the recipient must be a **verified** Snowflake user email.\n```sql\nCREATE NOTIFICATION INTEGRATION DQ_EMAIL_INT TYPE=EMAIL ENABLED=TRUE ALLOWED_RECIPIENTS=('you@company.com');\n\nCREATE OR REPLACE ALERT SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS_STALE_ALERT\n  WAREHOUSE = COMPUTE_WH\n  SCHEDULE  = '60 MINUTE'\n  IF (EXISTS (\n      SELECT 1 FROM SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_RESULTS\n      WHERE TABLE_DATABASE='SF_SCENARIO_BASED_LEARNING' AND TABLE_SCHEMA='DATA_QUALITY'\n        AND TABLE_NAME='ORDERS' AND METRIC_NAME='FRESHNESS'\n        AND VALUE > 3600 AND MEASUREMENT_TIME > DATEADD('hour',-1,CURRENT_TIMESTAMP())))\n  THEN CALL SYSTEM$SEND_EMAIL('DQ_EMAIL_INT','you@company.com','ORDERS is stale','Freshness > 1 hour');\nALTER ALERT SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS_STALE_ALERT RESUME;\n```"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "e217e8fb",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## Scenario 12 â€“ Manage DMFs: suspend, resume, drop"
+    },
+    {
+      "cell_type": "code",
+      "id": "e5dc22b6",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "suspend_dmf",
+        "resultVariableName": "suspend_dmf"
+      },
+      "outputs": [],
+      "source": "%%sql -r suspend_dmf\nALTER TABLE SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS\n  MODIFY DATA METRIC FUNCTION SNOWFLAKE.CORE.ROW_COUNT ON () SUSPEND;"
+    },
+    {
+      "cell_type": "code",
+      "id": "01aade8f",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "resume_dmf",
+        "resultVariableName": "resume_dmf"
+      },
+      "outputs": [],
+      "source": "%%sql -r resume_dmf\nALTER TABLE SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS\n  MODIFY DATA METRIC FUNCTION SNOWFLAKE.CORE.ROW_COUNT ON () RESUME;"
+    },
+    {
+      "cell_type": "code",
+      "id": "5db9eb17",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "list_system_dmfs",
+        "resultVariableName": "list_system_dmfs"
+      },
+      "outputs": [],
+      "source": "%%sql -r list_system_dmfs\nSHOW DATA METRIC FUNCTIONS IN SCHEMA SNOWFLAKE.CORE;\n-- Every system DMF available in your account"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "745e671a",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## Scenario 13 â€“ Cost of DMFs (serverless credits)"
+    },
+    {
+      "cell_type": "code",
+      "id": "e79bbf20",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "dmf_cost",
+        "resultVariableName": "dmf_cost"
+      },
+      "outputs": [],
+      "source": "%%sql -r dmf_cost\nSELECT START_TIME, END_TIME, CREDITS_USED, TABLE_NAME\nFROM SNOWFLAKE.ACCOUNT_USAGE.DATA_QUALITY_MONITORING_USAGE_HISTORY\nWHERE START_TIME > DATEADD('day', -7, CURRENT_TIMESTAMP())\nORDER BY START_TIME DESC;\n-- ACCOUNT_USAGE can lag by up to a few hours"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "9f9834e7",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "## Cleanup\nScheduled DMFs keep using credits every 5 minutes. When you've finished the lab, **run this cell** to stop them."
+    },
+    {
+      "cell_type": "code",
+      "id": "bbad3b1e",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "cleanup_unschedule",
+        "resultVariableName": "cleanup_unschedule"
+      },
+      "outputs": [],
+      "source": "%%sql -r cleanup_unschedule\nALTER TABLE SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.CUSTOMERS UNSET DATA_METRIC_SCHEDULE;"
+    },
+    {
+      "cell_type": "code",
+      "id": "2e8c0378",
+      "execution_count": null,
+      "metadata": {
+        "codeCollapsed": false,
+        "language": "sql",
+        "name": "cleanup_unschedule_orders",
+        "resultVariableName": "cleanup_unschedule_orders"
+      },
+      "outputs": [],
+      "source": "%%sql -r cleanup_unschedule_orders\nALTER TABLE SF_SCENARIO_BASED_LEARNING.DATA_QUALITY.ORDERS UNSET DATA_METRIC_SCHEDULE;"
+    },
+    {
+      "cell_type": "markdown",
+      "id": "1655e07e",
+      "metadata": {
+        "codeCollapsed": true
+      },
+      "source": "To remove the lab completely (this drops only the lab schema, not `PII_DATA`):\n```sql\nDROP SCHEMA IF EXISTS SF_SCENARIO_BASED_LEARNING.DATA_QUALITY;\n```"
+    }
+  ],
+  "metadata": {
+    "kernelspec": {
+      "display_name": "Python 3",
+      "language": "python",
+      "name": "python3"
+    },
+    "language_info": {
+      "codemirror_mode": {
+        "name": "ipython",
+        "version": 3
+      },
+      "file_extension": ".py",
+      "mimetype": "text/x-python",
+      "name": "python",
+      "nbconvert_exporter": "python",
+      "pygments_lexer": "ipython3",
+      "version": "3.8.0"
+    }
+  },
+  "nbformat": 4,
+  "nbformat_minor": 5
+}*
+¶ …Ù ec382c328b20dd8c95bbca7b8bd6dfe5
+ö
+"cortex_project/cortex-project.yaml£version: 1
+artifacts:
+  - path: SALES_SV.sv.yaml
+    type: semantic_view
+    targets:
+      default:
+        object: SF_SCENARIO_BASED_LEARNING.CORTEX_AI.SALES_SV
+*
+¬€•Ø 6dc263270ad7747c8289e7b465b997ef
+­
+cortex_project/SALES_SV.sv.yamlÝname: SALES_SV
+description: ShopSmart sales semantic view
+tables:
+  - name: CUSTOMERS
+    synonyms:
+      - clients
+      - buyers
+    description: Customer master
+    base_table:
+      database: SF_SCENARIO_BASED_LEARNING
+      schema: CORTEX_AI
+      table: CUSTOMERS
+    primary_key:
+      columns:
+        - CUSTOMER_ID
+    dimensions:
+      - name: CUSTOMER_NAME
+        expr: CUSTOMER_NAME
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+      - name: REGION
+        synonyms:
+          - area
+          - zone
+        expr: REGION
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+      - name: SEGMENT
+        expr: SEGMENT
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+  - name: ORDERS
+    description: One row per order
+    base_table:
+      database: SF_SCENARIO_BASED_LEARNING
+      schema: CORTEX_AI
+      table: ORDERS
+    primary_key:
+      columns:
+        - ORDER_ID
+    dimensions:
+      - name: ORDER_DATE
+        expr: ORDER_DATE
+        data_type: DATE
+        access_modifier: public_access
+      - name: ORDER_MONTH
+        expr: "DATE_TRUNC('MONTH', ORDER_DATE)"
+        data_type: DATE
+        access_modifier: public_access
+      - name: STATUS
+        description: "DELIVERED, RETURNED or CANCELLED"
+        expr: STATUS
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+    facts:
+      - name: ORDER_AMOUNT
+        description: Order value in USD
+        expr: AMOUNT
+        data_type: "NUMBER(10,2)"
+        access_modifier: public_access
+      - name: ORDER_QTY
+        expr: QUANTITY
+        data_type: "NUMBER(38,0)"
+        access_modifier: public_access
+    metrics:
+      - name: AVG_ORDER_VALUE
+        expr: AVG(orders.order_amount)
+        access_modifier: public_access
+      - name: ORDER_COUNT
+        expr: COUNT(orders.ORDER_ID)
+        access_modifier: public_access
+      - name: RETURN_COUNT
+        expr: COUNT_IF(orders.STATUS = 'RETURNED')
+        access_modifier: public_access
+      - name: TOTAL_REVENUE
+        synonyms:
+          - sales
+          - revenue
+        expr: SUM(orders.order_amount)
+        access_modifier: public_access
+  - name: PRODUCTS
+    description: Product catalog
+    base_table:
+      database: SF_SCENARIO_BASED_LEARNING
+      schema: CORTEX_AI
+      table: PRODUCTS
+    primary_key:
+      columns:
+        - PRODUCT_ID
+    dimensions:
+      - name: CATEGORY
+        expr: CATEGORY
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+      - name: PRODUCT_NAME
+        expr: PRODUCT_NAME
+        data_type: VARCHAR(16777216)
+        access_modifier: public_access
+relationships:
+  - name: ORDERS_TO_CUSTOMERS
+    left_table: ORDERS
+    right_table: CUSTOMERS
+    relationship_columns:
+      - left_column: CUSTOMER_ID
+        right_column: CUSTOMER_ID
+  - name: ORDERS_TO_PRODUCTS
+    left_table: ORDERS
+    right_table: PRODUCTS
+    relationship_columns:
+      - left_column: PRODUCT_ID
+        right_column: PRODUCT_ID
+*
+«€•Ø 6612b59ee153f17703081d85039b3058
 Ø
 dbt_lab/dbt_project.ymlname: 'dbt_lab'
 version: '1.0.0'

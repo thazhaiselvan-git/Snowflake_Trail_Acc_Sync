@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Snowflake Micro-partitions – Visual Guide</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; background:#f4f8fc; color:#1f2d3d; margin:0; padding:30px; line-height:1.5; }
+  .wrap { max-width:1050px; margin:auto; }
+  h1 { color:#29b5e8; margin-bottom:4px; }
+  h2 { color:#11567f; border-left:6px solid #29b5e8; padding-left:10px; margin-top:42px; }
+  .sub { color:#5a6b7d; margin-top:0; }
+  .card { background:#fff; border-radius:12px; padding:20px 24px; box-shadow:0 2px 8px rgba(0,0,0,.08); margin:16px 0; }
+  .note { background:#fff8e1; border-left:5px solid #ffb300; padding:10px 14px; border-radius:6px; }
+  .good { background:#e8f5e9; border-left:5px solid #43a047; padding:10px 14px; border-radius:6px; }
+  .bad  { background:#ffebee; border-left:5px solid #e53935; padding:10px 14px; border-radius:6px; }
+
+  /* Step 1: table to partitions */
+  .flow { display:flex; align-items:center; gap:18px; flex-wrap:wrap; justify-content:center; }
+  .bigtable { width:170px; height:200px; border-radius:8px; background:repeating-linear-gradient(#90caf9 0 10px,#bbdefb 10px 20px); display:flex; align-items:center; justify-content:center; font-weight:bold; color:#0d47a1; text-align:center; }
+  .arrow { font-size:38px; color:#29b5e8; }
+  .stack { display:flex; flex-direction:column; gap:5px; }
+  .mp { width:220px; padding:6px 10px; border-radius:6px; color:#fff; font-size:13px; font-weight:600; }
+
+  /* Step 2: PAX grid */
+  .grid { display:grid; grid-template-columns:110px repeat(5, 1fr); gap:4px; font-size:13px; }
+  .grid div { padding:10px 6px; text-align:center; border-radius:4px; }
+  .hdr { background:#11567f; color:#fff; font-weight:bold; }
+  .rowlbl { background:#e3f2fd; font-weight:bold; color:#11567f; }
+  .blk { color:#fff; font-weight:600; }
+  .c1{background:#ef5350}.c2{background:#ab47bc}.c3{background:#42a5f5}.c4{background:#26a69a}.c5{background:#ffa726}
+
+  /* Step 3: day partitions */
+  .days { display:grid; grid-template-columns:repeat(30, 1fr); gap:3px; }
+  .day { height:58px; border-radius:3px; font-size:9px; color:#fff; display:flex; align-items:flex-end; justify-content:center; padding-bottom:2px; }
+  .skip { background:#cfd8dc; color:#607d8b; }
+  .hit  { background:#43a047; box-shadow:0 0 0 2px #1b5e20; }
+  .legend span { display:inline-block; width:14px; height:14px; border-radius:3px; vertical-align:middle; margin:0 4px 0 14px; }
+
+  /* Step 4: columns */
+  .cols { display:grid; grid-template-columns:repeat(50, 1fr); gap:2px; }
+  .col { height:46px; border-radius:2px; background:#cfd8dc; }
+  .col.on { background:#29b5e8; }
+
+  /* funnel */
+  .funnel div { margin:6px auto; padding:12px; color:#fff; text-align:center; border-radius:8px; font-weight:600; }
+  table.cmp { border-collapse:collapse; width:100%; }
+  table.cmp th { background:#11567f; color:#fff; padding:10px; }
+  table.cmp td { border:1px solid #dde3ea; padding:10px; text-align:center; }
+  code { background:#eef3f8; padding:2px 6px; border-radius:4px; }
+  pre { background:#1e2a38; color:#e3f2fd; padding:12px 16px; border-radius:8px; overflow-x:auto; }
+  pre code { background:none; color:inherit; padding:0; }
+  h3 { color:#11567f; margin-bottom:4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Snowflake Micro-partitions – A Visual Guide</h1>
+<p class="sub">How Snowflake reads only a tiny slice of a big table</p>
+
+<!-- 1 -->
+<h2>1. A table is automatically cut into micro-partitions</h2>
+<div class="card">
+  <div class="flow">
+    <div class="bigtable">orders table<br>30M rows<br>100 columns</div>
+    <div class="arrow">➜</div>
+    <div class="stack">
+      <div class="mp" style="background:#1e88e5">MP1 – MP10 &nbsp;· Nov 1</div>
+      <div class="mp" style="background:#3949ab">MP11 – MP20 · Nov 2</div>
+      <div class="mp" style="background:#8e24aa">MP21 – MP30 · Nov 3</div>
+      <div class="mp" style="background:#90a4ae">⋮</div>
+      <div class="mp" style="background:#43a047">MP141 – MP150 · Nov 15</div>
+      <div class="mp" style="background:#90a4ae">⋮</div>
+      <div class="mp" style="background:#f4511e">MP291 – MP300 · Nov 30</div>
+    </div>
+  </div>
+  <p class="note">📦 ~1M orders loaded each night → ~10 micro-partitions per day → <b>300 micro-partitions</b> for 30 days.
+  Each one is 50–500 MB uncompressed, <b>compressed</b>, <b>columnar</b> and <b>immutable</b>.</p>
+</div>
+
+<!-- 2 -->
+<h2>2. Inside each micro-partition: rows grouped, columns separated</h2>
+<div class="card">
+  <div class="grid">
+    <div class="hdr"></div><div class="hdr">order_id</div><div class="hdr">order_date</div><div class="hdr">city</div><div class="hdr">amount</div><div class="hdr">… col_100</div>
+    <div class="rowlbl">MP1<br><small>rows 1–200K</small></div>
+    <div class="blk c1">█ block</div><div class="blk c2">█ block</div><div class="blk c3">█ block</div><div class="blk c4">█ block</div><div class="blk c5">█ block</div>
+    <div class="rowlbl">MP2<br><small>rows 200K–400K</small></div>
+    <div class="blk c1">█ block</div><div class="blk c2">█ block</div><div class="blk c3">█ block</div><div class="blk c4">█ block</div><div class="blk c5">█ block</div>
+  </div>
+  <p>Each coloured box = <b>one compressed column block</b> with its own <b>min / max</b> metadata.</p>
+  <div class="flow" style="justify-content:space-around">
+    <div class="good">↕ <b>Rows</b> grouped into MPs → <b>Pruning</b><br>skip whole micro-partitions</div>
+    <div class="good">↔ <b>Columns</b> stored separately → <b>Projection</b><br>read only needed columns</div>
+  </div>
+</div>
+
+<!-- 3 -->
+<h2>3. Query A: <code>WHERE order_date = '2026-11-15'</code></h2>
+<div class="card">
+<pre><code>SELECT SUM(amount) FROM orders WHERE order_date = '2026-11-15';</code></pre>
+  <h3>Step ① Pruning: check metadata only, no data read</h3>
+  <div class="days" id="days"></div>
+  <p class="legend"><span style="background:#cfd8dc"></span>skipped (min/max ≠ Nov 15)
+     <span style="background:#43a047"></span>read (Nov 15)</p>
+  <p class="good">✅ Read only <b>10 of 300</b> micro-partitions (MP141–MP150). The other 290 are skipped.</p>
+
+  <h3>Step ② Columnar: open only the needed columns</h3>
+  <div class="cols" id="cols"></div>
+  <p class="legend"><span style="background:#29b5e8"></span><code>order_date</code>, <code>amount</code> read
+     <span style="background:#cfd8dc"></span>98 other columns ignored <small>(50 bars shown, 2 bars ≈ 2 % of columns)</small></p>
+  <p class="good">✅ Only <b>2 of 100</b> columns are read.</p>
+</div>
+
+<!-- 4 -->
+<h2>4. The result: a data-read funnel</h2>
+<div class="card funnel">
+  <div style="width:100%;background:#11567f">Whole table: 300 MPs × 100 columns = 100 %</div>
+  <div style="width:60%;background:#1e88e5">After pruning: 10 MPs = 3.3 %</div>
+  <div style="width:25%;background:#43a047">After columnar: 2 columns ≈ 0.07 %</div>
+  <p style="color:#1f2d3d;font-weight:normal">10/300 × 2/100 = 0.00067 → <b>≈ 0.07 % of the table is read</b> 🚀</p>
+</div>
+
+<!-- 5 -->
+<h2>5. Query B: when pruning does not help</h2>
+<div class="card">
+<pre><code>SELECT SUM(amount) FROM orders WHERE city = 'Chennai';</code></pre>
+  <div class="days" id="days2"></div>
+  <p class="bad">❌ Chennai orders come in <b>every day</b>, so every micro-partition's <code>city</code> min/max includes "Chennai".
+  Result: <b>300 of 300</b> are read. Columnar still helps (2 of 100 columns).</p>
+  <p class="note">🔧 Fix, but only if this query is frequent and the table is large:
+  <code>ALTER TABLE orders CLUSTER BY (city);</code>. Automatic Clustering regroups Chennai rows into a few MPs (costs credits).</p>
+</div>
+
+<!-- 6 -->
+<h2>6. Side-by-side summary</h2>
+<div class="card">
+<table class="cmp">
+  <tr><th>Query</th><th>Pruning (row groups)</th><th>Columnar (column blocks)</th><th>Data read</th></tr>
+  <tr><td>Revenue on Nov 15</td><td style="color:#2e7d32;font-weight:bold">10 / 300</td><td>2 / 100</td><td style="color:#2e7d32;font-weight:bold">≈ 0.07 %</td></tr>
+  <tr><td>Revenue from Chennai</td><td style="color:#c62828;font-weight:bold">300 / 300</td><td>2 / 100</td><td style="color:#c62828;font-weight:bold">≈ 2 %</td></tr>
+</table>
+<p class="note">📚 <b>Analogy:</b> a library with one shelf per day's newspapers.
+"Nov 15" → go to one shelf and read only the sports page.
+"Every Chennai article" → check every shelf, but still read only that page.</p>
+<p class="good">🎤 <b>Interview line:</b> "Micro-partitions are small, immutable, columnar storage units with min/max metadata per column.
+Snowflake prunes partitions using the metadata and reads only the needed columns, so a query can touch well under 1 % of a table.
+I verify this in Query Profile with <i>Partitions scanned vs Partitions total</i>."</p>
+</div>
+
+<!-- ================= REFERENCE NOTES (copied from IBM_Snowflake_Interview_Prep.md) ================= -->
+<h1 style="margin-top:60px">📘 Reference Notes</h1>
+<p class="sub">Everything about micro-partitions, copied from <code>IBM_Snowflake_Interview_Prep.md</code></p>
+
+<h2>R1. Where micro-partitions sit in the architecture</h2>
+<div class="card">
+  <ol>
+    <li><b>Storage</b>: columnar, compressed, immutable <b>micro-partitions</b> (50–500 MB uncompressed) on cloud object storage.</li>
+    <li><b>Compute</b>: virtual warehouses read the micro-partitions.</li>
+    <li><b>Cloud Services</b>: holds the <b>micro-partition metadata</b> and the optimizer that uses it for pruning.</li>
+  </ol>
+</div>
+
+<h2>R2. How to answer "What is a micro-partition?" (30 seconds)</h2>
+<div class="card">
+  <p class="good">"Micro-partitions are how Snowflake physically stores table data. On load, Snowflake automatically splits data into small, immutable storage units of about 50–500 MB uncompressed, stored compressed and columnar. For each one it keeps metadata, such as min/max per column, distinct count and NULL count, in the Cloud Services layer. The optimizer uses that metadata for <b>partition pruning</b>, skipping partitions that can't match the filter. So we get fast queries without indexes or manual partitioning, and the same immutability is what powers Time Travel and zero-copy cloning."</p>
+  <p><b>Then back it with an example:</b> "A 1 TB sales table might be ~20,000 micro-partitions. Filtering on one day, the metadata shows only ~50 overlap that date, so only those are scanned. I verify it in Query Profile as <i>Partitions scanned</i> vs <i>Partitions total</i>."</p>
+  <p class="note">💡 Tie it to features: micro-partitions underpin <b>pruning, Time Travel, cloning, clustering and streams</b>.</p>
+</div>
+
+<h2>R3. Micro-partitions vs traditional partitioning</h2>
+<div class="card">
+<table class="cmp">
+  <tr><th></th><th>Traditional (Hive/Oracle)</th><th>Snowflake micro-partitions</th></tr>
+  <tr><td><b>Defined by</b></td><td>User, static</td><td>Automatic, on ingest</td></tr>
+  <tr><td><b>Size</b></td><td>Can be skewed</td><td>Small, fairly uniform</td></tr>
+  <tr><td><b>Value ranges</b></td><td>Non-overlapping</td><td>Can overlap (measured by clustering depth)</td></tr>
+  <tr><td><b>Maintenance</b></td><td>Manual</td><td>None; optional clustering key</td></tr>
+</table>
+</div>
+
+<h2>R4. The four properties</h2>
+<div class="card">
+  <h3>🟦 Columnar</h3>
+  <p>Values are stored column by column, not row by row.</p>
+<pre><code>Row store : [1,Asha,Exec,300000] [2,Ravi,Eng,180000] ...
+Columnar  : emp_id [1,2,3] | name [Asha,Ravi,Meena] | dept [Exec,Eng,Eng] | salary [...]</code></pre>
+  <p>→ <code>SELECT AVG(salary)</code> reads only the salary column. 100 columns, 2 used ≈ 2% of the data read.</p>
+
+  <h3>🟩 Compressed</h3>
+  <p>Repetitive values of the same type compress well. Snowflake picks the encoding per column automatically.</p>
+  <table class="cmp">
+    <tr><th>Technique</th><th>Example</th></tr>
+    <tr><td>Dictionary</td><td><code>[Exec, Eng, Eng]</code> → <code>{0=Exec,1=Eng}</code> + <code>[0,1,1]</code></td></tr>
+    <tr><td>Run-length</td><td><code>[Eng, Eng, Eng, Eng]</code> → <code>Eng × 4</code></td></tr>
+    <tr><td>Delta</td><td>dates <code>[10-01, 10-02, 10-03]</code> → start + <code>[+1,+1]</code></td></tr>
+  </table>
+  <p>→ Lower storage bill (billed on compressed size) and less I/O.</p>
+
+  <h3>🟥 Immutable</h3>
+  <p>Never edited in place. <code>UPDATE</code>/<code>DELETE</code> write <b>new</b> micro-partitions and retire the old ones. This enables Time Travel, cloning and consistent reads.</p>
+
+  <h3>🟨 Metadata per micro-partition (kept in Cloud Services)</h3>
+  <p>Min/max per column, distinct count, NULL count, row count.</p>
+  <ul>
+    <li><b>Pruning</b>: <code>WHERE sale_date = '2026-10-03'</code> skips every partition whose min/max range excludes that date.</li>
+    <li><b>Metadata-only answers</b>: <code>COUNT(*)</code>, <code>MIN</code>, <code>MAX</code> often need no warehouse (metadata cache).</li>
+  </ul>
+</div>
+
+<h2>R5. Clustering</h2>
+<div class="card">
+  <ul>
+    <li>Data is naturally clustered in <b>load order</b> (e.g. by date when loaded daily).</li>
+    <li>Over time DML scatters values → overlapping min/max ranges → poor pruning.</li>
+    <li>A <b>clustering key</b> with <b>Automatic Clustering</b> (serverless, billed) reorganizes the partitions.</li>
+    <li>Health metrics: <b>clustering depth</b> (lower = better) and overlaps.</li>
+  </ul>
+<pre><code>ALTER TABLE sales.fact_orders CLUSTER BY (order_date, region);
+SELECT SYSTEM$CLUSTERING_INFORMATION('sales.fact_orders', '(order_date)');
+SELECT SYSTEM$CLUSTERING_DEPTH('sales.fact_orders', '(order_date)');
+ALTER TABLE sales.fact_orders SUSPEND RECLUSTER;   -- pause cost</code></pre>
+  <p class="good"><b>Good clustering key:</b> a frequently filtered or joined column with enough distinct values to prune but not unique (e.g. <code>DATE</code>, not <code>TIMESTAMP</code> or an ID; use <code>TO_DATE(ts)</code>). Max 3–4 columns, ordered low → high cardinality.</p>
+  <p class="note"><b>Check pruning in Query Profile:</b> <i>Partitions scanned</i> vs <i>Partitions total</i> on the TableScan operator. This is step 2 of diagnosing a slow query. If pruning is poor on a large table, the fix is a clustering key and filtering on clustered columns.</p>
+</div>
+
+<h2>R6. Every DML creates a new table version</h2>
+<div class="card">
+  <p>Micro-partitions are immutable, so each DML writes new partitions and produces a new version (a new partition list). Old versions are kept for the Time Travel retention period.</p>
+<pre><code>v1 (10:00)  orders → [MP1] [MP2]  [MP3]
+   UPDATE a row in MP2  → written as MP2'
+v2 (10:05)  orders → [MP1] [MP2'] [MP3]
+   INSERT new rows      → written as MP4
+v3 (10:10)  orders → [MP1] [MP2'] [MP3] [MP4]</code></pre>
+  <p><b>Change tracking</b> (<code>CHANGE_TRACKING = TRUE</code>, switched on automatically when a stream is created) adds hidden row-ID/version columns. Snowflake can then match a row in MP2 to the same row in MP2′ and know exactly what changed. <b>Streams</b> store only an offset (a table version) and compute changes from these micro-partition versions.</p>
+</div>
+
+<h2>R7. Zero-copy cloning: pointers to the same micro-partitions</h2>
+<div class="card">
+<pre><code>CREATE TABLE emp_clone CLONE emp;</code></pre>
+  <p><b>Step 1: the clone is a metadata copy.</b> Cloud Services copies the list of micro-partition pointers. No data is read or written and no warehouse is needed, so it takes seconds even for TBs. <b>Extra storage = 0.</b></p>
+<pre><code>emp        ──►  [MP1] [MP2] [MP3]
+emp_clone  ──►  [MP1] [MP2] [MP3]   (same files, new pointer list)</code></pre>
+  <p><b>Step 2: copy-on-write.</b> Partitions are immutable, so a change on either side writes a new partition for that side only.</p>
+<pre><code>UPDATE emp_clone SET salary = salary * 1.1 WHERE dept = 'Eng';   -- rows in MP2
+
+emp        ──►  [MP1] [MP2]  [MP3]
+emp_clone  ──►  [MP1] [MP2'] [MP3]   ← only MP2' is new storage</code></pre>
+  <p><b>Step 3: billing.</b> You pay only for partitions that are new or changed after the clone, and shared partitions are billed once. Dropping the source keeps shared partitions alive (and billed) while the clone references them.</p>
+  <p class="good"><b>One-liner:</b> "A metadata copy pointing to the same immutable micro-partitions. It's instant with no extra storage; only partitions changed afterwards in either object are written and billed."</p>
+</div>
+
+<h2>R8. When pruning fails: SOS, clustering and QAS</h2>
+<div class="card">
+  <p><b>Search Optimization Service.</b> <code>customer_id</code> is spread across every micro-partition, so there's no pruning.</p>
+<pre><code>SELECT * FROM orders WHERE customer_id = 'C123456';   -- 3 rows out of 30M → scans all 300 MPs</code></pre>
+  <p>SOS builds a <b>search access path</b> (which micro-partitions contain which values), maintained by serverless compute:</p>
+<pre><code>'C123456' → MP17, MP242   → read 2 of 300 micro-partitions</code></pre>
+  <table class="cmp">
+    <tr><th></th><th>Clustering key</th><th>SOS</th><th>QAS</th></tr>
+    <tr><td><b>Query shape</b></td><td>Range filters (date ranges)</td><td>Selective point lookups</td><td>Large scans / aggregations</td></tr>
+    <tr><td><b>How it helps</b></td><td>Reorders micro-partitions</td><td>Lookup structure for pruning</td><td>Extra parallel compute</td></tr>
+    <tr><td><b>Set on</b></td><td>Table</td><td>Table / column</td><td>Warehouse</td></tr>
+    <tr><td><b>Cost</b></td><td>Reclustering credits</td><td>Storage + maintenance</td><td>Credits while accelerating</td></tr>
+  </table>
+</div>
+
+<h2>R9. Quick Q&amp;A</h2>
+<div class="card">
+  <ol>
+    <li><b>What is a micro-partition / pruning?</b> Immutable columnar units with min/max metadata. The optimizer skips partitions that don't match the filters.</li>
+    <li><b>What happens on UPDATE/DELETE?</b> Affected partitions are rewritten as new ones; the old ones are kept for Time Travel and Fail-safe.</li>
+    <li><b>Why are micro-partitions immutable?</b> It enables Time Travel, zero-copy cloning and consistent reads. DML writes new partitions instead of editing.</li>
+    <li><b>Can you control micro-partition size or partition a table manually?</b> No. Snowflake creates them automatically; you influence the layout only through a clustering key or load order.</li>
+    <li><b>When do you add a clustering key?</b> On a multi-TB table that is frequently filtered on a column, shows poor pruning in Query Profile and isn't heavily churned (reclustering costs credits).</li>
+    <li><b>How do you check pruning?</b> Query Profile pruning stats and <code>SYSTEM$CLUSTERING_INFORMATION</code>.</li>
+    <li><b>What happens when you clone a table?</b> The micro-partition pointer list is copied as metadata. No storage is used until either side changes, then copy-on-write applies.</li>
+    <li><b>Does a stream store data?</b> No, only an offset (table version). Changes are computed from micro-partition versions and change-tracking columns at query time.</li>
+  </ol>
+  <p class="note">✅ <b>Checklist:</b> Can explain micro-partitions (columnar, compressed, immutable, pruning) and draw clone copy-on-write.</p>
+</div>
+
+</div>
+<script>
+  const d = document.getElementById('days'), d2 = document.getElementById('days2');
+  for (let i = 1; i <= 30; i++) {
+    d.innerHTML  += `<div class="day ${i===15?'hit':'skip'}">${i}</div>`;
+    d2.innerHTML += `<div class="day" style="background:#e53935">${i}</div>`;
+  }
+  const c = document.getElementById('cols');
+  for (let i = 1; i <= 50; i++) c.innerHTML += `<div class="col ${i<=1||i===2?'on':''}"></div>`;
+</script>
+</body>
+</html>

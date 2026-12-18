@@ -47,6 +47,28 @@ UNDROP TABLE orders;
 
 ### 1a. Micro-partitions – deep dive
 
+**How to answer "What is a micro-partition?" (30 seconds)**
+> "Micro-partitions are how Snowflake physically stores table data. On load, Snowflake automatically splits data into small, immutable storage units of about 50–500 MB uncompressed, stored compressed and columnar. For each one it keeps metadata – min/max per column, distinct count, NULL count – in the Cloud Services layer. The optimizer uses that metadata for **partition pruning**, skipping partitions that can't match the filter. So we get fast queries without indexes or manual partitioning, and the same immutability is what powers Time Travel and zero-copy cloning."
+
+**Then back it with an example:** "A 1 TB sales table might be ~20,000 micro-partitions. Filtering on one day, the metadata shows only ~50 overlap that date, so only those are scanned – I verify it in Query Profile as *Partitions scanned* vs *Partitions total*."
+
+**Micro-partitions vs traditional partitioning**
+| | Traditional (Hive/Oracle) | Snowflake micro-partitions |
+|---|---|---|
+| Defined by | User, static | Automatic, on ingest |
+| Size | Can be skewed | Small, fairly uniform |
+| Value ranges | Non-overlapping | Can overlap (measured by clustering depth) |
+| Maintenance | Manual | None; optional clustering key |
+
+**Likely follow-ups**
+- *UPDATE/DELETE?* Affected partitions are rewritten as new ones; old ones are kept for Time Travel/Fail-safe.
+- *When add a clustering key?* Multi-TB table, frequent filter on a column, poor pruning in Query Profile, not heavily churned (reclustering costs credits).
+- *How to check?* Query Profile pruning stats, `SYSTEM$CLUSTERING_INFORMATION`.
+
+> Tip: tie it to features – micro-partitions underpin **pruning, Time Travel, cloning, clustering and streams**.
+
+**Details:**
+
 **Columnar** – values stored column by column, not row by row.
 ```
 Row store : [1,Asha,Exec,300000] [2,Ravi,Eng,180000] ...

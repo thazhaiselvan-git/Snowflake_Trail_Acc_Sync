@@ -88,6 +88,107 @@ SELECT f.key                                        AS column_name,
        f.value:recommendation:confidence::STRING        AS confidence
 FROM r, LATERAL FLATTEN(input => r.j:classification_result) f;
 
+-- WHY SOME ROWS SHOW NULL?
+--   Every column of the table is returned. NULL semantic/privacy category =
+--   classifier found NO sensitive data in that column (e.g. CUSTOMER_ID,
+--   CREATED_AT, status codes, amounts). It is NOT an error.
+--   Filter them out:  WHERE f.value:recommendation:privacy_category IS NOT NULL
+--   If EVERY column is NULL, check:
+--     - Table is empty / mostly NULL values (classifier samples data, not names)
+--     - Columns hold codes/IDs only (e.g. catalog/config tables)
+--     - SYSTEM$CLASSIFY was not run yet for that table (result is empty)
+--   Also look at f.value:alternates (weaker candidate categories).
+
+-- 1g. MULTIPLE TABLES / SCHEMA LEVEL
+--   NOTE: SYSTEM$GET_CLASSIFICATION_RESULT('...') accepts ONLY a constant name.
+--   Passing a column (t.table_name) fails with
+--   "Invalid table name ... Only constant is supported". Use one of these:
+
+-- Option A: Schema level - schedules every table in the schema (async)
+CALL SYSTEM$CLASSIFY_SCHEMA('SF_SCENARIO_BASED_LEARNING.PII_DATA', NULL);
+--   ...then read all tables at once (ACCOUNT_USAGE, can lag up to ~2-3h):
+SELECT d.schema_name, d.table_name, f.key AS column_name,
+       f.value:recommendation:semantic_category::STRING AS semantic_category,
+       f.value:recommendation:privacy_category::STRING  AS privacy_category,
+       f.value:recommendation:confidence::STRING        AS confidence
+FROM SNOWFLAKE.ACCOUNT_USAGE.DATA_CLASSIFICATION_LATEST d,
+     LATERAL FLATTEN(input => d.result) f
+WHERE d.database_name = 'SF_SCENARIO_BASED_LEARNING'
+  AND d.schema_name   = 'PII_DATA'
+  AND f.value:recommendation:privacy_category IS NOT NULL
+ORDER BY 1, 2, 3;
+
+-- Option A2: DATABASE level (one-off). There is no SYSTEM$CLASSIFY_DATABASE,
+--   so loop SYSTEM$CLASSIFY_SCHEMA over every schema. NULL = no tags, no changes.
+--   Returns succeeded/failed tables per schema. (Tested on sandbox: 7 schemas.)
+EXECUTE IMMEDIATE $$
+DECLARE
+  c CURSOR FOR SELECT catalog_name||'.'||schema_name AS sch
+               FROM SF_SCENARIO_BASED_LEARNING.INFORMATION_SCHEMA.SCHEMATA
+               WHERE schema_name <> 'INFORMATION_SCHEMA';
+  res VARIANT;
+  out ARRAY DEFAULT ARRAY_CONSTRUCT();
+BEGIN
+  FOR r IN c DO
+    LET s STRING := r.sch;
+    CALL SYSTEM$CLASSIFY_SCHEMA(:s, NULL) INTO :res;
+    out := ARRAY_APPEND(out, OBJECT_CONSTRUCT('schema', s, 'result', res));
+  END FOR;
+  RETURN out;
+END;
+$$;
+--   Read results: same DATA_CLASSIFICATION_LATEST query as above,
+--   just drop the "AND d.schema_name = ..." filter.
+
+-- Option A3: DATABASE level (ongoing / automatic) via classification profile.
+--   This IS a change: creates a profile object + sets it on the database.
+--   Starts ~1h after setting; keeps classifying new/changed tables (ongoing cost).
+--   Keep 'auto_tag': false to only detect, not tag.
+-- CREATE OR REPLACE SNOWFLAKE.DATA_PRIVACY.CLASSIFICATION_PROFILE
+--     SF_SCENARIO_BASED_LEARNING.GOVERNANCE.DETECT_ONLY_PROFILE(
+--     {'minimum_object_age_for_classification_days': 0,
+--      'maximum_classification_validity_days': 30,
+--      'auto_tag': false});
+-- ALTER DATABASE SF_SCENARIO_BASED_LEARNING
+--     SET CLASSIFICATION_PROFILE = 'SF_SCENARIO_BASED_LEARNING.GOVERNANCE.DETECT_ONLY_PROFILE';
+-- SELECT SYSTEM$SHOW_SENSITIVE_DATA_MONITORED_ENTITIES('DATABASE');   -- verify
+-- ALTER DATABASE SF_SCENARIO_BASED_LEARNING UNSET CLASSIFICATION_PROFILE; -- stop
+
+-- Option B: Loop over selected tables, store results immediately (no lag)
+--   Change the WHERE to pick a schema or a list of tables.
+EXECUTE IMMEDIATE $$
+DECLARE
+  c CURSOR FOR SELECT table_catalog||'.'||table_schema||'.'||table_name AS fqn
+               FROM SF_SCENARIO_BASED_LEARNING.INFORMATION_SCHEMA.TABLES
+               WHERE table_schema = 'PII_DATA' AND table_type = 'BASE TABLE';
+               -- AND table_name IN ('CUSTOMERS','EMPLOYEES','PAYROLL')
+  res VARIANT;
+  n INTEGER DEFAULT 0;
+BEGIN
+  CREATE OR REPLACE TABLE SF_SCENARIO_BASED_LEARNING.GOVERNANCE.CLASSIFICATION_RAW
+    (table_fqn STRING, result VARIANT, classified_at TIMESTAMP_LTZ);
+  FOR r IN c DO
+    LET t STRING := r.fqn;
+    CALL SYSTEM$CLASSIFY(:t, NULL) INTO :res;     -- use {'auto_tag': true} to also tag
+    INSERT INTO SF_SCENARIO_BASED_LEARNING.GOVERNANCE.CLASSIFICATION_RAW
+      SELECT :t, PARSE_JSON(:res), CURRENT_TIMESTAMP();
+    n := n + 1;
+  END FOR;
+  RETURN n || ' tables classified';
+END;
+$$;
+
+-- All tables, sensitive columns only (tested: 39 columns across 10 tables)
+SELECT SPLIT_PART(r.table_fqn, '.', 3)                   AS table_name,
+       f.key                                             AS column_name,
+       f.value:recommendation:semantic_category::STRING  AS semantic_category,
+       f.value:recommendation:privacy_category::STRING   AS privacy_category,
+       f.value:recommendation:confidence::STRING         AS confidence
+FROM SF_SCENARIO_BASED_LEARNING.GOVERNANCE.CLASSIFICATION_RAW r,
+     LATERAL FLATTEN(input => r.result:classification_result) f
+WHERE f.value:recommendation:privacy_category IS NOT NULL
+ORDER BY 1, 2;
+
 
 /*------------------------------------------------------------------------------
   STEP 1 (alternative): AUTOMATIC classification via Classification Profile
