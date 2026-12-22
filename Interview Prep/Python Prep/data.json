@@ -1,0 +1,82 @@
+[
+  {
+    "emp_id":101,
+    "name":"Arun Kumar",
+    "dept":"Engineering",
+    "salary":85000,
+    "hire_date":"2021-03-15",
+    "city":"Chennai"
+  },
+  {
+    "emp_id":102,
+    "name":"Priya Sharma",
+    "dept":"HR",
+    "salary":52000,
+    "hire_date":"2019-07-01",
+    "city":"Bangalore"
+  },
+  {
+    "emp_id":103,
+    "name":"John Smith",
+    "dept":"Engineering",
+    "salary":98000,
+    "hire_date":"2018-11-20",
+    "city":"Hyderabad"
+  },
+  {
+    "emp_id":104,
+    "name":"Meena Ravi",
+    "dept":"Finance",
+    "salary":67000,
+    "hire_date":"2020-01-10",
+    "city":"Chennai"
+  },
+  {
+    "emp_id":105,
+    "name":"David Lee",
+    "dept":"Sales",
+    "salary":45000,
+    "hire_date":"2022-05-25",
+    "city":"Mumbai"
+  },
+  {
+    "emp_id":106,
+    "name":"Kavya Nair",
+    "dept":"Engineering",
+    "salary":105000,
+    "hire_date":"2017-09-12",
+    "city":"Bangalore"
+  },
+  {
+    "emp_id":107,
+    "name":"Rahul Verma",
+    "dept":"Sales",
+    "salary":48000,
+    "hire_date":"2023-02-01",
+    "city":"Delhi"
+  },
+  {
+    "emp_id":108,
+    "name":"Sneha Iyer",
+    "dept":"Finance",
+    "salary":72000,
+    "hire_date":"2019-12-05",
+    "city":"Chennai"
+  },
+  {
+    "emp_id":109,
+    "name":"Fernandes, Maria",
+    "dept":"HR",
+    "salary":55000,
+    "hire_date":"2021-08-30",
+    "city":"Goa"
+  },
+  {
+    "emp_id":110,
+    "name":"Vikram Singh",
+    "dept":"Engineering",
+    "salary":91000,
+    "hire_date":"2020-06-18",
+    "city":"Pune"
+  }
+]
