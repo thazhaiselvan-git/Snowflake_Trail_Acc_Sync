@@ -1,6 +1,8 @@
 --liquibase formatted sql
 
--- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_VW-VIEW_APPROACH_V5 stripComments:false
+-- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_VW-VIEW_APPROACH_V7 stripComments:false
+-- comment: V7 - adds CNTRY_RISK_CODE / CNTRY_RISK_DESC (standard) + CSTM_CNTRY_RISK_CODE / CSTM_CNTRY_RISK_DESC (custom row override);
+-- comment:      output only - rule evaluation and all other columns unchanged
 -- comment: V5 - CSTM_SUBCATG_CODE format '<cstm sup code>-<sub code>-C/S' (e.g. 10-624-C, 623-05-S)
 -- comment: signed-off logic - rule custom codes (-C) on rule path; SUPCATG_DESC/SUBCATG_DESC always standard NPF desc
 CREATE OR REPLACE VIEW DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_VW
@@ -38,6 +40,7 @@ asset_std AS (
     SELECT
         instr_id, iss_type,
         std_sup_code, std_sub_code, std_sup_desc, std_sub_desc, cntry_desc,
+        cntry_risk_code,                                     -- CNTRY RISK: output only, not used by rules
         NVL(std_sup_desc, '#NULL#') AS sup_desc_key,
         NVL(std_sub_desc, '#NULL#') AS sub_desc_key,
         NVL(cntry_desc,   '#NULL#') AS cntry_desc_key
@@ -50,7 +53,8 @@ asset_std AS (
             IFF(ac.iss_type IS NULL, '20',            NULLIF(ac.subcatg_code, '')) AS std_sub_code,
             IFF(ac.iss_type IS NULL, 'Other Assets',  NULLIF(ac.supcatg_desc, '')) AS std_sup_desc,
             IFF(ac.iss_type IS NULL, 'Miscellaneous', NULLIF(ac.subcatg_desc, '')) AS std_sub_desc,
-            NULLIF(d.dcde_desc, '')                                                  AS cntry_desc
+            NULLIF(d.dcde_desc, '')                                                  AS cntry_desc,
+            a.cntry_risk_dcde                                                        AS cntry_risk_code   -- CNTRY RISK
         FROM instr_iss ii
         JOIN DEV_WPA_ASSET_DB.CORE.NPF_ASSET a                  -- instr must exist in NPF_ASSET
           ON a.instr_id = ii.instr_id
@@ -129,7 +133,10 @@ cstm_row AS (
         NULLIF(ncs.npf_supcatg_code,  '') AS npf_supcatg_code,
         NULLIF(ncs.cstm_subcatg_code, '') AS cstm_subcatg_code,
         NULLIF(ncs.cstm_subcatg_desc, '') AS cstm_subcatg_desc,
-        NULLIF(ncs.npf_subcatg_code,  '') AS npf_subcatg_code
+        NULLIF(ncs.npf_subcatg_code,  '') AS npf_subcatg_code,
+        NULLIF(ncs.cstm_cntry_risk_dcde, '') AS cstm_cntry_code,    -- CSTM CNTRY (Oracle get_cstm_cntry_risk_desc)
+        NULLIF(ncs.cstm_cntry_risk_desc, '') AS cstm_cntry_desc,
+        NULLIF(ncs.npf_cntry_risk_dcde,  '') AS npf_cntry_code
     FROM DEV_WPA_ASSET_DB.CORE.NPF_CSTM_SCHEMA ncs
     WHERE ncs.rptg_type = 'WLT'
       AND ncs.end_dt IS NULL
@@ -142,9 +149,12 @@ calls AS (
         s.schema_id, s.cust_sk, s.schema_desc,
         a.instr_id, a.iss_type,
         a.std_sup_code, a.std_sub_code, a.std_sup_desc, a.std_sub_desc,
+        a.cntry_risk_code, a.cntry_desc AS cntry_risk_desc,          -- CNTRY RISK
         cr.schema_id AS cstm_hit,                                 -- NOT NULL => Path 1
         cr.cstm_supcatg_code, cr.cstm_supcatg_desc, cr.npf_supcatg_code,
         cr.cstm_subcatg_code, cr.cstm_subcatg_desc, cr.npf_subcatg_code,
+        cr.cstm_cntry_code, cr.cstm_cntry_desc, cr.npf_cntry_code,      -- CSTM CNTRY
+        NULLIF(dc.dcde_desc, '') AS cr_cntry_decode_desc,               -- CSTM CNTRY: desc of the chosen custom-row code
         rp.r1_sup, rp.r1_sub, rp.rn_sup, rp.rn_sub,
         rp.r1_sup_code, rp.r1_sub_code, rp.rn_sup_code, rp.rn_sub_code      -- RULE CODES
     FROM DEV_WPA_ASSET_DB.CORE.NPF_CUST_CSTM_SCHEMA s
@@ -154,6 +164,9 @@ calls AS (
     LEFT JOIN cstm_row cr
            ON cr.schema_id = s.schema_id
           AND cr.instr_id  = a.instr_id
+    LEFT JOIN DEV_WPA_COMMON_UTIL_DB.CORE.NPF_DECODE dc                -- CSTM CNTRY: decode CSTM code, else NPF code
+           ON dc.dcde_type = 'CNTRY'
+          AND dc.dcde_code = NVL(cr.cstm_cntry_code, cr.npf_cntry_code)
     LEFT JOIN rule_pick rp
            ON rp.schema_id      = s.schema_id
           AND rp.sup_desc_key   = a.sup_desc_key
@@ -163,6 +176,7 @@ calls AS (
 out AS (
     SELECT
         schema_id, cust_sk, instr_id, iss_type, schema_desc,
+        cntry_risk_code, cntry_risk_desc,                        -- CNTRY RISK
         std_sup_desc, std_sub_desc,                              -- NPF DESC FIX: carry standard desc
         std_sup_code AS supcatg_code,
         std_sub_code AS subcatg_code,
@@ -184,7 +198,18 @@ out AS (
                                                  cstm_subcatg_code        || '-C')
              WHEN rn_sub IS NOT NULL AND rn_sub_code IS NOT NULL                    THEN rn_sub_code || '-C'
              WHEN rn_sub IS NULL AND r1_sub IS NOT NULL AND r1_sub_code IS NOT NULL THEN r1_sub_code || '-C'
-             ELSE NVL(std_sub_code, '') || '-S' END                    AS cstm_sub_part
+             ELSE NVL(std_sub_code, '') || '-S' END                    AS cstm_sub_part,
+        -- CSTM CNTRY (custom row for SCHEMA_ID + INSTR_ID):
+        --   CSTM code present -> CSTM code + CSTM desc (blank desc -> NPF_DECODE desc of the CSTM code)
+        --   else NPF code     -> NPF code + CSTM desc if not NULL, else NPF_DECODE desc of the NPF code
+        --   neither / no custom row -> existing process: NPF_ASSET code + its NPF_DECODE desc.
+        --   No code at all -> NULL. Rules do not change the country.
+        CASE WHEN cstm_hit IS NOT NULL AND cstm_cntry_code IS NOT NULL THEN cstm_cntry_code   -- plain code, no -C/-S
+             WHEN cstm_hit IS NOT NULL AND npf_cntry_code  IS NOT NULL THEN npf_cntry_code
+             ELSE cntry_risk_code END                                  AS cstm_cntry_risk_code,
+        CASE WHEN cstm_hit IS NOT NULL AND cstm_cntry_code IS NOT NULL THEN NVL(cstm_cntry_desc, cr_cntry_decode_desc)
+             WHEN cstm_hit IS NOT NULL AND npf_cntry_code  IS NOT NULL THEN NVL(cstm_cntry_desc, cr_cntry_decode_desc)
+             ELSE cntry_risk_desc END                                  AS cstm_cntry_risk_desc
     FROM calls
 )
 SELECT
@@ -205,11 +230,16 @@ SELECT
         || '-' || cstm_sub_part                                AS cstm_subcatg_code,
     out.supcatg_desc AS cstm_supcatg_desc,  -- custom row -> rule -> standard (derived);
     out.subcatg_desc AS cstm_subcatg_desc,  -- qualified: the output alias SUPCATG_DESC is the NPF desc
-    schema_desc
+    schema_desc,
+    cntry_risk_code,                        -- CNTRY RISK: NPF_ASSET.CNTRY_RISK_DCDE
+    cntry_risk_desc,                        -- CNTRY RISK: NPF_DECODE (CNTRY) desc; same value the rules test
+    cstm_cntry_risk_code,                   -- CSTM CNTRY: plain code (CSTM, else NPF on custom row, else NPF_ASSET)
+    out.cstm_cntry_risk_desc                -- CSTM CNTRY: desc of the chosen code (custom row, else standard)
 FROM out;
 
--- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_TBL-VIEW_APPROACH_V3 stripComments:false
-CREATE TABLE IF NOT EXISTS DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TBL (
+-- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_TBL-VIEW_APPROACH_V7 stripComments:false
+-- comment: V7 - recreated with CNTRY_RISK_CODE / _DESC + CSTM_CNTRY_RISK_CODE / _DESC; data is dropped, next LOAD_SP run reloads fully
+CREATE OR REPLACE TABLE DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TBL (
     SCHEMA_ID          NUMBER,
     CUST_SK            NUMBER,
     INSTR_ID           VARCHAR,
@@ -224,42 +254,48 @@ CREATE TABLE IF NOT EXISTS DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TBL 
     CSTM_SUPCATG_DESC  VARCHAR,
     CSTM_SUBCATG_DESC  VARCHAR,
     SCHEMA_DESC        VARCHAR,
+    CNTRY_RISK_CODE    VARCHAR,
+    CNTRY_RISK_DESC    VARCHAR,
+    CSTM_CNTRY_RISK_CODE VARCHAR,
+    CSTM_CNTRY_RISK_DESC VARCHAR,
     LOAD_TS            TIMESTAMP_LTZ
 )
+COPY GRANTS                                                 -- keep consumer grants on replace
 COMMENT = 'Loaded by task WPA_CSTM_ASSET_SCHEMA_CATG_TSK from view WPA_CSTM_ASSET_SCHEMA_CATG_VW (single MERGE insert/update/delete on SCHEMA_ID, CUST_SK, INSTR_ID, ISS_TYPE).';
 
--- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_TBL-TRUNCATE-VIEW_APPROACH_V3 stripComments:false
+-- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_TBL-TRUNCATE-VIEW_APPROACH_V7 stripComments:false
 -- comment: one-time - rows loaded on the old key (no ISS_TYPE); next task run reloads fully
 TRUNCATE TABLE IF EXISTS DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TBL;
 
--- changeset root:NPF_CSTM_RULE_MSTR_CATG_STRM-VIEW_APPROACH_V3 stripComments:false
+-- changeset root:NPF_CSTM_RULE_MSTR_CATG_STRM-VIEW_APPROACH_V7 stripComments:false
 -- comment: requires CHANGE_TRACKING = TRUE on NPF_CSTM_RULE_MSTR
 CREATE STREAM IF NOT EXISTS DEV_WPA_ASSET_DB.CORE.NPF_CSTM_RULE_MSTR_CATG_STRM
   ON TABLE DEV_WPA_ASSET_DB.CORE.NPF_CSTM_RULE_MSTR
   COMMENT = 'Triggers WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK on rule master changes';
 
--- changeset root:NPF_CSTM_RULE_COND_CATG_STRM-VIEW_APPROACH_V3 stripComments:false
+-- changeset root:NPF_CSTM_RULE_COND_CATG_STRM-VIEW_APPROACH_V7 stripComments:false
 -- comment: requires CHANGE_TRACKING = TRUE on NPF_CSTM_RULE_COND
 CREATE STREAM IF NOT EXISTS DEV_WPA_ASSET_DB.CORE.NPF_CSTM_RULE_COND_CATG_STRM
   ON TABLE DEV_WPA_ASSET_DB.CORE.NPF_CSTM_RULE_COND
   COMMENT = 'Triggers WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK on rule condition changes';
 
--- changeset root:NPF_CSTM_SCHEMA_CATG_STRM-VIEW_APPROACH_V4 stripComments:false
+-- changeset root:NPF_CSTM_SCHEMA_CATG_STRM-VIEW_APPROACH_V7 stripComments:false
 -- comment: requires CHANGE_TRACKING = TRUE on NPF_CSTM_SCHEMA; custom-row changes -> immediate refresh
 CREATE STREAM IF NOT EXISTS DEV_WPA_ASSET_DB.CORE.NPF_CSTM_SCHEMA_CATG_STRM
   ON TABLE DEV_WPA_ASSET_DB.CORE.NPF_CSTM_SCHEMA
   COMMENT = 'Triggers WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK on custom schema row changes';
 
--- changeset root:NPF_CUST_CSTM_SCHEMA_CATG_STRM-VIEW_APPROACH_V4 stripComments:false
+-- changeset root:NPF_CUST_CSTM_SCHEMA_CATG_STRM-VIEW_APPROACH_V7 stripComments:false
 -- comment: requires CHANGE_TRACKING = TRUE on NPF_CUST_CSTM_SCHEMA; customer<->schema changes -> immediate refresh
 CREATE STREAM IF NOT EXISTS DEV_WPA_ASSET_DB.CORE.NPF_CUST_CSTM_SCHEMA_CATG_STRM
   ON TABLE DEV_WPA_ASSET_DB.CORE.NPF_CUST_CSTM_SCHEMA
   COMMENT = 'Triggers WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK on customer schema assignment changes';
 
--- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP-VIEW_APPROACH_V3 stripComments:false splitStatements:false runOnChange:true
+-- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP-VIEW_APPROACH_V7 stripComments:false splitStatements:false runOnChange:true
 -- comment: V4 - consumes all 4 trigger streams (rule mstr/cond, custom schema, customer schema)
 -- comment: V5 - single MERGE (view FULL OUTER JOIN target): insert / update / delete in one statement; no temp stage, no separate DELETE
 -- comment: single MERGE load (insert / update / delete); consumes the trigger streams first
+-- comment: V7 - MERGE carries CNTRY_RISK_CODE / _DESC + CSTM_CNTRY_RISK_CODE / _DESC
 CREATE OR REPLACE PROCEDURE DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP()
   RETURNS VARCHAR
   LANGUAGE SQL
@@ -303,7 +339,8 @@ BEGIN
             IFF(v.schema_id IS NULL, x.iss_type,  v.iss_type)  AS iss_type,    -- (IFF: ISS_TYPE may be NULL)
             v.rptg_type, v.supcatg_code, v.subcatg_code, v.supcatg_desc, v.subcatg_desc,
             v.cstm_supcatg_code, v.cstm_subcatg_code, v.cstm_supcatg_desc, v.cstm_subcatg_desc,
-            v.schema_desc,
+            v.schema_desc, v.cntry_risk_code, v.cntry_risk_desc,
+            v.cstm_cntry_risk_code, v.cstm_cntry_risk_desc,
             (v.schema_id IS NULL)                               AS is_delete   -- no view row on all 4 keys
         FROM DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_VW v
         FULL OUTER JOIN DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TBL x
@@ -326,7 +363,11 @@ BEGIN
                       OR t.cstm_subcatg_code IS DISTINCT FROM s.cstm_subcatg_code
                       OR t.cstm_supcatg_desc IS DISTINCT FROM s.cstm_supcatg_desc
                       OR t.cstm_subcatg_desc IS DISTINCT FROM s.cstm_subcatg_desc
-                      OR t.schema_desc       IS DISTINCT FROM s.schema_desc)
+                      OR t.schema_desc       IS DISTINCT FROM s.schema_desc
+                      OR t.cntry_risk_code   IS DISTINCT FROM s.cntry_risk_code
+                      OR t.cntry_risk_desc   IS DISTINCT FROM s.cntry_risk_desc
+                      OR t.cstm_cntry_risk_code IS DISTINCT FROM s.cstm_cntry_risk_code
+                      OR t.cstm_cntry_risk_desc IS DISTINCT FROM s.cstm_cntry_risk_desc)
     THEN UPDATE SET
          rptg_type         = s.rptg_type,
          supcatg_code      = s.supcatg_code,
@@ -338,17 +379,23 @@ BEGIN
          cstm_supcatg_desc = s.cstm_supcatg_desc,
          cstm_subcatg_desc = s.cstm_subcatg_desc,
          schema_desc       = s.schema_desc,
+         cntry_risk_code   = s.cntry_risk_code,
+         cntry_risk_desc   = s.cntry_risk_desc,
+         cstm_cntry_risk_code = s.cstm_cntry_risk_code,
+         cstm_cntry_risk_desc = s.cstm_cntry_risk_desc,
          load_ts           = CURRENT_TIMESTAMP()
     WHEN NOT MATCHED AND NOT s.is_delete THEN INSERT
         (schema_id, cust_sk, instr_id, rptg_type, iss_type,
          supcatg_code, subcatg_code, supcatg_desc, subcatg_desc,
          cstm_supcatg_code, cstm_subcatg_code, cstm_supcatg_desc, cstm_subcatg_desc,
-         schema_desc, load_ts)
+         schema_desc, cntry_risk_code, cntry_risk_desc,
+         cstm_cntry_risk_code, cstm_cntry_risk_desc, load_ts)
     VALUES
         (s.schema_id, s.cust_sk, s.instr_id, s.rptg_type, s.iss_type,
          s.supcatg_code, s.subcatg_code, s.supcatg_desc, s.subcatg_desc,
          s.cstm_supcatg_code, s.cstm_subcatg_code, s.cstm_supcatg_desc, s.cstm_subcatg_desc,
-         s.schema_desc, CURRENT_TIMESTAMP());
+         s.schema_desc, s.cntry_risk_code, s.cntry_risk_desc,
+         s.cstm_cntry_risk_code, s.cstm_cntry_risk_desc, CURRENT_TIMESTAMP());
 
     -- b) row counts from the MERGE result (one row: inserted / updated / deleted)
     LET v_qid VARCHAR := LAST_QUERY_ID();
@@ -364,14 +411,14 @@ EXCEPTION
 END;
 $$;
 
--- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_TSK-SUSPEND-VIEW_APPROACH_V4 stripComments:false
+-- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_TSK-SUSPEND-VIEW_APPROACH_V7 stripComments:false
 -- comment: suspend before CREATE OR REPLACE
 ALTER TASK IF EXISTS DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TSK SUSPEND;
 
--- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK-SUSPEND-VIEW_APPROACH_V4 stripComments:false
+-- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK-SUSPEND-VIEW_APPROACH_V7 stripComments:false
 ALTER TASK IF EXISTS DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK SUSPEND;
 
--- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_TSK-VIEW_APPROACH_V4 stripComments:false
+-- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_TSK-VIEW_APPROACH_V7 stripComments:false
 -- comment: serverless, every 10 minutes (agreed latency) -> LOAD_SP; picks up position/transaction/asset changes
 CREATE OR REPLACE TASK DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TSK
   SCHEDULE = '10 MINUTES'
@@ -383,7 +430,7 @@ CREATE OR REPLACE TASK DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TSK
 AS
   CALL DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP();
 
--- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK-VIEW_APPROACH_V4 stripComments:false
+-- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK-VIEW_APPROACH_V7 stripComments:false
 -- comment: serverless, triggered when ANY config table changes (rule mstr/cond, custom schema, customer schema) -> LOAD_SP
 CREATE OR REPLACE TASK DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK
   USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE = 'SMALL'
@@ -398,8 +445,8 @@ CREATE OR REPLACE TASK DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK
 AS
   CALL DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP();
 
--- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_TSK-RESUME-VIEW_APPROACH_V4 stripComments:false
+-- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_TSK-RESUME-VIEW_APPROACH_V7 stripComments:false
 ALTER TASK DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TSK RESUME;
 
--- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK-RESUME-VIEW_APPROACH_V4 stripComments:false
+-- changeset root:WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK-RESUME-VIEW_APPROACH_V7 stripComments:false
 ALTER TASK DEV_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK RESUME;
