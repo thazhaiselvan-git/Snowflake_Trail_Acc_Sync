@@ -3,7 +3,9 @@
   https://github.com/Snowflake-Labs
 -----Deepti Github Repo
   https://github.com/deept-agl?tab=repositories
+---------Thazhai GITHUB URL
 
+https://github.com/thazhaiselvan-git/Snowflake_Trail_Acc_Sync/tree/main
 
 
   -----------------
