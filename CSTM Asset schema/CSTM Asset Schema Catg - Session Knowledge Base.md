@@ -7,7 +7,7 @@ rebuilt on Snowflake). Self-contained: usable from any account. Keep it together
 **Status (Dec 2026):** data **signed off by testers and the BA**, including the rule-code and NPF-description changes.
 Load = **10-minute schedule** + **immediate trigger on 4 config tables** + **single MERGE** (insert / update / delete).
 
-**V7 (Dec 2026, CAS request, after sign-off):** standard `CNTRY_RISK_CODE` / `CNTRY_RISK_DESC` + custom `CSTM_CNTRY_RISK_CODE` / `CSTM_CNTRY_RISK_DESC` added to the view, table and MERGE (output only; see §4a).
+**V8 (Dec 2026, CAS request, after sign-off):** standard `CNTRY_RISK_CODE` / `CNTRY_RISK_DESC` + custom `CSTM_CNTRY_RISK_CODE` / `CSTM_CNTRY_RISK_DESC` added to the view, table and MERGE (output only; see §4a).
 Code is ready, **not yet deployed / retested**; planned for the post-moratorium release.
 
 ---
@@ -25,7 +25,7 @@ Code is ready, **not yet deployed / retested**; planned for the post-moratorium 
 | Object | Type | Purpose |
 |---|---|---|
 | `WPA_CSTM_ASSET_SCHEMA_CATG_VW` | View | All business logic (signed-off Rule Codes version) |
-| `WPA_CSTM_ASSET_SCHEMA_CATG_TBL` | Table | Physical result read by consumers (+ `LOAD_TS`). V7: `CREATE OR REPLACE ... COPY GRANTS` with the 2 country columns |
+| `WPA_CSTM_ASSET_SCHEMA_CATG_TBL` | Table | Physical result read by consumers (+ `LOAD_TS`). V8: `CREATE OR REPLACE ... COPY GRANTS` with the 2 country columns |
 | `WPA_CSTM_ASSET_SCHEMA_CATG_LOAD_SP` | SQL procedure | Consume 4 trigger streams → single MERGE (insert / update / delete) |
 | `WPA_CSTM_ASSET_SCHEMA_CATG_TSK` | Serverless task | `SCHEDULE = '10 MINUTES'` (positions, transactions, assets) |
 | `WPA_CSTM_ASSET_SCHEMA_CATG_RULE_TSK` | Serverless triggered task | `WHEN SYSTEM$STREAM_HAS_DATA` on any of the 4 streams |
@@ -91,10 +91,12 @@ First question per row: **is there an active custom row in `NPF_CSTM_SCHEMA` for
 | `CSTM_SUBCATG_CODE` (**V5 format** `<cstm sup>-<sub>-C/S`) | `<cstm sup>-` + custom sub + `-C`, else `<cstm sup>-` + NPF sub part + `-S` | `<cstm sup>-` + **rule sub code + `-C`**, else std sup-sub + `-S` | std sup-sub + `-S` |
 | `CSTM_SUPCATG_DESC` / `CSTM_SUBCATG_DESC` | custom desc (as-is, even NULL) | rule desc (last → first → standard) | standard desc |
 | `SCHEMA_DESC` | `NPF_CUST_CSTM_SCHEMA.SCHEMA_DESC` | same | same |
-| `CNTRY_RISK_CODE` (V7) | `NPF_ASSET.CNTRY_RISK_DCDE` | same | same |
-| `CNTRY_RISK_DESC` (V7) | `NPF_DECODE` desc (`DCDE_TYPE='CNTRY'`), NULL if not found | same | same |
-| `CSTM_CNTRY_RISK_CODE` (V7) | `CSTM_CNTRY_RISK_DCDE`, else `NPF_CNTRY_RISK_DCDE`, else `CNTRY_RISK_CODE` (plain code, **no -C/-S**) | `CNTRY_RISK_CODE` | `CNTRY_RISK_CODE` |
-| `CSTM_CNTRY_RISK_DESC` (V7) | desc of the chosen code: CSTM desc (blank -> decode of CSTM code), else (NPF code) CSTM desc if not NULL, else `NPF_DECODE` desc of NPF code; no custom country -> `CNTRY_RISK_DESC` | `CNTRY_RISK_DESC` | `CNTRY_RISK_DESC` |
+| `CNTRY_RISK_CODE` (V8) | `NPF_ASSET.CNTRY_RISK_DCDE` | same | same |
+| `CNTRY_RISK_DESC` (V8) | `NPF_DECODE` desc (`DCDE_TYPE='CNTRY'`), NULL if not found | same | same |
+| `CSTM_CNTRY_RISK_CODE` (V8) | `CSTM_CNTRY_RISK_DCDE`, else `NPF_CNTRY_RISK_DCDE`, else `CNTRY_RISK_CODE` (plain code, **no -C/-S**) | `CNTRY_RISK_CODE` | `CNTRY_RISK_CODE` |
+| `RULE_SK` (V8) | NULL | winning rule = last match (`MAX(rule_sk)`) | NULL |
+| `CSTM_TYPE` (V8) | `MANUAL` | `RULE` | `DEFAULT` |
+| `CSTM_CNTRY_RISK_DESC` (V8) | desc of the chosen code: CSTM desc (blank -> decode of CSTM code), else (NPF code) CSTM desc if not NULL, else `NPF_DECODE` desc of NPF code; no custom country -> `CNTRY_RISK_DESC` | `CNTRY_RISK_DESC` | `CNTRY_RISK_DESC` |
 | `LOAD_TS` | when the row was last inserted or changed | same | same |
 
 The Path 1 code matrix comes from Oracle's 4-branch IF; each code is decided independently:
@@ -126,10 +128,10 @@ The Path 1 code matrix comes from Oracle's 4-branch IF; each code is decided ind
    - The final SELECT uses `out.supcatg_desc AS cstm_supcatg_desc`, qualified because the output alias has the same name.
    - In Oracle the single description pair was overwritten, so `SUPCATG_DESC` equalled `CSTM_SUPCATG_DESC`.
 
-### 4a. V7: Country of risk columns (CAS request, Dec 2026)
+### 4a. V8: Country of risk columns (CAS request, Dec 2026)
 
 - Requested by the CAS Snowflake query rewrite after sign-off. Not in Oracle's output.
-- `asset_std` already computed `cntry_desc` for rule evaluation; V7 also carries `a.cntry_risk_dcde AS cntry_risk_code`.
+- `asset_std` already computed `cntry_desc` for rule evaluation; V8 also carries `a.cntry_risk_dcde AS cntry_risk_code`.
   Both pass through `calls` → `out` → final SELECT (`cntry_desc` is output as `CNTRY_RISK_DESC`). Added as the **last two columns** after `SCHEMA_DESC`.
 - **No impact on other logic:** `combo` selects an explicit column list, so rule evaluation still groups on the same 3 values;
   Path 1 / Path 2, codes, descriptions and grain are unchanged. Country is per instrument, so no new rows.
@@ -141,13 +143,16 @@ The Path 1 code matrix comes from Oracle's 4-branch IF; each code is decided ind
     NPF code -> `CSTM_CNTRY_RISK_DESC` if not NULL, else `NPF_DECODE` desc of `NPF_CNTRY_RISK_DCDE` (extra `LEFT JOIN NPF_DECODE dc` in `calls`); neither -> existing standard desc.
   - Rules do **not** change the country (`RULE_CSTM_CNTRY_RISK_*` unused), and rules still test the standard country desc.
   - Custom row only, no rule country (default, question skipped). Confirm with the BA.
+- **RULE_SK + CSTM_TYPE (tester request):** `rule_pick` adds `MAX(rule_sk) AS win_rule_sk` (the rule whose values win; per-column
+  fallback to the first match can still take a value from an earlier rule). `CSTM_TYPE`: custom row -> `MANUAL`, rule matched -> `RULE`,
+  else `DEFAULT`. `RULE_SK` only on `RULE` rows. A matching rule with no desc/code would count as `RULE`; none exist in UAT today.
 - Refresh: `NPF_ASSET` / `NPF_DECODE` changes are picked up by the 10-minute task; `NPF_CSTM_SCHEMA` changes trigger immediately (existing stream).
 - Deployment (user decision): **`CREATE OR REPLACE TABLE`, not `ALTER`**. Data is dropped once; the next `LOAD_SP` run reloads it
   (all inserts, every `LOAD_TS` reset). Run `CALL ..._LOAD_SP()` right after the deploy to avoid an empty-table window.
-- Liquibase: **all 14 changesets renamed to `..._VIEW_APPROACH_V7`** (user decision), so Liquibase runs every one again on the next deploy:
-  view + table recreated, TRUNCATE (harmless, table is new), streams `CREATE IF NOT EXISTS` (offsets kept), procedure, tasks suspended / recreated / resumed.
+- Liquibase: **all 14 changesets renamed to `..._VIEW_APPROACH_V8`** (user decision), so Liquibase runs every one again on the next deploy:
+  tasks suspended first (SUSPEND changesets moved to the top), then view + table recreated, TRUNCATE (harmless, table is new), streams `CREATE IF NOT EXISTS` (offsets kept), procedure, tasks recreated / resumed.
   Later deploys keep the data unless the table changeset ID changes again. The UAT2 reference file is a plain script: re-running it drops the data.
-- Pre-V7 copies of both SQL files: sandbox `/root/work/kb/backup_v5/` (not in the workspace).
+- Pre-V8 copies of both SQL files: sandbox `/root/work/kb/backup_v5/` (not in the workspace).
 
 ### Oracle source references
 - `Asset Type Manager - Oracle.sql`, lines 221–301: the custom path (4-branch IF).
@@ -191,7 +196,7 @@ The Path 1 code matrix comes from Oracle's 4-branch IF; each code is decided ind
 | P9 | More than one active custom row → latest `START_DT` (`QUALIFY`, 0 cases today) |
 | P10 | `p_cust_sk` is not used by the procedure; the customer only decides which rows exist |
 | P11 | **Changed (signed off):** rule codes are output as `<rule code>-C` (Oracle did not). `SUPCATG/SUBCATG_DESC` stay standard |
-| P12 | **Added (V7):** `CNTRY_RISK_CODE` / `CNTRY_RISK_DESC` + `CSTM_CNTRY_RISK_CODE` / `CSTM_CNTRY_RISK_DESC` output columns (Oracle `npf_asst_typ_mgr` did not return them) |
+| P12 | **Added (V8):** `CNTRY_RISK_CODE` / `CNTRY_RISK_DESC` + `CSTM_CNTRY_RISK_CODE` / `CSTM_CNTRY_RISK_DESC` output columns (Oracle `npf_asst_typ_mgr` did not return them) |
 
 Null-safe join keys: `NVL(desc,'#NULL#')` for rule-combo joins, and `EQUAL_NULL(iss_type, …)` for the issue-type key.
 
@@ -226,7 +231,7 @@ Procedure `..._LOAD_SP` (`LANGUAGE SQL`, `EXECUTE AS CALLER`; `COMMENT` placed *
 MERGE INTO ..._TBL t
 USING (
     SELECT IFF(v.schema_id IS NULL, x.schema_id, v.schema_id) AS schema_id,   -- same for cust_sk, instr_id, iss_type
-           ..., v.<14 value columns>,   -- V7: + cntry_risk_code/desc, cstm_cntry_risk_code/desc
+           ..., v.<14 value columns>,   -- V8: + cntry_risk_code/desc, cstm_cntry_risk_code/desc
            (v.schema_id IS NULL) AS is_delete
     FROM ..._VW v
     FULL OUTER JOIN ..._TBL x
@@ -333,8 +338,8 @@ Snowflake docs:
 
 | File | Content |
 |---|---|
-| `View Based Approach Liquibase Deployment.sql` | **Deployment** (DEV_ prefix): view V7 (Rule Codes + V5 sub code + country of risk), table (CREATE OR REPLACE, V7), truncate, 4 streams, single-MERGE procedure, suspend / create / resume of the 2 tasks |
-| `CSTM Asset Schema Catg - View + Task (Rule Codes).sql` | **Reference** (UAT2_): same logic as Liquibase (incl. V7 standard + custom country columns) + section 4 checks |
+| `View Based Approach Liquibase Deployment.sql` | **Deployment** (DEV_ prefix): view V8 (Rule Codes + V5 sub code + country of risk), table (CREATE OR REPLACE, V8), truncate, 4 streams, single-MERGE procedure, suspend / create / resume of the 2 tasks |
+| `CSTM Asset Schema Catg - View + Task (Rule Codes).sql` | **Reference** (UAT2_): same logic as Liquibase (incl. V8 standard + custom country columns) + section 4 checks |
 | `CSTM Asset Schema Catg - View + Task.sql` | **Outdated:** older Oracle-exact view, 3-min schedule, 2 streams, stage + MERGE + DELETE |
 | `CSTM Asset Schema Catg - View + Task (Asset Issue Type).sql` | Not used: single-issue-type `_AI` variant (issue type from NPF_ASSET) |
 | `Drop Dynamic Tables Liquibase.sql` | Drops the 5 dynamic tables. **Was missing from the workspace; regenerate if needed** (final DT, then RULE_PICK, CSTM_ROW, ASSET_STD, CUST_INSTR, each `DROP DYNAMIC TABLE IF EXISTS`) |
@@ -354,9 +359,10 @@ Snowflake docs:
 4. Blank position issue types: keep the defaults, or fall back to `NPF_ASSET.ISS_TYPE`?
 5. After a week: review run time, skipped runs and credits; confirm the stream `stale_after` moves forward.
 6. Bring the old `View + Task.sql`, the Review Guide and the test pack in line with the signed-off version (optional).
-7. **V7:** confirm the data type of `NPF_ASSET.CNTRY_RISK_DCDE` (table column is `VARCHAR`).
-7a. **V7:** BA to confirm: no country from rules; and whether `NPF_CNTRY_RISK_DCDE` on the custom row can differ from `NPF_ASSET.CNTRY_RISK_DCDE`.
-8. **V7:** compile + deploy in DEV, `CALL LOAD_SP()`, both `EXCEPT` checks = 0, existing columns identical to pre-V7,
+7. **V8:** confirm the data type of `NPF_ASSET.CNTRY_RISK_DCDE` (table column is `VARCHAR`).
+7b. **V8 (checked Dec 2026):** no active UAT rule lacks all desc/code columns, so a matching rule with no values does not occur today; kept as `RULE`. Re-check if such a rule is ever created.
+7a. **V8:** BA to confirm: no country from rules; and whether `NPF_CNTRY_RISK_DCDE` on the custom row can differ from `NPF_ASSET.CNTRY_RISK_DCDE`.
+8. **V8:** compile + deploy in DEV, `CALL LOAD_SP()`, both `EXCEPT` checks = 0, existing columns identical to pre-V8,
    spot-check the country columns vs `NPF_ASSET` / `NPF_DECODE`; tester / BA retest; release after the moratorium.
 
 ## 14. Workspace notes (for working from another account)

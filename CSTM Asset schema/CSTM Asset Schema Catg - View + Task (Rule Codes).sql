@@ -4,10 +4,12 @@
    V5 (team request): CSTM_SUBCATG_CODE always '<cstm sup code>-<sub code>-C/S'
      = CSTM_SUPCATG_CODE without its suffix + bare sub code + the sub code's own C/S
      (10-S + 624-C -> 10-624-C ; 623-C + 25-05-S -> 623-05-S). CSTM_SUPCATG_CODE unchanged.
-   V7 (CAS request): adds CNTRY_RISK_CODE (NPF_ASSET.CNTRY_RISK_DCDE) and CNTRY_RISK_DESC
+   V8 (CAS request): adds CNTRY_RISK_CODE (NPF_ASSET.CNTRY_RISK_DCDE) and CNTRY_RISK_DESC
      (NPF_DECODE CNTRY desc), plus CSTM_CNTRY_RISK_CODE / CSTM_CNTRY_RISK_DESC from the active
      NPF_CSTM_SCHEMA row (CSTM code + CSTM desc, else NPF code + CSTM desc or its NPF_DECODE desc;
      neither -> existing NPF_ASSET logic), to view, table and MERGE.
+     Also RULE_SK (winning = last matching rule, RULE rows only) and CSTM_TYPE
+     (MANUAL = custom row, RULE = rule matched, DEFAULT = standard).
      Output only - rule evaluation and all
      other columns unchanged. Table is CREATE OR REPLACE: re-running drops the data, the next
      LOAD_SP run reloads it fully.
@@ -186,7 +188,8 @@ rule_pick AS (
         MIN_BY(rule_sup_code, rule_sk)                          AS r1_sup_code,   -- RULE CODES
         MIN_BY(rule_sub_code, rule_sk)                          AS r1_sub_code,
         IFF(COUNT(*) > 1, MAX_BY(rule_sup_code, rule_sk), NULL) AS rn_sup_code,
-        IFF(COUNT(*) > 1, MAX_BY(rule_sub_code, rule_sk), NULL) AS rn_sub_code
+        IFF(COUNT(*) > 1, MAX_BY(rule_sub_code, rule_sk), NULL) AS rn_sub_code,
+        MAX(rule_sk)                                            AS win_rule_sk   -- RULE_SK: winning (last) matching rule
     FROM rule_eval
     WHERE (has_or = 1 AND match_cnt > 0)
        OR (has_or = 0 AND match_cnt = cond_cnt)
@@ -225,7 +228,9 @@ calls AS (
         cr.cstm_cntry_code, cr.cstm_cntry_desc, cr.npf_cntry_code,      -- CSTM CNTRY
         NULLIF(dc.dcde_desc, '') AS cr_cntry_decode_desc,               -- CSTM CNTRY: desc of the chosen custom-row code
         rp.r1_sup, rp.r1_sub, rp.rn_sup, rp.rn_sub,
-        rp.r1_sup_code, rp.r1_sub_code, rp.rn_sup_code, rp.rn_sub_code      -- RULE CODES
+        rp.r1_sup_code, rp.r1_sub_code, rp.rn_sup_code, rp.rn_sub_code,     -- RULE CODES
+        rp.schema_id AS rule_hit,                                 -- NOT NULL => a rule matched
+        rp.win_rule_sk
     FROM UAT2_WPA_ASSET_DB.CORE.NPF_CUST_CSTM_SCHEMA s
     JOIN cust_instr ci ON ci.cust_sk  = s.cust_sk
     JOIN asset_std  a  ON a.instr_id  = ci.instr_id
@@ -246,6 +251,12 @@ out AS (
     SELECT
         schema_id, cust_sk, instr_id, iss_type, schema_desc,
         cntry_risk_code, cntry_risk_desc,                        -- CNTRY RISK
+        -- CSTM_TYPE / RULE_SK: custom row -> MANUAL (rules not evaluated); rule matched -> RULE;
+        --   else DEFAULT. A matching rule counts as RULE even if it supplies no desc/code (to confirm).
+        CASE WHEN cstm_hit IS NOT NULL THEN 'MANUAL'
+             WHEN rule_hit IS NOT NULL THEN 'RULE'
+             ELSE 'DEFAULT' END                                        AS cstm_type,
+        IFF(cstm_hit IS NULL, win_rule_sk, NULL)                       AS rule_sk,
         std_sup_desc, std_sub_desc,                              -- NPF DESC FIX: carry standard desc
         std_sup_code AS supcatg_code,
         std_sub_code AS subcatg_code,
@@ -303,13 +314,15 @@ SELECT
     cntry_risk_code,                        -- CNTRY RISK: NPF_ASSET.CNTRY_RISK_DCDE
     cntry_risk_desc,                        -- CNTRY RISK: NPF_DECODE (CNTRY) desc; same value the rules test
     cstm_cntry_risk_code,                   -- CSTM CNTRY: plain code (CSTM, else NPF on custom row, else NPF_ASSET)
-    out.cstm_cntry_risk_desc                -- CSTM CNTRY: desc of the chosen code (custom row, else standard)
+    out.cstm_cntry_risk_desc,               -- CSTM CNTRY: desc of the chosen code (custom row, else standard)
+    rule_sk,                                -- winning rule (RULE rows only), else NULL
+    cstm_type                               -- MANUAL / RULE / DEFAULT
 FROM out;
 
 
 /* -----------------------------------------------------------------------------
    2. TARGET TABLE  (same columns as the DT + load timestamp)
-   CREATE OR REPLACE (V7, adds country of risk): re-running DROPS loaded data; the next
+   CREATE OR REPLACE (V8, adds country of risk): re-running DROPS loaded data; the next
    LOAD_SP run reloads it. COPY GRANTS keeps existing grants.
    ----------------------------------------------------------------------------- */
 CREATE OR REPLACE TABLE UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TBL (
@@ -331,6 +344,8 @@ CREATE OR REPLACE TABLE UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TBL (
     CNTRY_RISK_DESC    VARCHAR,
     CSTM_CNTRY_RISK_CODE VARCHAR,
     CSTM_CNTRY_RISK_DESC VARCHAR,
+    RULE_SK            NUMBER,
+    CSTM_TYPE          VARCHAR,
     LOAD_TS            TIMESTAMP_LTZ
 )
 COPY GRANTS                                                 -- keep consumer grants on replace
@@ -442,7 +457,7 @@ BEGIN
             v.rptg_type, v.supcatg_code, v.subcatg_code, v.supcatg_desc, v.subcatg_desc,
             v.cstm_supcatg_code, v.cstm_subcatg_code, v.cstm_supcatg_desc, v.cstm_subcatg_desc,
             v.schema_desc, v.cntry_risk_code, v.cntry_risk_desc,
-            v.cstm_cntry_risk_code, v.cstm_cntry_risk_desc,
+            v.cstm_cntry_risk_code, v.cstm_cntry_risk_desc, v.rule_sk, v.cstm_type,
             (v.schema_id IS NULL)                               AS is_delete   -- no view row on all 4 keys
         FROM UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_VW v
         FULL OUTER JOIN UAT2_WPA_ASSET_DB.CORE.WPA_CSTM_ASSET_SCHEMA_CATG_TBL x
@@ -469,7 +484,9 @@ BEGIN
                       OR t.cntry_risk_code   IS DISTINCT FROM s.cntry_risk_code
                       OR t.cntry_risk_desc   IS DISTINCT FROM s.cntry_risk_desc
                       OR t.cstm_cntry_risk_code IS DISTINCT FROM s.cstm_cntry_risk_code
-                      OR t.cstm_cntry_risk_desc IS DISTINCT FROM s.cstm_cntry_risk_desc)
+                      OR t.cstm_cntry_risk_desc IS DISTINCT FROM s.cstm_cntry_risk_desc
+                      OR t.rule_sk           IS DISTINCT FROM s.rule_sk
+                      OR t.cstm_type         IS DISTINCT FROM s.cstm_type)
     THEN UPDATE SET
          rptg_type         = s.rptg_type,
          supcatg_code      = s.supcatg_code,
@@ -485,19 +502,21 @@ BEGIN
          cntry_risk_desc   = s.cntry_risk_desc,
          cstm_cntry_risk_code = s.cstm_cntry_risk_code,
          cstm_cntry_risk_desc = s.cstm_cntry_risk_desc,
+         rule_sk           = s.rule_sk,
+         cstm_type         = s.cstm_type,
          load_ts           = CURRENT_TIMESTAMP()
     WHEN NOT MATCHED AND NOT s.is_delete THEN INSERT
         (schema_id, cust_sk, instr_id, rptg_type, iss_type,
          supcatg_code, subcatg_code, supcatg_desc, subcatg_desc,
          cstm_supcatg_code, cstm_subcatg_code, cstm_supcatg_desc, cstm_subcatg_desc,
          schema_desc, cntry_risk_code, cntry_risk_desc,
-         cstm_cntry_risk_code, cstm_cntry_risk_desc, load_ts)
+         cstm_cntry_risk_code, cstm_cntry_risk_desc, rule_sk, cstm_type, load_ts)
     VALUES
         (s.schema_id, s.cust_sk, s.instr_id, s.rptg_type, s.iss_type,
          s.supcatg_code, s.subcatg_code, s.supcatg_desc, s.subcatg_desc,
          s.cstm_supcatg_code, s.cstm_subcatg_code, s.cstm_supcatg_desc, s.cstm_subcatg_desc,
          s.schema_desc, s.cntry_risk_code, s.cntry_risk_desc,
-         s.cstm_cntry_risk_code, s.cstm_cntry_risk_desc, CURRENT_TIMESTAMP());
+         s.cstm_cntry_risk_code, s.cstm_cntry_risk_desc, s.rule_sk, s.cstm_type, CURRENT_TIMESTAMP());
 
     -- b) row counts from the MERGE result (one row: inserted / updated / deleted)
     LET v_qid VARCHAR := LAST_QUERY_ID();
