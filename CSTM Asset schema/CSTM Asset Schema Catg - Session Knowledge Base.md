@@ -94,7 +94,7 @@ First question per row: **is there an active custom row in `NPF_CSTM_SCHEMA` for
 | `CNTRY_RISK_CODE` (V8) | `NPF_ASSET.CNTRY_RISK_DCDE` | same | same |
 | `CNTRY_RISK_DESC` (V8) | `NPF_DECODE` desc (`DCDE_TYPE='CNTRY'`), NULL if not found | same | same |
 | `CSTM_CNTRY_RISK_CODE` (V8) | `CSTM_CNTRY_RISK_DCDE`, else `NPF_CNTRY_RISK_DCDE`, else `CNTRY_RISK_CODE` (plain code, **no -C/-S**) | `CNTRY_RISK_CODE` | `CNTRY_RISK_CODE` |
-| `RULE_SK` (V8) | NULL | winning rule = last match (`MAX(rule_sk)`) | NULL |
+| `RULE_SK` (V8, VARCHAR) | NULL | all matching rules, comma-separated in `RULE_SK` order (e.g. `284,300`) | NULL |
 | `CSTM_TYPE` (V8) | `MANUAL` | `RULE` | `DEFAULT` |
 | `CSTM_CNTRY_RISK_DESC` (V8) | desc of the chosen code: CSTM desc (blank -> decode of CSTM code), else (NPF code) CSTM desc if not NULL, else `NPF_DECODE` desc of NPF code; no custom country -> `CNTRY_RISK_DESC` | `CNTRY_RISK_DESC` | `CNTRY_RISK_DESC` |
 | `LOAD_TS` | when the row was last inserted or changed | same | same |
@@ -143,8 +143,8 @@ The Path 1 code matrix comes from Oracle's 4-branch IF; each code is decided ind
     NPF code -> `CSTM_CNTRY_RISK_DESC` if not NULL, else `NPF_DECODE` desc of `NPF_CNTRY_RISK_DCDE` (extra `LEFT JOIN NPF_DECODE dc` in `calls`); neither -> existing standard desc.
   - Rules do **not** change the country (`RULE_CSTM_CNTRY_RISK_*` unused), and rules still test the standard country desc.
   - Custom row only, no rule country (default, question skipped). Confirm with the BA.
-- **RULE_SK + CSTM_TYPE (tester request):** `rule_pick` adds `MAX(rule_sk) AS win_rule_sk` (the rule whose values win; per-column
-  fallback to the first match can still take a value from an earlier rule). `CSTM_TYPE`: custom row -> `MANUAL`, rule matched -> `RULE`,
+- **RULE_SK + CSTM_TYPE (tester request):** `rule_pick` adds `LISTAGG(rule_sk, ',') WITHIN GROUP (ORDER BY rule_sk) AS rule_sk_list`
+  (all matching rules; values come from the last, falling back per column to the first, so middle rules in a 3+ list match but do not supply values). `CSTM_TYPE`: custom row -> `MANUAL`, rule matched -> `RULE`,
   else `DEFAULT`. `RULE_SK` only on `RULE` rows. A matching rule with no desc/code would count as `RULE`; none exist in UAT today.
 - Refresh: `NPF_ASSET` / `NPF_DECODE` changes are picked up by the 10-minute task; `NPF_CSTM_SCHEMA` changes trigger immediately (existing stream).
 - Deployment (user decision): **`CREATE OR REPLACE TABLE`, not `ALTER`**. Data is dropped once; the next `LOAD_SP` run reloads it
@@ -153,6 +153,18 @@ The Path 1 code matrix comes from Oracle's 4-branch IF; each code is decided ind
   tasks suspended first (SUSPEND changesets moved to the top), then view + table recreated, TRUNCATE (harmless, table is new), streams `CREATE IF NOT EXISTS` (offsets kept), procedure, tasks recreated / resumed.
   Later deploys keep the data unless the table changeset ID changes again. The UAT2 reference file is a plain script: re-running it drops the data.
 - Pre-V8 copies of both SQL files: sandbox `/root/work/kb/backup_v5/` (not in the workspace).
+
+### 4b. V8: Final column order (view = table)
+
+`SCHEMA_ID, SCHEMA_DESC, CUST_SK, INSTR_ID, RPTG_TYPE, ISS_TYPE` (keys + grain) →
+`CSTM_TYPE, RULE_SK` (classification) →
+`SUPCATG_CODE, SUPCATG_DESC, SUBCATG_CODE, SUBCATG_DESC` (standard category) →
+`CSTM_SUPCATG_CODE, CSTM_SUPCATG_DESC, CSTM_SUBCATG_CODE, CSTM_SUBCATG_DESC` (custom category) →
+`CNTRY_RISK_CODE, CNTRY_RISK_DESC` (standard country) → `CSTM_CNTRY_RISK_CODE, CSTM_CNTRY_RISK_DESC` (custom country) → `LOAD_TS`.
+
+- View final SELECT, table DDL and MERGE (source, change check, UPDATE, INSERT) all follow this order.
+- View and table share the same order, so `SELECT * EXCLUDE load_ts ... EXCEPT` checks still work.
+- Consumers reading the table by column position (not by name) must be checked.
 
 ### Oracle source references
 - `Asset Type Manager - Oracle.sql`, lines 221–301: the custom path (4-branch IF).
